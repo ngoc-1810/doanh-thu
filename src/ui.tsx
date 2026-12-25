@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: 25 },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingVertical: 8 },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
   barSide: { width: 72 },
   barTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },

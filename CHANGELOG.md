@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sửa màn hình nhỏ, 25/12/2026
+
+- Lưới khoản nhỏ luôn đủ 4 ô một hàng, kể cả trên điện thoại nhỏ.
+- Dòng có tên dài không còn dính sát mép.
+
 ## Hay ghi, 25/12/2026
 
 - Khoản ghi từ 3 lần trong 60 ngày hiện sẵn khi ghi khoản mới, chạm một cái là điền xong.
