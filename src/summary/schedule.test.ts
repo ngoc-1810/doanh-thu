@@ -51,3 +51,10 @@ test('chưa có quyền thông báo thì không đặt gì', async () => {
   await syncReminders([]);
   expect(mocked.scheduleNotificationAsync).not.toHaveBeenCalled();
 });
+
+test('đặt lỗi giữa chừng thì chưa hủy thông báo nào đang có', async () => {
+  permission(true);
+  mocked.scheduleNotificationAsync.mockRejectedValueOnce(new Error('lỗi hệ điều hành'));
+  await expect(syncReminders([])).rejects.toThrow('lỗi hệ điều hành');
+  expect(mocked.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+});

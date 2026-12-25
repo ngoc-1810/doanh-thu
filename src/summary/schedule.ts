@@ -19,13 +19,8 @@ async function replaceReminders(transactions: readonly Transaction[]) {
   if (Platform.OS === 'web') return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
 
-  // Chỉ hủy thông báo của phần tổng kết, không đụng tới lời nhắc lịch.
-  for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
-    if (identifier.startsWith(REMINDER_ID_PREFIX)) {
-      await Notifications.cancelScheduledNotificationAsync(identifier);
-    }
-  }
-  for (const { id, at, title, body, period } of planReminders(transactions, new Date())) {
+  const plan = planReminders(transactions, new Date());
+  for (const { id, at, title, body, period } of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
       content: {
@@ -39,5 +34,14 @@ async function replaceReminders(transactions: readonly Transaction[]) {
         channelId: SUMMARY_CHANNEL,
       },
     });
+  }
+
+  // Đặt trước, hủy sau: cùng id thì bản mới thay bản cũ, nên lỗi giữa chừng không làm mất thông báo.
+  // Chỉ hủy thông báo của phần tổng kết, không đụng tới lời nhắc lịch.
+  const planned = new Set(plan.map((r) => r.id));
+  for (const { identifier } of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (identifier.startsWith(REMINDER_ID_PREFIX) && !planned.has(identifier)) {
+      await Notifications.cancelScheduledNotificationAsync(identifier);
+    }
   }
 }
