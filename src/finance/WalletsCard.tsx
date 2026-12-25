@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, Icon, TextButton } from '../ui';
 import { EntrySheet, walletIcon } from './EntrySheet';
-import { CASH, entriesOf, formatVnd, totalBalance, walletBalances, type FinanceData } from './model';
+import { CASH, entriesOf, formatVnd, totalBalance, walletBalances, walletsOf, type FinanceData } from './model';
 import { WalletsSheet } from './WalletsSheet';
 
 /** Số dư từng ví, sửa hoặc thêm ví, chuyển tiền giữa các ví. */
@@ -50,7 +50,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         {amount(totalBalance(data) - balances[CASH])}
       </Pressable>
       {showBanks &&
-        data.banks.map((b) => (
+        walletsOf(data).filter((w) => w.id !== CASH).map((b) => (
           <View key={b.id} style={styles.bank}>
             <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
             <Text style={[styles.name, { color: c.text }]}>{b.name}</Text>

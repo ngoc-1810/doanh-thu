@@ -1,6 +1,6 @@
 import { fromDateString, periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
-import type { Category, FinanceData } from './model';
+import { formatVnd, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
 
@@ -22,4 +22,16 @@ export function monthBudget(data: FinanceData, today: Date) {
     spent: sum('spent'),
     daysLeft: fromDateString(period.to).getDate() - today.getDate(),
   };
+}
+
+/** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Chưa đặt ngân sách thì null. */
+export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
+  const line = monthBudget(data, fromDateString(date)).lines.find((l) => l.category.id === categoryId);
+  if (!line) return null;
+  const { category, budget } = line;
+  const left = budget - line.spent - amount;
+  const month = `tháng ${Number(date.slice(5, 7))}`;
+  if (left < 0) return { over: true, text: `Vượt ngân sách ${category.name} ${month}: ${formatVnd(-left)}.` };
+  const text = `Ngân sách ${category.name} ${month} còn ${formatVnd(left)}.`;
+  return { over: false, text: left <= budget * 0.2 ? `Sắp hết. ${text}` : text };
 }

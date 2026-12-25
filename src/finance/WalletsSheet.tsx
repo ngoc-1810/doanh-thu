@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Button, Card, Divider, ErrorText, Sheet } from '../ui';
+import { Button, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
-import { CASH, newId, setWallets, type Bank, type FinanceData } from './model';
+import { CASH, newId, removeWallet, setWallets, walletsOf, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 
 export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: () => void }) {
@@ -13,6 +13,9 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
   const [banks, setBanks] = useState(data.banks);
   const [opening, setOpening] = useState(data.openingBalances);
   const [error, setError] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState<{ id: string; message: string } | null>(null);
+  const draft = { ...data, banks, openingBalances: opening };
+  const shown = walletsOf(draft).filter((w) => w.id !== CASH);
 
   const save = () => {
     try {
@@ -20,6 +23,21 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
       onClose();
     } catch (e) {
       setError((e as Error).message);
+    }
+  };
+
+  // Chỉ xoá thật khi bấm Lưu, giống mọi thay đổi khác ở đây.
+  const remove = (id: string) => {
+    setRemoveError(null);
+    if (!data.banks.some((b) => b.id === id)) {
+      const { [id]: _, ...rest } = opening; // ví vừa thêm, chưa lưu
+      setOpening(rest);
+      return setBanks(banks.filter((b) => b.id !== id));
+    }
+    try {
+      setBanks(removeWallet(draft, id).banks);
+    } catch (e) {
+      setRemoveError({ id, message: (e as Error).message });
     }
   };
 
@@ -50,7 +68,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
         <Divider />
         {balance(CASH, 'Tiền mặt ban đầu')}
       </Card>
-      {banks.map((b, i) => (
+      {shown.map((b, i) => (
         <Card key={b.id}>
           <TextInput
             style={[styles.name, styles.input, { color: c.text }]}
@@ -65,6 +83,11 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
           {balance(b.id, `Số dư ban đầu ngân hàng ${i + 1}`)}
           <Divider />
           {money('Mục tiêu tiết kiệm', `Mục tiêu tiết kiệm ${i + 1}`, b.goal ?? 0, (goal) => setBank(b.id, { goal }))}
+          <Divider />
+          <View style={styles.row}>
+            <TextButton danger label="Xoá ví" onPress={() => remove(b.id)} />
+          </View>
+          <ErrorText>{removeError?.id === b.id ? removeError.message : null}</ErrorText>
         </Card>
       ))}
       <Button

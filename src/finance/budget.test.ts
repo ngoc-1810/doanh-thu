@@ -1,4 +1,4 @@
-import { monthBudget } from './budget';
+import { budgetNotice, monthBudget } from './budget';
 import { addTransaction, EMPTY_DATA, saveCategory } from './model';
 
 const spend = (categoryId: string, amount: number, date: string) => ({
@@ -19,4 +19,15 @@ test('ngân sách chỉ tính chi trong tháng của khoản có đặt', () => 
 test('chưa đặt ngân sách thì không có dòng nào, ngân sách sai thì từ chối', () => {
   expect(monthBudget(EMPTY_DATA, new Date(2026, 11, 25)).lines).toEqual([]);
   expect(() => saveCategory(EMPTY_DATA, { id: 'sua', name: 'Sữa', budget: -1 })).toThrow();
+});
+
+test('báo ngân sách ngay khi ghi: còn, sắp hết, vượt; tháng khác tính riêng', () => {
+  let data = saveCategory(EMPTY_DATA, { id: 'sua', name: 'Sữa', budget: 300_000 });
+  data = addTransaction(data, spend('sua', 200_000, '2026-12-01'));
+  const notice = (amount: number, date = '2026-12-25') => budgetNotice(data, 'sua', amount, date);
+  expect(notice(10_000)).toEqual({ over: false, text: 'Ngân sách Sữa tháng 12 còn 90.000 đ.' });
+  expect(notice(40_000)?.text).toBe('Sắp hết. Ngân sách Sữa tháng 12 còn 60.000 đ.');
+  expect(notice(150_000)).toEqual({ over: true, text: 'Vượt ngân sách Sữa tháng 12: 50.000 đ.' });
+  expect(notice(150_000, '2026-11-30')?.over).toBe(false);
+  expect(budgetNotice(data, 'khac', 10_000, '2026-12-25')).toBeNull();
 });
