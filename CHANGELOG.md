@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sửa khoản lặp lại, 25/12/2026
+
+- Chạm một khoản lặp lại để sửa số tiền, ngày ghi lần tới, ghi chú hoặc dừng. Các khoản đã ghi giữ nguyên.
+
 ## Sửa vay nợ, 25/12/2026
 
 - Trả hết nợ rồi vay lại thì không còn báo quá hẹn theo ngày hẹn cũ.
