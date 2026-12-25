@@ -551,7 +551,8 @@ const styles = StyleSheet.create({
   repeats: { paddingBottom: 12, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
-    width: '23.3%', minHeight: 80, borderRadius: 16, borderWidth: 2, padding: 4, gap: 4,
+    // Bốn ô một hàng trên mọi cỡ máy; maxWidth để hàng cuối thiếu ô không bị kéo giãn.
+    flexBasis: '22%', flexGrow: 1, maxWidth: '23.5%', minHeight: 80, borderRadius: 16, borderWidth: 2, padding: 4, gap: 4,
     alignItems: 'center', justifyContent: 'center',
   },
   tileText: { fontSize: 12, textAlign: 'center' },
