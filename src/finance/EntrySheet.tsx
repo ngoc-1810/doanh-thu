@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
@@ -12,8 +12,8 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addMonthly, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
-  type DebtType, type Entry, type TransactionKind, type WalletId,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
+  type DebtType, type Entry, type Every, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 
@@ -24,6 +24,12 @@ const KINDS = [
   { value: 'income', label: 'Thu' },
   { value: 'transfer', label: 'Chuyển' },
   { value: 'debt', label: 'Vay nợ' },
+] as const;
+const REPEATS = [
+  { value: 'none', label: 'Không' },
+  { value: 'week', label: 'Tuần' },
+  { value: 'month', label: 'Tháng' },
+  { value: 'year', label: 'Năm' },
 ] as const;
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
@@ -47,7 +53,7 @@ export function EntrySheet(props: {
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
   const [debtType, setDebtType] = useState<DebtType>(debt?.type ?? 'lend');
   const [person, setPerson] = useState(debt?.person ?? '');
-  const [monthly, setMonthly] = useState(false);
+  const [every, setEvery] = useState<Every | 'none'>('none');
   const [note, setNote] = useState(entry?.note ?? '');
   const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
@@ -68,9 +74,9 @@ export function EntrySheet(props: {
           return addDebt(rest, { type: debtType, person, amount, wallet, note, date }, entry?.id);
         }
         const input = { kind, amount, wallet, categoryId, note, date };
-        return monthly
-          ? addMonthly(rest, input, toDateString(new Date()))
-          : addTransaction(rest, input, entry?.id);
+        return every === 'none'
+          ? addTransaction(rest, input, entry?.id)
+          : addRecurring(rest, input, every, toDateString(new Date()));
       });
       props.onClose();
     } catch (e) {
@@ -206,15 +212,12 @@ export function EntrySheet(props: {
             <View style={styles.row}>
               <Badge icon="calendar-sync" color="#1E7A3C" size={36} />
               <View style={styles.flex}>
-                <Text style={[styles.text, { color: c.text }]}>Lặp lại hằng tháng</Text>
-                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi vào ngày này mỗi tháng</Text>
+                <Text style={[styles.text, { color: c.text }]}>Lặp lại</Text>
+                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi lại vào đúng ngày này</Text>
               </View>
-              <Switch
-                accessibilityLabel="Lặp lại hằng tháng"
-                value={monthly}
-                onValueChange={setMonthly}
-                trackColor={{ true: c.accent }}
-              />
+            </View>
+            <View style={styles.repeats}>
+              <Segmented options={REPEATS} value={every} onChange={setEvery} />
             </View>
           </>
         )}
@@ -300,6 +303,7 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
+  repeats: { paddingBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
     width: '31.5%', minHeight: 88, borderRadius: 12, borderWidth: 2, padding: 6, gap: 6,

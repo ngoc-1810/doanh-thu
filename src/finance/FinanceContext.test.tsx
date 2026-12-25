@@ -2,7 +2,7 @@ import { act, render, waitFor } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 
 import { FinanceProvider, useFinance } from './FinanceContext';
-import { addMonthly, EMPTY_DATA, saveCategory } from './model';
+import { addRecurring, EMPTY_DATA, saveCategory } from './model';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
@@ -49,7 +49,7 @@ test('dữ liệu đã lưu bị hỏng thì báo lỗi và không ghi đè', as
 
 test('mở app thì tự ghi khoản lặp lại đã tới hạn và lưu lại', async () => {
   const input = { kind: 'income' as const, amount: 1000, wallet: 'cash', categoryId: null, note: '', date: '2026-01-15' };
-  getItem.mockResolvedValue(JSON.stringify(addMonthly(EMPTY_DATA, input, '2026-01-15')));
+  getItem.mockResolvedValue(JSON.stringify(addRecurring(EMPTY_DATA, input, 'month', '2026-01-15')));
   await renderProvider();
   await waitFor(() => expect(finance.data!.transactions.length).toBeGreaterThan(1));
   expect(setItem).toHaveBeenCalledTimes(1);

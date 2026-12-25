@@ -3,7 +3,7 @@ let nextId = 0;
 
 export const os = { scheduled: [] as any[], presented: [] as any[] };
 
-export const SchedulableTriggerInputTypes = { DATE: 'date' };
+export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily' };
 export const AndroidImportance = { DEFAULT: 5, MAX: 7 };
 
 export const getPermissionsAsync = async () => ({ granted: true });

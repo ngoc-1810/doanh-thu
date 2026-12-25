@@ -49,8 +49,11 @@ export type Debt = {
 
 export type Entry = Transaction | Transfer | Debt;
 
-/** Khoản tự ghi mỗi tháng. */
+export type Every = 'week' | 'month' | 'year';
+
+/** Khoản tự ghi mỗi tuần, tháng hoặc năm. */
 export type Recurring = Omit<Transaction, 'date'> & {
+  every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
 };
@@ -184,7 +187,7 @@ export function removeWallet(data: FinanceData, id: WalletId): FinanceData {
     throw new Error(`Ví còn ${formatVnd(balance)}. Hãy chuyển tiền để số dư về 0 rồi xoá.`);
   }
   if (data.recurring?.some((r) => r.wallet === id)) {
-    throw new Error('Ví đang có khoản lặp lại hằng tháng. Hãy dừng khoản đó rồi xoá.');
+    throw new Error('Ví đang có khoản lặp lại. Hãy dừng khoản đó rồi xoá.');
   }
   return { ...data, banks: data.banks.map((b) => (b.id === id ? { ...b, deleted: true } : b)) };
 }
@@ -225,12 +228,12 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
   return { ...data, debts: [debt, ...(data.debts ?? [])] };
 }
 
-/** Ghi khoản này, rồi tự ghi lại mỗi tháng vào cùng ngày. */
-export function addMonthly(data: FinanceData, input: NewTransaction, today: string): FinanceData {
+/** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
+export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string): FinanceData {
   const added = addTransaction(data, input);
   const { date, ...rest } = added.transactions[0];
   const day = Number(date.slice(8));
-  const item: Recurring = { ...rest, id: newId(), day, next: nextMonth(date, day) };
+  const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
 }
 
@@ -243,8 +246,8 @@ export function applyRecurring(data: FinanceData, today: string): FinanceData {
   let next = data;
   for (const item of data.recurring ?? []) {
     let due = item.next;
-    for (; due <= today; due = nextMonth(due, item.day)) {
-      const { day: _day, next: _next, ...input } = item;
+    for (; due <= today; due = nextDue(due, item.day, item.every)) {
+      const { every: _every, day: _day, next: _next, ...input } = item;
       next = addTransaction(next, { ...input, date: due });
     }
     if (due !== item.next) {
@@ -257,10 +260,12 @@ export function applyRecurring(data: FinanceData, today: string): FinanceData {
   return next;
 }
 
-function nextMonth(date: string, day: number): string {
-  const [year, month] = date.split('-').map(Number); // month đếm từ 1, nên cũng là số thứ tự tháng sau của Date
-  const lastDay = new Date(year, month + 1, 0).getDate();
-  return toDateString(new Date(year, month, Math.min(day, lastDay)));
+function nextDue(date: string, day: number, every: Every = 'month'): string {
+  const [year, month, dayOfMonth] = date.split('-').map(Number);
+  if (every === 'week') return toDateString(new Date(year, month - 1, dayOfMonth + 7));
+  const target = month - 1 + (every === 'year' ? 12 : 1); // Date đếm tháng từ 0
+  const lastDay = new Date(year, target + 1, 0).getDate();
+  return toDateString(new Date(year, target, Math.min(day, lastDay)));
 }
 
 /** Mọi khoản đã ghi, ngày mới nhất trước; cùng ngày thì khoản ghi sau đứng trước. */
@@ -351,6 +356,14 @@ export function formatVnd(amount: number): string {
   return `${amount < 0 ? '-' : ''}${digits} đ`;
 }
 
+/** 45000 -> "45k", 1250000 -> "1,3tr", 2000000000 -> "2tỷ". Chỉ dùng ở chỗ hẹp như ô lịch. */
+export function shortVnd(amount: number): string {
+  // 999.500 trở lên làm tròn thành 1000k, nên chuyển sang tr.
+  const [unit, name] = amount >= 999_500_000 ? [1e9, 'tỷ'] : amount >= 999_500 ? [1e6, 'tr'] : [1e3, 'k'];
+  const value = amount / unit;
+  return `${String(Number(value.toFixed(value < 100 ? 1 : 0))).replace('.', ',')}${name}`;
+}
+
 /** 2026-12-25 -> 25/12/2026 */
 export const formatDate = (date: string) => date.split('-').reverse().join('/');
 
@@ -390,6 +403,7 @@ export function parseSaved(json: string | null): FinanceData {
     (data.recurring ?? []).every(
       (r) =>
         isMoney(r.amount) && r.amount > 0 && isDate(r.next) && r.day >= 1 && r.day <= 31 &&
+        [undefined, 'week', 'month', 'year'].includes(r.every) &&
         hasWallet(data, r.wallet) &&
         (r.kind === 'income' || data.categories.some((c) => c.id === r.categoryId)),
     );

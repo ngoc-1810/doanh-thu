@@ -80,6 +80,16 @@ export default function LichScreen() {
   const relative = { [addDays(today, -1)]: 'Hôm qua', [today]: 'Hôm nay', [addDays(today, 1)]: 'Ngày mai' }[day];
   const go = (target: string) => setPicked(target === today ? null : target);
 
+  // Chấm dưới ngày là số việc, nhiều nhất ba chấm.
+  const mark = (d: string) => {
+    const count = occurrencesOn(tasks ?? [], d).length;
+    if (!count) return null;
+    const dots = Array.from({ length: Math.min(count, 3) }, (_, i) => (
+      <View key={i} style={[styles.dot, { backgroundColor: c.accent }]} />
+    ));
+    return { label: `${count} việc`, view: <View style={styles.dots}>{dots}</View> };
+  };
+
   const toggle = async (o: Occurrence) => {
     try {
       await saveDone(o.task.id, o.day, !o.done);
@@ -135,7 +145,7 @@ export default function LichScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Title>Lịch</Title>
         <ErrorText>{error}</ErrorText>
-        <MonthCalendar tasks={tasks ?? []} day={day} today={today} onPick={go} />
+        <MonthCalendar mark={mark} day={day} today={today} onPick={go} />
         {late.length > 0 && (
           <View>
             <SectionTitle title="Chưa hoàn thành" />
@@ -196,6 +206,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4, marginTop: 4,
   },
   dayText: { fontSize: 18, fontWeight: '700' },
+  dots: { flexDirection: 'row', gap: 3 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
   row: { flexDirection: 'row', alignItems: 'center', marginLeft: -8 },
   check: { width: 48, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
   circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

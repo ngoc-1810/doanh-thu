@@ -6,6 +6,7 @@ import { Badge, Card, Divider, ErrorText, Icon, Screen, SectionTitle, TextButton
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { BackupCard } from './BackupCard';
+import { DailyReminderCard } from './DailyReminderCard';
 import { DebtsCard } from './DebtsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
@@ -14,7 +15,7 @@ import { formatVnd } from './model';
 import { RecurringCard } from './RecurringCard';
 import { WalletsCard } from './WalletsCard';
 
-/** Quản lý ở một chỗ: ví, mục tiêu tiết kiệm, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, sao lưu, xuất file, màu chủ đạo. */
+/** Quản lý ở một chỗ: ví, mục tiêu tiết kiệm, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, nhắc ghi, sao lưu, xuất file, màu chủ đạo. */
 export function AccountScreen() {
   const { accent, setAccent, colors: c } = useAccent();
   const { data, error } = useFinance();
@@ -70,6 +71,7 @@ export function AccountScreen() {
         </View>
         {data && <RecurringCard data={data} />}
         {data && <DebtsCard data={data} />}
+        <DailyReminderCard />
         {data && <BackupCard data={data} />}
         {data && <ExportCard data={data} />}
         <View>
