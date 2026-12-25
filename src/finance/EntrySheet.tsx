@@ -6,7 +6,7 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -20,7 +20,6 @@ import {
 } from './model';
 import { MoneyInput } from './MoneyInput';
 import { readQuick } from './quick';
-import { canScan, receiptMessage, scanReceipt } from './receipt';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -177,30 +176,6 @@ export function EntrySheet(props: {
     setError(null);
   };
 
-  const scanFrom = async (from: 'camera' | 'library') => {
-    setError(null);
-    setMessage('Đang đọc hóa đơn...');
-    try {
-      const receipt = await scanReceipt(from, toDateString(new Date()));
-      setMessage(receipt && receiptMessage(receipt));
-      if (!receipt) return;
-      if (receipt.amount) {
-        setPending(null);
-        setTyped(receipt.amount);
-      }
-      if (receipt.date) setDate(receipt.date);
-      if (receipt.store) {
-        setNote(receipt.store.slice(0, 100));
-        const { kind: found, categoryId: id } = readQuick(data, receipt.store, date);
-        if (found === 'expense') setCategoryId(id); // cửa hàng quen thì theo mục lần trước
-      }
-      setKind('expense');
-    } catch (e) {
-      setMessage(null);
-      setError((e as Error).message);
-    }
-  };
-
   const addEvent = () => {
     try {
       const id = newId();
@@ -302,12 +277,6 @@ export function EntrySheet(props: {
               onSubmitEditing={() => save(props.onClose)}
               returnKeyType="done"
             />
-            {canScan && (
-              <View style={styles.scan}>
-                <IconButton icon="camera" label="Quét hóa đơn" onPress={() => scanFrom('camera')} />
-                <IconButton icon="image" label="Chọn ảnh hóa đơn" onPress={() => scanFrom('library')} />
-              </View>
-            )}
           </View>
           {message && (
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
@@ -532,7 +501,6 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
-  scan: { flexDirection: 'row' },
   repeats: { paddingBottom: 12, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
