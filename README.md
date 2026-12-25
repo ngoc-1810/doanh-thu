@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-Đây là bản đầu, có ba tab: **Lịch**, **Thu chi** và **Tổng kết**. Đổi màu app và biểu tượng của khoản nhỏ bằng nút bảng màu ở góc trên của tab Thu chi.
+App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, khoản nhỏ, ngân sách mỗi tháng và màu app.
 
 ## Vài khái niệm
 
