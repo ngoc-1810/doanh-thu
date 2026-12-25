@@ -48,6 +48,11 @@ test('không vượt giới hạn thông báo chờ và báo đúng số đã đ
   expect(await scheduleReminder({ key: 'c', title: 'C', startAt: at(1) })).toBe(0);
 });
 
+test('thông báo tổng kết không chiếm chỗ của phần nhắc', async () => {
+  os.scheduled = Array.from({ length: 7 }, (_, i) => ({ identifier: `summary-${i}`, content: { data: { url: '/' } } }));
+  expect(await scheduleReminder({ key: 'a', title: 'A', startAt: at(1), count: 60 })).toBe(MAX_PENDING);
+});
+
 test('màn hình đăng ký muộn vẫn nhận nút Hoàn thành, đặt lại nhắc thì không nhận lại', async () => {
   await completeReminder('a');
   const late = jest.fn();
