@@ -1,4 +1,4 @@
-import { useTheme } from 'expo-router';
+import { router, useTheme } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -49,6 +49,9 @@ export default function LichScreen() {
     const stopDone = onReminderDone(async (key) => {
       const hit = parseReminderKey(key);
       if (!hit) return;
+      // Nút trên thông báo mở app: đưa về đúng ngày của việc vừa tích, dù trước đó đang ở tab nào.
+      setPicked(hit.day === toDay(new Date()) ? null : hit.day);
+      router.navigate('/');
       try {
         await saveDone(hit.id, hit.day, true);
       } catch {
