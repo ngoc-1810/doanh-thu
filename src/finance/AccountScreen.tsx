@@ -5,11 +5,13 @@ import { ACCENTS, useAccent, type Accent } from '../theme';
 import { Badge, Card, Divider, ErrorText, Icon, Screen, SectionTitle, TextButton, Title } from '../ui';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
+import { DebtsCard } from './DebtsCard';
 import { useFinance } from './FinanceContext';
 import { formatVnd } from './model';
+import { RecurringCard } from './RecurringCard';
 import { WalletsCard } from './WalletsCard';
 
-/** Quản lý ở một chỗ: ví, khoản nhỏ kèm ngân sách, màu chủ đạo. */
+/** Quản lý ở một chỗ: ví, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, màu chủ đạo. */
 export function AccountScreen() {
   const { accent, setAccent, colors: c } = useAccent();
   const { data, error } = useFinance();
@@ -62,6 +64,8 @@ export function AccountScreen() {
             </Card>
           </View>
         </View>
+        {data && <RecurringCard data={data} />}
+        {data && <DebtsCard data={data} />}
         <View>
           <SectionTitle title="Màu chủ đạo" />
           <Card>

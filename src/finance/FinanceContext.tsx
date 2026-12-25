@@ -1,7 +1,8 @@
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
-import { parseSaved, type FinanceData } from './model';
+import { applyRecurring, parseSaved, toDateString, type FinanceData } from './model';
 
 const STORAGE_KEY = 'finance';
 
@@ -25,11 +26,22 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       .then((json) => {
         latest.current = parseSaved(json);
         setData(latest.current);
+        recordDue();
       })
       .catch(() =>
         setError('Không đọc được dữ liệu thu chi. Dữ liệu cũ vẫn còn trên máy. Hãy đóng app rồi mở lại.'),
       );
+    // App có thể nằm nền nhiều ngày, nên mở lại cũng phải ghi khoản lặp lại tới hạn.
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && latest.current) recordDue();
+    });
+    return () => subscription.remove();
   }, []);
+
+  const recordDue = () => {
+    const due = (d: FinanceData) => applyRecurring(d, toDateString(new Date()));
+    if (due(latest.current!) !== latest.current) update(due);
+  };
 
   const update: Finance['update'] = (change) => {
     // Màn hình chỉ hiện form khi đã có data; báo lỗi rõ nếu có nơi khác gọi quá sớm.

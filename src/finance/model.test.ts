@@ -1,5 +1,5 @@
 import {
-  addTransaction, addTransfer, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  addDebt, addMonthly, addTransaction, addTransfer, applyRecurring, debtsByPerson, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
   removeEntry, saveCategory, searchEntries, setWallets, totalBalance, walletBalances,
   type FinanceData, type Transaction,
 } from './model';
@@ -152,4 +152,40 @@ test('tìm khoản theo tên, ví, ghi chú, ngày, số tiền; không cần g�
   expect(found('chuyen vietcombank')).toEqual(moved);
   expect(found('  ')).toEqual([]);
   expect(found('cà phê')).toEqual([]);
+});
+
+test('khoản lặp lại: ghi bù các tháng đã qua, mỗi tháng một lần, tháng ngắn lấy ngày cuối', () => {
+  const input = {
+    kind: 'expense' as const, amount: 100_000, wallet: 'cash', categoryId: 'khac', note: 'Nhà', date: '2026-01-31',
+  };
+  const data = addMonthly(start, input, '2026-03-30');
+  expect(data.transactions.map((t) => t.date)).toEqual(['2026-02-28', '2026-01-31']);
+  expect(data.recurring![0].next).toBe('2026-03-31');
+  expect(applyRecurring(data, '2026-03-30')).toBe(data);
+
+  const later = applyRecurring(data, '2026-04-30');
+  expect(later.transactions.slice(0, 2).map((t) => t.date)).toEqual(['2026-04-30', '2026-03-31']);
+  expect(new Set(later.transactions.map((t) => t.id)).size).toBe(4);
+  expect(applyRecurring(later, '2026-04-30')).toBe(later);
+  expect(parseSaved(JSON.stringify(later))).toEqual(later);
+  expect(addMonthly(start, { ...input, date: '2026-12-15' }, '2026-12-15').recurring![0].next).toBe('2027-01-15');
+});
+
+test('vay nợ đổi số dư ví, không thành thu chi, gộp theo người', () => {
+  const debt = (over: object) => ({
+    type: 'lend' as const, person: 'Nam', amount: 200_000, wallet: 'cash', note: '', date: '2026-01-15', ...over,
+  });
+  let data = addDebt(start, debt({}));
+  expect(walletBalances(data).cash).toBe(300_000);
+  data = addDebt(data, debt({ type: 'collect', person: 'nam ', amount: 50_000 }));
+  data = addDebt(data, debt({ type: 'borrow', person: 'Lan', wallet: 'account' }));
+  expect(walletBalances(data)).toEqual({ cash: 350_000, account: 2_200_000 });
+  expect(debtsByPerson(data)).toEqual([{ person: 'Lan', owed: -200_000 }, { person: 'nam', owed: 150_000 }]);
+  expect(data.transactions).toEqual([]);
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+
+  data = addDebt(data, debt({ type: 'repay', person: 'Lan', wallet: 'account' }));
+  expect(debtsByPerson(data).map((p) => p.person)).toEqual(['nam']);
+  expect(() => addDebt(start, debt({ person: ' ' }))).toThrow();
+  expect(() => parseSaved(JSON.stringify({ ...data, debts: [{ ...debt({}), id: 'x', type: 'cho' }] }))).toThrow();
 });

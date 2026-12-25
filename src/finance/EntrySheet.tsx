@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
@@ -11,37 +11,42 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addTransaction, addTransfer, CASH, removeEntry, toDateString, walletsOf, type FinanceData,
-  type Transaction, type TransactionKind, type Transfer, type WalletId,
+  addDebt, addMonthly, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
+  type DebtType, type Entry, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 
-export type EntryKind = TransactionKind | 'transfer';
+export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
 const KINDS = [
-  { value: 'expense', label: 'Khoản chi' },
-  { value: 'income', label: 'Khoản thu' },
-  { value: 'transfer', label: 'Chuyển tiền' },
+  { value: 'expense', label: 'Chi' },
+  { value: 'income', label: 'Thu' },
+  { value: 'transfer', label: 'Chuyển' },
+  { value: 'debt', label: 'Vay nợ' },
 ] as const;
-const WALLET_LABEL = { expense: 'Trả bằng', income: 'Nhận vào', transfer: 'Từ ví' };
+const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
 /** Ghi khoản mới, hoặc sửa, xoá khoản đã ghi khi có `entry`. */
 export function EntrySheet(props: {
-  data: FinanceData; initialKind?: EntryKind; entry?: Transaction | Transfer; onClose: () => void;
+  data: FinanceData; initialKind?: EntryKind; entry?: Entry; onClose: () => void;
 }) {
   const { data, entry } = props;
   const transfer = entry && 'from' in entry ? entry : undefined;
+  const debt = entry && 'person' in entry ? entry : undefined;
   const transaction = entry && 'kind' in entry ? entry : undefined;
   const c = useColors();
   const { update } = useFinance();
   const [today] = useState(() => new Date());
   const [kind, setKind] = useState<EntryKind>(
-    transfer ? 'transfer' : (transaction?.kind ?? props.initialKind ?? 'expense'),
+    transfer ? 'transfer' : debt ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
   );
   const [amount, setAmount] = useState(entry?.amount ?? 0);
-  const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? CASH);
+  const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
   const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
+  const [debtType, setDebtType] = useState<DebtType>(debt?.type ?? 'lend');
+  const [person, setPerson] = useState(debt?.person ?? '');
+  const [monthly, setMonthly] = useState(false);
   const [note, setNote] = useState(entry?.note ?? '');
   const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
@@ -55,9 +60,16 @@ export function EntrySheet(props: {
       update((d) => {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
         const rest = entry ? removeEntry(d, entry.id) : d;
-        return kind === 'transfer'
-          ? addTransfer(rest, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id)
-          : addTransaction(rest, { kind, amount, wallet, categoryId, note, date }, entry?.id);
+        if (kind === 'transfer') {
+          return addTransfer(rest, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
+        }
+        if (kind === 'debt') {
+          return addDebt(rest, { type: debtType, person, amount, wallet, note, date }, entry?.id);
+        }
+        const input = { kind, amount, wallet, categoryId, note, date };
+        return monthly
+          ? addMonthly(rest, input, toDateString(new Date()))
+          : addTransaction(rest, input, entry?.id);
       });
       props.onClose();
     } catch (e) {
@@ -106,11 +118,16 @@ export function EntrySheet(props: {
     );
   };
 
-  const amountColor = { expense: c.danger, income: c.income, transfer: c.text }[kind];
+  const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
+  const walletLabel =
+    kind === 'transfer'
+      ? 'Từ ví'
+      : kind === 'income' || (kind === 'debt' && moneyIn(debtType)) ? 'Nhận vào' : 'Trả bằng';
 
   return (
     <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
       <Segmented options={KINDS} value={kind} onChange={setKind} />
+      {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
       <Card>
         <Text style={[styles.label, { color: c.muted }]}>Số tiền</Text>
@@ -129,7 +146,7 @@ export function EntrySheet(props: {
         </View>
       </Card>
       <Card>
-        {walletRow('from', WALLET_LABEL[kind], wallet, (id) => {
+        {walletRow('from', walletLabel, wallet, (id) => {
           setWallet(id);
           if (id === toWallet) setToWallet(null);
         })}
@@ -137,6 +154,23 @@ export function EntrySheet(props: {
         {kind === 'transfer' && (
           <>
             {walletRow('to', 'Đến ví', toWallet, setToWallet)}
+            <Divider />
+          </>
+        )}
+        {kind === 'debt' && (
+          <>
+            <View style={styles.row}>
+              <Badge icon="account" color="#6A4BB0" size={36} />
+              <TextInput
+                style={[styles.flex, styles.text, styles.note, { color: c.text }]}
+                accessibilityLabel="Tên người"
+                placeholder="Tên người, ví dụ Nam"
+                placeholderTextColor={c.muted}
+                value={person}
+                onChangeText={setPerson}
+                maxLength={30}
+              />
+            </View>
             <Divider />
           </>
         )}
@@ -158,6 +192,24 @@ export function EntrySheet(props: {
             maxLength={100}
           />
         </View>
+        {!entry && (kind === 'expense' || kind === 'income') && (
+          <>
+            <Divider />
+            <View style={styles.row}>
+              <Badge icon="calendar-sync" color="#1E7A3C" size={36} />
+              <View style={styles.flex}>
+                <Text style={[styles.text, { color: c.text }]}>Lặp lại hằng tháng</Text>
+                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi vào ngày này mỗi tháng</Text>
+              </View>
+              <Switch
+                accessibilityLabel="Lặp lại hằng tháng"
+                value={monthly}
+                onValueChange={setMonthly}
+                trackColor={{ true: c.accent }}
+              />
+            </View>
+          </>
+        )}
       </Card>
       {kind === 'expense' && (
         <View>
