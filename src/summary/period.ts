@@ -45,6 +45,14 @@ export function periodOf(kind: PeriodKind, date: Date, offset = 0): Period {
   };
 }
 
+/** Ngày ứng với `date` ở kỳ trước: 25/12 thành 25/11 khi xem theo tháng. Tháng trước ngắn hơn thì lấy ngày cuối tháng. */
+export function sameDayBefore(kind: PeriodKind, date: Date): string {
+  const [year, month, day] = [date.getFullYear(), date.getMonth(), date.getDate()];
+  if (kind === 'week') return toDateString(new Date(year, month, day - 7));
+  const target = month - { month: 1, quarter: 3, year: 12 }[kind];
+  return toDateString(new Date(year, target, Math.min(day, new Date(year, target + 1, 0).getDate())));
+}
+
 /** Đường dẫn mở app có thể đến từ bên ngoài, nên phải kiểm tra ngày trước khi dùng. */
 export function isDateString(value: unknown): value is string {
   return (
