@@ -27,13 +27,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         setData(latest.current);
       })
       .catch(() =>
-        setError('Không đọc được dữ liệu thu chi. Dữ liệu cũ vẫn còn trên máy, app chưa ghi đè.'),
+        setError('Không đọc được dữ liệu thu chi. Dữ liệu cũ vẫn còn trên máy. Hãy đóng app rồi mở lại.'),
       );
   }, []);
 
   const update: Finance['update'] = (change) => {
     // Màn hình chỉ hiện form khi đã có data; báo lỗi rõ nếu có nơi khác gọi quá sớm.
-    if (!latest.current) throw new Error('Dữ liệu thu chi chưa đọc xong, hãy thử lại.');
+    if (!latest.current) throw new Error('Chưa có dữ liệu thu chi nên chưa ghi được.');
     const next = change(latest.current);
     latest.current = next;
     setData(next);
