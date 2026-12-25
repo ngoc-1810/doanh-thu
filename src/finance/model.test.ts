@@ -1,10 +1,10 @@
 import {
-  addCategory, addTransaction, EMPTY_DATA, formatVnd, parseSaved, parseVnd,
-  removeTransaction, setOpeningBalances, spentByCategory, totalBalance, walletBalances,
+  addCategory, addTransaction, addTransfer, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  removeEntry, setWallets, spentByCategory, totalBalance, walletBalances,
   type FinanceData, type Transaction,
 } from './model';
 
-const start = setOpeningBalances(EMPTY_DATA, { cash: 500_000, account: 2_000_000 });
+const start = setWallets(EMPTY_DATA, EMPTY_DATA.banks, { cash: 500_000, account: 2_000_000 });
 const add = (data: FinanceData, over: Partial<Transaction> = {}) =>
   addTransaction(data, {
     kind: 'expense', amount: 50_000, wallet: 'cash', categoryId: 'sua', note: '',
@@ -27,9 +27,9 @@ test('chi quá số đang có thì số dư âm', () => {
 });
 
 test('sửa số dư ban đầu vẫn giữ giao dịch, xoá giao dịch thì hoàn lại số dư', () => {
-  const data = setOpeningBalances(add(start), { cash: 100_000, account: 0 });
+  const data = setWallets(add(start), EMPTY_DATA.banks, { cash: 100_000, account: 0 });
   expect(totalBalance(data)).toBe(50_000);
-  expect(totalBalance(removeTransaction(data, data.transactions[0].id))).toBe(100_000);
+  expect(totalBalance(removeEntry(data, data.transactions[0].id))).toBe(100_000);
 });
 
 test('không làm thay đổi dữ liệu gốc', () => {
@@ -49,7 +49,7 @@ test('từ chối số tiền, ngày và khoản nhỏ không hợp lệ', () =>
   for (const amount of [0, -1, 1.5, NaN, 1e13]) expect(() => add(start, { amount })).toThrow();
   for (const date of ['2026-02-30', '15/01/2026', '']) expect(() => add(start, { date })).toThrow();
   expect(() => add(start, { categoryId: 'khong-co' })).toThrow();
-  expect(() => setOpeningBalances(start, { cash: -1, account: 0 })).toThrow();
+  expect(() => setWallets(start, EMPTY_DATA.banks, { cash: -1, account: 0 })).toThrow();
 });
 
 test('tự thêm khoản nhỏ, không cho trống hoặc trùng tên', () => {
@@ -71,5 +71,59 @@ test('lưu rồi đọc lại giữ nguyên, dữ liệu hỏng thì báo lỗi'
   const data = add(start);
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
   expect(parseSaved(null)).toEqual(EMPTY_DATA);
-  for (const bad of ['{', 'null', '{"version":2}']) expect(() => parseSaved(bad)).toThrow();
+  for (const bad of ['{', 'null', '{"version":3}']) expect(() => parseSaved(bad)).toThrow();
+});
+
+const twoBanks = setWallets(
+  start,
+  [{ id: 'account', name: 'Vietcombank' }, { id: 'mb', name: 'MB Bank' }],
+  { ...start.openingBalances, mb: 300_000 },
+);
+const transfer = { from: 'account', to: 'cash', amount: 100_000, note: '', date: '2026-01-16' };
+
+test('nhiều ngân hàng: mỗi ví có số dư riêng, tổng gồm tất cả', () => {
+  const data = add(twoBanks, { wallet: 'mb' });
+  expect(walletBalances(data)).toEqual({ cash: 500_000, account: 2_000_000, mb: 250_000 });
+  expect(totalBalance(data)).toBe(2_750_000);
+});
+
+test('chuyển tiền đổi số dư hai ví, không đổi tổng và không thành thu chi', () => {
+  const data = addTransfer(twoBanks, transfer);
+  expect(walletBalances(data)).toEqual({ cash: 600_000, account: 1_900_000, mb: 300_000 });
+  expect(totalBalance(data)).toBe(totalBalance(twoBanks));
+  expect(data.transactions).toEqual([]);
+  expect(removeEntry(data, data.transfers[0].id)).toEqual(twoBanks);
+  for (const bad of [{ to: 'account' }, { to: '' }, { amount: 0 }]) {
+    expect(() => addTransfer(twoBanks, { ...transfer, ...bad })).toThrow();
+  }
+});
+
+test('danh sách đã ghi xếp ngày mới trước', () => {
+  const data = add(addTransfer(add(twoBanks), transfer), { date: '2026-01-01' });
+  expect(entriesOf(data).map((t) => t.date)).toEqual(['2026-01-16', '2026-01-15', '2026-01-01']);
+});
+
+test('từ chối ngân hàng trống tên, trùng tên, hoặc bỏ ngân hàng đang có', () => {
+  const rename = (name: string) => () =>
+    setWallets(twoBanks, [twoBanks.banks[0], { id: 'mb', name }], twoBanks.openingBalances);
+  expect(rename('MB')).not.toThrow();
+  for (const name of [' ', 'vietcombank', 'Tiền mặt']) expect(rename(name)).toThrow();
+  expect(() => setWallets(twoBanks, [], twoBanks.openingBalances)).toThrow();
+});
+
+test('dữ liệu bản 1 trên máy giữ nguyên số dư và giao dịch', () => {
+  const v1 = {
+    version: 1,
+    openingBalances: { cash: 5_000_000, account: 1_000_000 },
+    categories: [{ id: 'sua', name: 'Sữa' }],
+    transactions: [
+      { id: 'a', kind: 'expense', amount: 50_000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-12-25' },
+      { id: 'b', kind: 'income', amount: 200_000, wallet: 'account', categoryId: null, note: '', date: '2026-12-25' },
+    ],
+  };
+  const data = parseSaved(JSON.stringify(v1));
+  expect(walletBalances(data)).toEqual({ cash: 4_950_000, account: 1_200_000 });
+  expect(data.transactions).toEqual(v1.transactions);
+  expect(data.categories).toEqual(v1.categories);
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
 });
