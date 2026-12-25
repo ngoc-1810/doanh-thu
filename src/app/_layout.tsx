@@ -41,8 +41,10 @@ function AppTabs() {
         tabBarStyle: { backgroundColor: c.card, borderTopWidth: 0, boxShadow: '0 -4px 16px rgba(16, 32, 56, 0.08)' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month') }} />
+      {/* Lịch luôn được nạp khi mở app, vì chính màn hình này đặt lại lời nhắc và nhận nút Hoàn thành trên thông báo. */}
+      <Tabs.Screen name="lich" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month'), lazy: false }} />
       <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('wallet') }} />
+      <Tabs.Screen name="index" options={{ title: 'Trang chủ', tabBarIcon: icon('home') }} />
       <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('chart-pie') }} />
       <Tabs.Screen name="tai-khoan" options={{ title: 'Tài khoản', tabBarIcon: icon('account') }} />
     </Tabs>

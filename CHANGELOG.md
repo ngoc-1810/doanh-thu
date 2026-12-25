@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Trang chủ, 25/12/2026
+
+- Thêm tab Trang chủ ở giữa, mở app là vào đây: tổng tiền, lịch đã hẹn, biểu đồ chi tuần này, khoản sắp tới hạn và các khoản vừa ghi. Chạm từng mục để xem chi tiết.
+- Mục Sắp tới chuyển từ Thu chi sang Trang chủ.
+
 ## Báo cáo theo quý, 25/12/2026
 
 - Tổng kết xem được theo quý.
