@@ -88,11 +88,16 @@ describe('thông báo tổng kết', () => {
   });
 });
 
-test('biểu đồ: tuần 7 cột, tháng đủ số ngày, năm 12 cột, chỉ tính khoản chi', () => {
+test('biểu đồ: tuần 7 cột, tháng đủ số ngày, quý 3 cột, năm 12 cột, chi và thu tách riêng', () => {
   const list = [tx('2026-02-28', 'expense', 5), tx('2026-02-28', 'income', 9), tx('2026-03-01', 'expense', 7)];
-  const bars = (kind: 'week' | 'month' | 'year') => spendingBars(list, periodOf(kind, new Date(2026, 1, 28)));
+  const bars = (kind: 'week' | 'month' | 'quarter' | 'year') => spendingBars(list, periodOf(kind, new Date(2026, 1, 28)));
   expect(bars('week').map((b) => b.amount)).toEqual([0, 0, 0, 0, 0, 5, 7]);
   expect(bars('month')).toHaveLength(28);
-  expect(bars('month').at(-1)).toEqual({ from: '2026-02-28', amount: 5 });
+  expect(bars('month').at(-1)).toEqual({ from: '2026-02-28', amount: 5, income: 9 });
+  expect(bars('quarter')).toEqual([
+    { from: '2026-01-01', amount: 0, income: 0 },
+    { from: '2026-02-01', amount: 5, income: 9 },
+    { from: '2026-03-01', amount: 7, income: 0 },
+  ]);
   expect(bars('year').map((b) => b.amount)).toEqual([0, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 });

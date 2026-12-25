@@ -1,6 +1,6 @@
 import { isDateString, periodOf } from './period';
 
-const range = (kind: 'week' | 'month', date: Date, offset = 0) => {
+const range = (kind: 'week' | 'month' | 'quarter', date: Date, offset = 0) => {
   const p = periodOf(kind, date, offset);
   return [p.from, p.to];
 };
@@ -37,6 +37,12 @@ describe('ranh giới tháng', () => {
   test('tháng 1 lùi về tháng 12 năm trước', () => {
     expect(range('month', new Date(2027, 0, 15), -1)).toEqual(['2026-12-01', '2026-12-31']);
   });
+});
+
+test('quý: đủ ba tháng, quý 1 lùi về quý 4 năm trước', () => {
+  expect(range('quarter', new Date(2026, 11, 31))).toEqual(['2026-10-01', '2026-12-31']);
+  expect(range('quarter', new Date(2027, 2, 31), -1)).toEqual(['2026-10-01', '2026-12-31']);
+  expect(range('quarter', new Date(2027, 1, 1), 1)).toEqual(['2027-04-01', '2027-06-30']);
 });
 
 test('ngày sai trên đường dẫn bị từ chối', () => {
