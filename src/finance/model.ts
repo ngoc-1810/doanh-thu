@@ -103,7 +103,10 @@ export function setWallets(
   return next;
 }
 
-export function addTransaction(data: FinanceData, input: Omit<Transaction, 'id'>): FinanceData {
+type NewTransaction = Omit<Transaction, 'id'>;
+type NewTransfer = Omit<Transfer, 'id'>;
+
+export function addTransaction(data: FinanceData, input: NewTransaction, id = newId()): FinanceData {
   checkEntry(input);
   if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
   if (input.kind === 'expense' && !data.categories.some((c) => c.id === input.categoryId)) {
@@ -111,19 +114,19 @@ export function addTransaction(data: FinanceData, input: Omit<Transaction, 'id'>
   }
   const transaction: Transaction = {
     ...input,
-    id: newId(),
+    id,
     categoryId: input.kind === 'expense' ? input.categoryId : null,
     note: input.note.trim(),
   };
   return { ...data, transactions: [transaction, ...data.transactions] };
 }
 
-export function addTransfer(data: FinanceData, input: Omit<Transfer, 'id'>): FinanceData {
+export function addTransfer(data: FinanceData, input: NewTransfer, id = newId()): FinanceData {
   checkEntry(input);
   if (!hasWallet(data, input.from) || !hasWallet(data, input.to) || input.from === input.to) {
     throw new Error('Hãy chọn ví nhận khác ví chuyển.');
   }
-  const transfer: Transfer = { ...input, id: newId(), note: input.note.trim() };
+  const transfer: Transfer = { ...input, id, note: input.note.trim() };
   return { ...data, transfers: [transfer, ...data.transfers] };
 }
 
@@ -140,6 +143,30 @@ export function removeEntry(data: FinanceData, id: string): FinanceData {
     transactions: data.transactions.filter((t) => t.id !== id),
     transfers: data.transfers.filter((t) => t.id !== id),
   };
+}
+
+/** Tên khoản và ví, dùng khi hiện danh sách và khi tìm. */
+export function describeEntry(data: FinanceData, t: Transaction | Transfer) {
+  const walletName = (id: WalletId) => walletsOf(data).find((w) => w.id === id)?.name ?? '';
+  if ('from' in t) return { title: 'Chuyển tiền', wallet: `${walletName(t.from)} → ${walletName(t.to)}` };
+  const category = data.categories.find((c) => c.id === t.categoryId);
+  return {
+    title: t.kind === 'income' ? 'Khoản thu' : (category?.name ?? 'Khoản chi'),
+    wallet: walletName(t.wallet),
+  };
+}
+
+/** Tìm theo tên khoản, ví, ghi chú, ngày hoặc số tiền; gõ không dấu cũng ra. */
+export function searchEntries(data: FinanceData, query: string): (Transaction | Transfer)[] {
+  const plain = (text: string) =>
+    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return entriesOf(data).filter((t) => {
+    const { title, wallet } = describeEntry(data, t);
+    const text = plain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
+    return words.every((word) => text.includes(word));
+  });
 }
 
 /** Lưu một khoản nhỏ: id đã có thì sửa, chưa có thì thêm vào cuối. */
@@ -166,6 +193,9 @@ export function formatVnd(amount: number): string {
   const digits = String(Math.abs(amount)).replace(/\B(?=(\d{3})+$)/g, '.');
   return `${amount < 0 ? '-' : ''}${digits} đ`;
 }
+
+/** 2026-12-25 -> 25/12/2026 */
+export const formatDate = (date: string) => date.split('-').reverse().join('/');
 
 export function toDateString(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');

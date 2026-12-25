@@ -11,8 +11,8 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addTransaction, addTransfer, CASH, toDateString, walletsOf, type FinanceData,
-  type TransactionKind, type WalletId,
+  addTransaction, addTransfer, CASH, removeEntry, toDateString, walletsOf, type FinanceData,
+  type Transaction, type TransactionKind, type Transfer, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 
@@ -25,30 +25,40 @@ const KINDS = [
 ] as const;
 const WALLET_LABEL = { expense: 'Trả bằng', income: 'Nhận vào', transfer: 'Từ ví' };
 
-export function EntrySheet(props: { data: FinanceData; initialKind: EntryKind; onClose: () => void }) {
-  const { data } = props;
+/** Ghi khoản mới, hoặc sửa, xoá khoản đã ghi khi có `entry`. */
+export function EntrySheet(props: {
+  data: FinanceData; initialKind?: EntryKind; entry?: Transaction | Transfer; onClose: () => void;
+}) {
+  const { data, entry } = props;
+  const transfer = entry && 'from' in entry ? entry : undefined;
+  const transaction = entry && 'kind' in entry ? entry : undefined;
   const c = useColors();
   const { update } = useFinance();
   const [today] = useState(() => new Date());
-  const [kind, setKind] = useState(props.initialKind);
-  const [amount, setAmount] = useState(0);
-  const [wallet, setWallet] = useState<WalletId>(CASH);
-  const [toWallet, setToWallet] = useState<WalletId | null>(null);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [note, setNote] = useState('');
-  const [date, setDate] = useState(() => toDateString(today));
+  const [kind, setKind] = useState<EntryKind>(
+    transfer ? 'transfer' : (transaction?.kind ?? props.initialKind ?? 'expense'),
+  );
+  const [amount, setAmount] = useState(entry?.amount ?? 0);
+  const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? CASH);
+  const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
+  const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
+  const [note, setNote] = useState(entry?.note ?? '');
+  const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
   const save = () => {
     try {
-      update((d) =>
-        kind === 'transfer'
-          ? addTransfer(d, { from: wallet, to: toWallet ?? '', amount, note, date })
-          : addTransaction(d, { kind, amount, wallet, categoryId, note, date }),
-      );
+      update((d) => {
+        // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
+        const rest = entry ? removeEntry(d, entry.id) : d;
+        return kind === 'transfer'
+          ? addTransfer(rest, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id)
+          : addTransaction(rest, { kind, amount, wallet, categoryId, note, date }, entry?.id);
+      });
       props.onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -99,7 +109,7 @@ export function EntrySheet(props: { data: FinanceData; initialKind: EntryKind; o
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text }[kind];
 
   return (
-    <Sheet title="Ghi khoản mới" closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
+    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
       <Segmented options={KINDS} value={kind} onChange={setKind} />
       <ErrorText>{error}</ErrorText>
       <Card>
@@ -113,7 +123,7 @@ export function EntrySheet(props: { data: FinanceData; initialKind: EntryKind; o
               setAmount(value);
               setError(null);
             }}
-            autoFocus
+            autoFocus={!entry}
           />
           <Text style={[styles.amount, { color: amountColor }]}>đ</Text>
         </View>
@@ -183,6 +193,26 @@ export function EntrySheet(props: { data: FinanceData; initialKind: EntryKind; o
           )}
         </View>
       )}
+      {entry && (
+        <View style={styles.remove}>
+          {confirming ? (
+            <>
+              <Text style={[styles.text, { color: c.text }]}>Xoá hẳn khoản này?</Text>
+              <TextButton
+                danger
+                label="Xoá hẳn"
+                onPress={() => {
+                  update((d) => removeEntry(d, entry.id));
+                  props.onClose();
+                }}
+              />
+              <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
+            </>
+          ) : (
+            <TextButton danger label="Xoá khoản này" onPress={() => setConfirming(true)} />
+          )}
+        </View>
+      )}
     </Sheet>
   );
 }
@@ -198,5 +228,6 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
+  remove: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
   wallets: { paddingLeft: 20, paddingBottom: 4 },
 });

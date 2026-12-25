@@ -1,6 +1,6 @@
 import {
   addTransaction, addTransfer, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeEntry, saveCategory, setWallets, totalBalance, walletBalances,
+  removeEntry, saveCategory, searchEntries, setWallets, totalBalance, walletBalances,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -131,4 +131,25 @@ test('dữ liệu bản 1 trên máy giữ nguyên số dư và giao dịch', ()
   expect(data.transactions).toEqual(v1.transactions);
   expect(data.categories).toEqual(v1.categories);
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
+});
+
+test('sửa khoản giữ nguyên id, đổi được từ chi sang chuyển tiền', () => {
+  const data = add(twoBanks);
+  const { id } = data.transactions[0];
+  const edited = addTransfer(removeEntry(data, id), transfer, id);
+  expect(edited.transactions).toEqual([]);
+  expect(edited.transfers).toEqual([{ ...transfer, id }]);
+  expect(walletBalances(edited)).toEqual({ cash: 600_000, account: 1_900_000, mb: 300_000 });
+});
+
+test('tìm khoản theo tên, ví, ghi chú, ngày, số tiền; không cần gõ dấu', () => {
+  const data = addTransfer(add(twoBanks, { note: 'Đá bóng', categoryId: 'the-thao' }), transfer);
+  const found = (query: string) => searchEntries(data, query).map((t) => t.id);
+  const [expense, moved] = [[data.transactions[0].id], [data.transfers[0].id]];
+  for (const q of ['da bong', 'THỂ THAO', '15/01/2026', '50.000', '50000', 'tien mat bong']) {
+    expect(found(q)).toEqual(expense);
+  }
+  expect(found('chuyen vietcombank')).toEqual(moved);
+  expect(found('  ')).toEqual([]);
+  expect(found('cà phê')).toEqual([]);
 });
