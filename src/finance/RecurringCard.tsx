@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme';
 import { Card, Divider, SectionTitle, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
-import { describeEntry, formatDate, formatVnd, stopRecurring, type FinanceData } from './model';
+import { describeEntry, formatDate, formatVnd, stopRecurring, type Every, type FinanceData } from './model';
 
-/** Các khoản app tự ghi mỗi tháng. Thêm mới bằng công tắc trong màn hình Ghi khoản. */
+const EVERY_NAME: Record<Every, string> = { week: 'Mỗi tuần', month: 'Mỗi tháng', year: 'Mỗi năm' };
+
+/** Các khoản app tự ghi theo kỳ. Thêm mới bằng ô Lặp lại trong màn hình Ghi khoản. */
 export function RecurringCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
@@ -15,11 +17,11 @@ export function RecurringCard({ data }: { data: FinanceData }) {
 
   return (
     <View>
-      <SectionTitle title="Khoản lặp lại hằng tháng" />
+      <SectionTitle title="Khoản lặp lại" />
       <Card>
         {items.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>
-            Chưa có. Khi ghi khoản, bật Lặp lại hằng tháng để app tự ghi, ví dụ tiền nhà hoặc lương.
+            Chưa có. Khi ghi khoản, chọn Lặp lại để app tự ghi, ví dụ tiền nhà hoặc lương.
           </Text>
         )}
         {items.map((r, i) => {
@@ -34,7 +36,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
                     {formatVnd(r.amount)}
                   </Text>
                   <Text style={{ fontSize: 13, color: c.muted }}>
-                    {[`Lần tới ${formatDate(r.next)}`, wallet, r.note].filter(Boolean).join(' · ')}
+                    {[EVERY_NAME[r.every ?? 'month'], `lần tới ${formatDate(r.next)}`, wallet, r.note].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 {stopping !== r.id && <TextButton label="Dừng" onPress={() => setStopping(r.id)} />}

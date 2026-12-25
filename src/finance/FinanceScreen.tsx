@@ -7,6 +7,7 @@ import { summarize } from '../summary/summary';
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Fab, FAB_SPACE, Screen, SectionTitle, TextButton } from '../ui';
 import { BudgetCard } from './BudgetCard';
+import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -19,6 +20,7 @@ export function FinanceScreen() {
   const { data, error } = useFinance();
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [calendar, setCalendar] = useState(false);
 
   if (!data) {
     return (
@@ -58,7 +60,12 @@ export function FinanceScreen() {
             <SectionTitle
               title="Đã ghi"
               right={
-                entries.length > 0 && <TextButton label="Tìm" onPress={() => setSearching(true)} />
+                entries.length > 0 && (
+                  <View style={styles.actions}>
+                    <TextButton label="Xem theo lịch" onPress={() => setCalendar(true)} />
+                    <TextButton label="Tìm" onPress={() => setSearching(true)} />
+                  </View>
+                )
               }
             />
             {entries.length === 0 && (
@@ -86,6 +93,7 @@ export function FinanceScreen() {
       />
       <Fab label="Ghi khoản" onPress={() => setAdding(true)} />
       {searching && <SearchSheet data={data} onClose={() => setSearching(false)} />}
+      {calendar && <CalendarSheet data={data} onClose={() => setCalendar(false)} />}
       {adding && <EntrySheet data={data} initialKind="expense" onClose={() => setAdding(false)} />}
     </Screen>
   );
@@ -134,6 +142,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: FAB_SPACE },
   gap: { paddingVertical: 6 },
+  actions: { flexDirection: 'row', gap: 16 },
   total: { fontSize: 36, fontWeight: '700' },
   month: { flexDirection: 'row', gap: 8, paddingVertical: 8 },
   figure: { fontSize: 19, fontWeight: '700' },

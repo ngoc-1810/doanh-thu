@@ -1,15 +1,16 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { Card, IconButton } from '../ui';
-import { monthGrid, occurrencesOn, toDate, toDay, type Day, type Task } from './model';
+import { monthGrid, toDate, toDay, type Day } from './model';
 
 const NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-type Props = { tasks: Task[]; day: Day; today: Day; onPick: (day: Day) => void };
+type Mark = { label: string; view: ReactNode } | null; // label cho trình đọc màn hình, view hiện dưới số ngày
+type Props = { mark: (day: Day) => Mark; day: Day; today: Day; onPick: (day: Day) => void };
 
-/** Lưới tháng: chấm dưới ngày là số việc, nhiều nhất ba chấm. */
-export function MonthCalendar({ tasks, day, today, onPick }: Props) {
+export function MonthCalendar({ mark, day, today, onPick }: Props) {
   const c = useColors();
   const month = day.slice(0, 7);
   const [year, number] = month.split('-').map(Number);
@@ -38,14 +39,14 @@ export function MonthCalendar({ tasks, day, today, onPick }: Props) {
           </Text>
         ))}
         {monthGrid(day).map((d) => {
-          const count = occurrencesOn(tasks, d).length;
+          const marked = mark(d);
           const selected = d === day;
           const number = Number(d.slice(8));
           return (
             <Pressable
               key={d}
               accessibilityRole="button"
-              accessibilityLabel={`Ngày ${number}/${Number(d.slice(5, 7))}${count ? `, ${count} việc` : ''}`}
+              accessibilityLabel={`Ngày ${number}/${Number(d.slice(5, 7))}${marked ? `, ${marked.label}` : ''}`}
               accessibilityState={{ selected }}
               onPress={() => onPick(d)}
               style={[styles.cell, styles.day]}
@@ -67,11 +68,7 @@ export function MonthCalendar({ tasks, day, today, onPick }: Props) {
                   {number}
                 </Text>
               </View>
-              <View style={styles.dots}>
-                {Array.from({ length: Math.min(count, 3) }, (_, i) => (
-                  <View key={i} style={[styles.dot, { backgroundColor: c.accent }]} />
-                ))}
-              </View>
+              {marked?.view}
             </Pressable>
           );
         })}
@@ -86,8 +83,6 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   cell: { width: `${100 / 7}%` },
   weekday: { textAlign: 'center', fontSize: 13, paddingBottom: 4 },
-  day: { height: 46, alignItems: 'center', gap: 3 },
+  day: { minHeight: 46, alignItems: 'center', gap: 3 },
   number: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  dots: { flexDirection: 'row', gap: 3 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
 });

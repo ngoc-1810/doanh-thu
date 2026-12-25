@@ -1,6 +1,6 @@
 import {
-  addDebt, addMonthly, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeCategory, removeEntry, removeWallet, saveCategory, searchEntries, setWallets, totalBalance, walletBalances, walletsOf,
+  addDebt, addRecurring, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  removeCategory, removeEntry, removeWallet, saveCategory, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -158,7 +158,7 @@ test('khoản lặp lại: ghi bù các tháng đã qua, mỗi tháng một lầ
   const input = {
     kind: 'expense' as const, amount: 100_000, wallet: 'cash', categoryId: 'khac', note: 'Nhà', date: '2026-01-31',
   };
-  const data = addMonthly(start, input, '2026-03-30');
+  const data = addRecurring(start, input, 'month', '2026-03-30');
   expect(data.transactions.map((t) => t.date)).toEqual(['2026-02-28', '2026-01-31']);
   expect(data.recurring![0].next).toBe('2026-03-31');
   expect(applyRecurring(data, '2026-03-30')).toBe(data);
@@ -168,7 +168,7 @@ test('khoản lặp lại: ghi bù các tháng đã qua, mỗi tháng một lầ
   expect(new Set(later.transactions.map((t) => t.id)).size).toBe(4);
   expect(applyRecurring(later, '2026-04-30')).toBe(later);
   expect(parseSaved(JSON.stringify(later))).toEqual(later);
-  expect(addMonthly(start, { ...input, date: '2026-12-15' }, '2026-12-15').recurring![0].next).toBe('2027-01-15');
+  expect(addRecurring(start, { ...input, date: '2026-12-15' }, 'month', '2026-12-15').recurring![0].next).toBe('2027-01-15');
 });
 
 test('vay nợ đổi số dư ví, không thành thu chi, gộp theo người', () => {
@@ -216,7 +216,7 @@ test('dữ liệu cũ được thêm khoản nhỏ có sẵn một lần: không
 
 test('xoá khoản nhỏ giữ nguyên khoản đã ghi, số dư, khoản lặp lại; tạo lại cùng tên được', () => {
   const input = { kind: 'expense' as const, amount: 1000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-01-15' };
-  const before = addMonthly(start, input, '2026-01-15');
+  const before = addRecurring(start, input, 'month', '2026-01-15');
   const data = removeCategory(before, 'sua');
   expect(data.transactions).toEqual(before.transactions);
   expect(totalBalance(data)).toBe(totalBalance(before));
@@ -227,9 +227,9 @@ test('xoá khoản nhỏ giữ nguyên khoản đã ghi, số dư, khoản lặp
 test('chỉ xoá được ví đã hết tiền; khoản cũ còn tên ví, tổng không đổi, ví có tiền lại thì hiện lại', () => {
   const before = addTransfer(start, { from: 'account', to: 'cash', amount: 2_000_000, note: '', date: '2026-01-15' });
   expect(() => removeWallet(start, 'account')).toThrow('2.000.000 đ');
-  const monthly = addMonthly(before, {
+  const monthly = addRecurring(before, {
     kind: 'expense', amount: 1000, wallet: 'account', categoryId: 'sua', note: '', date: '2026-01-15',
-  }, '2026-01-15');
+  }, 'month', '2026-01-15');
   expect(() => removeWallet({ ...monthly, transactions: [] }, 'account')).toThrow('lặp lại');
 
   const data = parseSaved(JSON.stringify(removeWallet(before, 'account')));
@@ -238,4 +238,19 @@ test('chỉ xoá được ví đã hết tiền; khoản cũ còn tên ví, tổ
   expect(describeEntry(data, data.transfers[0]).wallet).toBe('Tài khoản → Tiền mặt');
   expect(setWallets(data, [...data.banks, { id: 'moi', name: 'Tài khoản' }], { ...data.openingBalances, moi: 0 }).banks).toHaveLength(2);
   expect(walletsOf(removeEntry(data, data.transfers[0].id)).map((w) => w.id)).toEqual(['cash', 'account']);
+});
+
+test('khoản lặp lại theo tuần và theo năm ghi đúng ngày, kể cả 29/2', () => {
+  const input = { kind: 'expense' as const, amount: 1000, wallet: 'cash', categoryId: 'sua', note: '' };
+  const dates = (d: FinanceData) => d.transactions.map((t) => t.date);
+  expect(dates(addRecurring(start, { ...input, date: '2026-12-20' }, 'week', '2027-01-05'))).toEqual(['2027-01-03', '2026-12-27', '2026-12-20']);
+  const yearly = addRecurring(start, { ...input, date: '2028-02-29' }, 'year', '2032-03-01');
+  expect(dates(yearly)).toEqual(['2032-02-29', '2031-02-28', '2030-02-28', '2029-02-28', '2028-02-29']);
+  expect(yearly.transactions[0]).not.toHaveProperty('every');
+  expect(parseSaved(JSON.stringify(yearly))).toEqual(yearly);
+});
+
+test('số tiền rút gọn cho ô lịch', () => {
+  expect([500, 45_000, 145_000, 999_600, 1_250_000, 12_400_000, 2_000_000_000].map(shortVnd))
+    .toEqual(['0,5k', '45k', '145k', '1tr', '1,3tr', '12,4tr', '2tỷ']);
 });
