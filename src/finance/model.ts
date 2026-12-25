@@ -2,7 +2,8 @@
 export type WalletId = string; // CASH hoặc id của một ngân hàng
 export type TransactionKind = 'income' | 'expense';
 
-export type Bank = { id: WalletId; name: string };
+// goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
+export type Bank = { id: WalletId; name: string; goal?: number };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
@@ -128,7 +129,7 @@ export function setWallets(
 ): FinanceData {
   const next = {
     ...data,
-    banks: banks.map((b) => ({ id: b.id, name: b.name.trim().normalize('NFC') })),
+    banks: banks.map((b) => ({ ...b, name: b.name.trim().normalize('NFC') })),
     openingBalances,
   };
   if (data.banks.some((old) => !banks.some((b) => b.id === old.id))) {
@@ -138,6 +139,9 @@ export function setWallets(
   if (wallets.some((w) => !w.name)) throw new Error('Hãy nhập tên ngân hàng.');
   if (new Set(wallets.map((w) => w.name.toLowerCase())).size < wallets.length) {
     throw new Error('Tên ngân hàng bị trùng.');
+  }
+  if (banks.some((b) => !isMoney(b.goal ?? 0))) {
+    throw new Error('Mục tiêu phải là số nguyên từ 0 trở lên.');
   }
   if (wallets.some((w) => !isMoney(openingBalances[w.id]))) {
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');

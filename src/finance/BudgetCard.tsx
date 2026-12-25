@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Badge, Card, Divider, SectionTitle, TextButton } from '../ui';
+import { Badge, Card, Divider, Progress, SectionTitle, TextButton } from '../ui';
 import { monthBudget } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
@@ -14,15 +14,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   const left = (budget: number, spent: number) =>
     spent > budget ? `Vượt ${formatVnd(spent - budget)}` : `Còn ${formatVnd(budget - spent)}`;
   const bar = (budget: number, spent: number, color: string) => (
-    <View style={[styles.track, { backgroundColor: c.field }]}>
-      <View
-        style={{
-          height: 8,
-          width: `${Math.min(100, (spent / budget) * 100)}%`,
-          backgroundColor: spent > budget ? c.danger : color,
-        }}
-      />
-    </View>
+    <Progress ratio={spent / budget} color={spent > budget ? c.danger : color} />
   );
   const color = (budget: number, spent: number) => (spent > budget ? c.danger : c.text);
 
@@ -87,5 +79,4 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { fontSize: 16, fontWeight: '600' },
   small: { fontSize: 14 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
 });

@@ -45,6 +45,15 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: useColors().line }} />;
 }
 
+/** Thanh tiến độ. `ratio` lớn hơn 1 thì vẫn chỉ đầy thanh. */
+export function Progress({ ratio, color }: { ratio: number; color: string }) {
+  return (
+    <View style={[styles.track, { backgroundColor: useColors().field }]}>
+      <View style={{ height: 8, width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, backgroundColor: color }} />
+    </View>
+  );
+}
+
 export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={styles.section}>
@@ -252,6 +261,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 4 },
   update: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   section: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
     marginTop: 8, paddingHorizontal: 4, gap: 12,
