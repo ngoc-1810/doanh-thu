@@ -1,0 +1,17 @@
+# Tạm: tạo dự án Expo một lần để lấy mã, xóa ngay sau đó.
+name: Nối Expo
+on: { pull_request: { paths: [.github/workflows/tam-noi-expo.yml] } }
+permissions: { contents: read }
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx --yes eas-cli@28.5.0 init --force --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - run: git diff app.json
