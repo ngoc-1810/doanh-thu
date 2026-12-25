@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sửa vay nợ, 25/12/2026
+
+- Trả hết nợ rồi vay lại thì không còn báo quá hẹn theo ngày hẹn cũ.
+
 ## Mở thẳng chi tiết, 25/12/2026
 
 - Chạm một dòng ở Sắp tới thì mở thẳng Vay nợ hoặc Khoản lặp lại. Bấm Sửa ở Ngân sách thì mở thẳng danh sách ngân sách. Thông báo hẹn trả nợ mở thẳng Vay nợ.

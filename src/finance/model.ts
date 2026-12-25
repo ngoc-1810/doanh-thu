@@ -157,17 +157,24 @@ export const moneyIn = (type: DebtType) => type === 'borrow' || type === 'collec
 
 export type PersonDebt = { person: string; owed: number; due?: string };
 
-/** Mỗi người còn nợ bao nhiêu: dương là họ nợ mình, âm là mình nợ họ. due là ngày hẹn của lần vay ghi gần nhất. Bỏ người đã trả xong. */
+/**
+ * Mỗi người còn nợ bao nhiêu: dương là họ nợ mình, âm là mình nợ họ. Người có khoản mới nhất đứng trước.
+ * due là ngày hẹn của lần vay gần nhất có hẹn, tính từ lần trả hết trước đó. Bỏ người đã trả xong.
+ */
 export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
+  // Sửa một khoản thì khoản đó nhảy lên đầu danh sách, nên phải xếp lại theo ngày rồi theo lúc ghi (phần đầu của id).
+  const key = (t: Debt) => `${t.date} ${t.id.split('-')[0]}`;
+  const oldestFirst = [...(data.debts ?? [])].reverse().sort((a, b) => (key(a) === key(b) ? 0 : key(a) < key(b) ? -1 : 1));
   const people = new Map<string, PersonDebt>();
-  for (const t of data.debts ?? []) {
-    const key = t.person.toLowerCase();
-    const row = people.get(key) ?? { person: t.person, owed: 0 };
-    row.owed += moneyIn(t.type) ? -t.amount : t.amount;
-    if (!row.due && t.due) row.due = t.due; // khoản ghi sau đứng trước
-    people.set(key, row);
+  for (const t of oldestFirst) {
+    const name = t.person.toLowerCase();
+    const before = people.get(name);
+    const owed = (before?.owed ?? 0) + (moneyIn(t.type) ? -t.amount : t.amount);
+    const settled = owed * (before?.owed ?? 0) <= 0; // về 0 hoặc đổi chiều nợ thì ngày hẹn cũ hết hiệu lực
+    people.delete(name); // để người này xuống cuối, tức là mới nhất
+    people.set(name, { person: t.person, owed, due: t.due ?? (settled ? undefined : before?.due) });
   }
-  return [...people.values()].filter((p) => p.owed !== 0);
+  return [...people.values()].reverse().filter((p) => p.owed !== 0);
 }
 
 export function totalBalance(data: FinanceData): number {
