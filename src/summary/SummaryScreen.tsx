@@ -12,7 +12,7 @@ import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, Hero, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
 import { fromDateString, isDateString, isMonthly, type Period, type PeriodKind, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
-import { spendingBars, summarize, type CategorySpend, type Summary } from './summary';
+import { isPartial, spendingBars, summarize, type CategorySpend, type Summary } from './summary';
 
 const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm' };
 const KINDS = [
@@ -42,7 +42,8 @@ export function SummaryScreen() {
   }
 
   const period = periodOf(kind, fromDateString(date));
-  const summary = summarize(data.transactions, period);
+  const summary = summarize(data.transactions, period, today);
+  const before = `${isPartial(period, today) ? 'cùng lúc ' : ''}${KIND_NAME[kind]} trước`;
   const { previous } = summary;
   const balance = (label: string, day: string) => (
     <View style={styles.flex}>
@@ -87,14 +88,14 @@ export function SummaryScreen() {
               {formatVnd(summary.net)}
             </Text>
             <Text style={[styles.small, styles.heroText]}>
-              {capitalize(KIND_NAME[kind])} trước: {formatVnd(previous.net)}
+              {capitalize(before)}: {formatVnd(previous.net)}
             </Text>
           </View>
         </Hero>
         <Card>
-          <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} kind={kind} />
+          <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} than={before} />
           <Divider />
-          <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} kind={kind} />
+          <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} than={before} />
           <Divider />
           <View style={[styles.block, styles.row]}>
             {balance('Số dư đầu kỳ', previous.period.to)}
@@ -120,7 +121,7 @@ export function SummaryScreen() {
   );
 }
 
-function Figure(props: { label: string; color: string; now: number; before: number; kind: PeriodKind }) {
+function Figure(props: { label: string; color: string; now: number; before: number; than: string }) {
   const c = useColors();
   return (
     <View style={styles.block}>
@@ -128,7 +129,7 @@ function Figure(props: { label: string; color: string; now: number; before: numb
         <Text style={[styles.text, styles.flex, { color: c.text }]}>{props.label}</Text>
         <Text style={[styles.amount, { color: props.color }]}>{formatVnd(props.now)}</Text>
       </View>
-      <Text style={[styles.small, { color: c.muted }]}>{capitalize(change(props.now, props.before))} so với {KIND_NAME[props.kind]} trước</Text>
+      <Text style={[styles.small, { color: c.muted }]}>{capitalize(change(props.now, props.before))} so với {props.than}</Text>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import type { Transaction } from '../finance/model';
-import { periodOf } from './period';
+import { periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
 import { spendingBars, summarize } from './summary';
 
@@ -100,4 +100,23 @@ test('biểu đồ: tuần 7 cột, tháng đủ số ngày, quý 3 cột, năm 
     { from: '2026-03-01', amount: 7, income: 0 },
   ]);
   expect(bars('year').map((b) => b.amount)).toEqual([0, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('kỳ đang diễn ra chỉ so với kỳ trước tới cùng lúc; hết kỳ thì so cả kỳ', () => {
+  const list = [
+    tx('2027-01-10', 'expense', 100), tx('2027-01-31', 'expense', 900, 'tien-nha'), tx('2027-02-10', 'expense', 300),
+  ];
+  const february = periodOf('month', new Date(2027, 1, 1));
+  const before = (today?: string) => summarize(list, february, today).previous.expense;
+  expect(before('2027-02-10')).toBe(100);
+  expect(before('2027-02-09')).toBe(0);
+  expect(before('2027-02-28')).toBe(1000); // ngày cuối tháng
+  expect(before('2027-03-05')).toBe(1000); // xem lại tháng cũ
+  expect(before()).toBe(1000);
+  expect(summarize(list, february, '2027-02-10').categories).toEqual([{ categoryId: 'khac', amount: 300, previous: 100 }]);
+
+  expect(sameDayBefore('month', new Date(2027, 2, 30))).toBe('2027-02-28');
+  expect(sameDayBefore('week', new Date(2027, 0, 2))).toBe('2026-12-26');
+  expect(sameDayBefore('quarter', new Date(2027, 1, 15))).toBe('2026-11-15');
+  expect(sameDayBefore('year', new Date(2028, 1, 29))).toBe('2027-02-28');
 });

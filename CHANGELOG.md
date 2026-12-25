@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## So sánh đúng hơn, 25/12/2026
+
+- Tổng kết của kỳ đang diễn ra được so với cùng lúc kỳ trước, ví dụ 25 ngày đầu tháng này với 25 ngày đầu tháng trước.
+
 ## Sửa khoản lặp lại, 25/12/2026
 
 - Chạm một khoản lặp lại để sửa số tiền, ngày ghi lần tới, ghi chú hoặc dừng. Các khoản đã ghi giữ nguyên.

@@ -1,5 +1,5 @@
 import { toDateString, type Transaction } from '../finance/model';
-import { fromDateString, isMonthly, type Period, periodOf } from './period';
+import { fromDateString, isMonthly, type Period, periodOf, sameDayBefore } from './period';
 
 type Totals = { income: number; expense: number; net: number };
 
@@ -33,6 +33,9 @@ function totals(transactions: readonly Transaction[], period: { from: string; to
   return { income, expense, net: income - expense, spent, earned };
 }
 
+/** Kỳ đang diễn ra và chưa tới ngày cuối. */
+export const isPartial = (period: Period, today: string) => period.from <= today && today < period.to;
+
 export type SpendingBar = { from: string; amount: number; income: number };
 
 /** Tiền chi và thu của từng cột trong biểu đồ: theo ngày với tuần và tháng, theo tháng với quý và năm. */
@@ -62,10 +65,14 @@ function rank(now: Map<string | null, number>, before: Map<string | null, number
     .sort((a, b) => b.amount - a.amount || b.previous - a.previous);
 }
 
-export function summarize(transactions: readonly Transaction[], period: Period): Summary {
+/** Có `today` nằm giữa kỳ thì chỉ so với kỳ trước tính đến cùng lúc đó, vì so với cả kỳ trước thì lúc nào cũng ra giảm. */
+export function summarize(transactions: readonly Transaction[], period: Period, today?: string): Summary {
   const previousPeriod = periodOf(period.kind, fromDateString(period.from), -1);
   const { spent, earned, ...current } = totals(transactions, period);
-  const { spent: previousSpent, earned: previousEarned, ...previous } = totals(transactions, previousPeriod);
+  const { spent: previousSpent, earned: previousEarned, ...previous } = totals(transactions, {
+    from: previousPeriod.from,
+    to: today && isPartial(period, today) ? sameDayBefore(period.kind, fromDateString(today)) : previousPeriod.to,
+  });
   return {
     period,
     ...current,
