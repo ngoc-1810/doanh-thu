@@ -48,5 +48,5 @@ export function ReminderCard() {
 
 const styles = StyleSheet.create({
   reminder: { paddingVertical: 12, gap: 12 },
-  reminderText: { fontSize: 15 },
+  reminderText: { fontSize: 14 },
 });

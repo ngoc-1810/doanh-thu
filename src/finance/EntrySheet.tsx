@@ -268,7 +268,7 @@ export function EntrySheet(props: {
       onPress={onPress}
       style={[styles.key, { backgroundColor: c.field }]}
     >
-      <Text style={{ fontSize: 17, fontWeight: '600', color: c.text }}>{text}</Text>
+      <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{text}</Text>
     </Press>
   );
 
@@ -321,7 +321,7 @@ export function EntrySheet(props: {
                     onPress={() => reuse(t)}
                     style={[styles.chip, { backgroundColor: c.tint }]}
                   >
-                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                    <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '600', color: c.accent }}>
                       {name} {shortVnd(t.amount)}
                     </Text>
                   </Press>
@@ -493,7 +493,7 @@ export function EntrySheet(props: {
             {open === 'repeat' && (
               <View style={styles.repeats}>
                 <Segmented options={REPEATS} value={every} onChange={setEvery} />
-                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi lại vào đúng ngày này.</Text>
+                <Text style={{ fontSize: 14, color: c.muted }}>App tự ghi lại vào đúng ngày này.</Text>
               </View>
             )}
           </>
@@ -540,13 +540,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   text: { fontSize: 16 },
   label: { fontSize: 14, marginTop: 8 },
-  notice: { fontSize: 15, paddingBottom: 12 },
+  notice: { fontSize: 14, paddingBottom: 12 },
   often: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 },
   chip: { minHeight: 44, maxWidth: '100%', borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   keys: { flexDirection: 'row', gap: 6, paddingBottom: 12 },
   key: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
-  amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
+  amount: { fontSize: 34, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
   repeats: { paddingBottom: 12, gap: 6 },

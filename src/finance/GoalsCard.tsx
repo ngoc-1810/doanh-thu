@@ -56,7 +56,7 @@ export function GoalsCard({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
+  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   goal: { gap: 6, paddingVertical: 12 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { fontSize: 16, fontWeight: '600' },

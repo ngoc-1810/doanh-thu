@@ -49,7 +49,7 @@ export function SpendingChart({ bars, kind }: { bars: SpendingBar[]; kind: Perio
 
   return (
     <View style={styles.chart}>
-      <Text accessibilityLiveRegion="polite" style={{ fontSize: 15, color: c.text }}>
+      <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>
         {chosen === highest && chosen.amount > 0 && 'Chi nhiều nhất: '}
         {name(chosen)}, {paired && 'chi '}
         <Text style={{ fontWeight: '700', color: paired ? c.danger : c.text }}>{formatVnd(chosen.amount)}</Text>

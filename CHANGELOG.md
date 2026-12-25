@@ -2,6 +2,23 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Gọn và mượt hơn, 25/12/2026
+
+- Lưu một khoản không còn bị khựng khi đã ghi hàng nghìn khoản; cuộn danh sách nhẹ hơn.
+- Cỡ chữ thống nhất toàn app, thanh tab cao và rõ hơn.
+
+## Âm lịch và ngày lễ, 25/12/2026
+
+- Tab Lịch hiện ngày âm dưới mỗi ngày dương, có ngày rằm, mùng 1, ngày vía Phật, Tết, Noel và các ngày lễ khác.
+- Có danh sách ngày lễ sắp tới. Trang chủ hiện ngày âm và ngày lễ hôm nay.
+
+## Lên kế hoạch chuyến đi, 25/12/2026
+
+- Chuyến đi có kế hoạch từng ngày: đi lại, ngủ, ăn, chơi, kèm giờ và chi phí từng chỗ.
+- Chạm biểu tượng bản đồ để mở Google Maps; trong màn hình sửa mở được cả app bản đồ khác. Dán link chia sẻ của Google Maps cũng được.
+- Đặt số người, app chia tiền dự tính và tiền đã chi cho mỗi người.
+- Bật Nhắc trong Lịch để chỗ đó hiện trong tab Lịch và được nhắc. Chuyến sắp đi hiện ở Trang chủ.
+
 ## Ví, ngân sách tháng, hạn tiết kiệm, 25/12/2026
 
 - Chạm một ví để xem số dư và các khoản của riêng ví đó. Chỉnh số dư nằm trong màn hình này.

@@ -58,7 +58,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
 
   return (
     <Sheet title="Ví của tôi" closeLabel="Huỷ" onClose={onClose} onSave={save}>
-      <Text style={{ fontSize: 15, color: c.muted }}>
+      <Text style={{ fontSize: 14, color: c.muted }}>
         Số dư ban đầu là số tiền trong ví trước khoản đầu tiên bạn ghi cho ví đó. Mục tiêu tiết kiệm để
         trống nếu không cần.
       </Text>
@@ -125,7 +125,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
-  name: { fontSize: 17, fontWeight: '600' },
+  name: { fontSize: 16, fontWeight: '600' },
   input: { minHeight: 50 },
-  money: { flex: 1, minWidth: 0, minHeight: 50, fontSize: 17, fontWeight: '600', textAlign: 'right' },
+  money: { flex: 1, minWidth: 0, minHeight: 50, fontSize: 16, fontWeight: '600', textAlign: 'right' },
 });

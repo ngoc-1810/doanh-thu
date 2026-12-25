@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { Platform, type ColorValue } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FinanceProvider } from '@/finance/FinanceContext';
 import { GlassTabBar } from '@/GlassTabBar';
@@ -43,6 +44,7 @@ export default function RootLayout() {
 function AppTabs() {
   const c = useColors();
   const moving = useDuration(1) > 0;
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       // Có kính thì thanh tab nổi trên nội dung; chỗ chừa cuối trang là TAB_SPACE.
@@ -51,9 +53,12 @@ function AppTabs() {
         headerShown: false,
         animation: moving ? 'shift' : 'none',
         // flexShrink: mặc định nhãn bị ép thấp, mất dấu nặng của "Lịch".
-        tabBarLabelStyle: { flexShrink: 0, lineHeight: 14, fontWeight: '600' },
+        tabBarLabelStyle: { flexShrink: 0, fontSize: 11, lineHeight: 15, fontWeight: '600' },
         tabBarIconStyle: { width: 56 },
-        tabBarStyle: { backgroundColor: c.card, borderTopWidth: 0, boxShadow: '0 -4px 16px rgba(16, 32, 56, 0.08)' },
+        tabBarStyle: {
+          height: 62 + bottom, paddingTop: 6, backgroundColor: c.card, borderTopWidth: 0,
+          boxShadow: '0 -4px 16px rgba(16, 32, 56, 0.08)',
+        },
       }}
     >
       {/* Lịch luôn được nạp khi mở app, vì chính màn hình này đặt lại lời nhắc và nhận nút Hoàn thành trên thông báo. */}

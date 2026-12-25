@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
@@ -6,12 +6,26 @@ import { useColors } from '../theme';
 import { Badge, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet } from './EntrySheet';
+import { useFinance } from './FinanceContext';
 import {
   describeEntry, formatDate, formatVnd, moneyIn, toDateString, type Entry, type FinanceData,
 } from './model';
 
-/** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. hideDate: danh sách đã gom theo ngày. */
-export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: FinanceData; hideDate?: boolean }) {
+type Props = { entry: Entry; data: FinanceData; hideDate?: boolean };
+
+/**
+ * Một khoản đã ghi. Chạm vào để sửa hoặc xoá. hideDate: danh sách đã gom theo ngày.
+ * Danh sách có thể dài hàng nghìn dòng, nên chỉ vẽ lại khi chính khoản này, khoản nhỏ hoặc ví đổi.
+ */
+export const EntryRow = memo(EntryRowView, (a, b) =>
+  a.entry === b.entry && a.hideDate === b.hideDate && a.data.categories === b.data.categories && a.data.banks === b.data.banks);
+
+/** Bảng sửa đọc dữ liệu mới nhất, vì `data` của dòng có thể đã cũ. */
+function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
+  return <EntrySheet data={useFinance().data!} entry={entry} onClose={onClose} />;
+}
+
+function EntryRowView({ entry: t, data, hideDate }: Props) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const { title, wallet } = describeEntry(data, t);
@@ -43,8 +57,8 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
       >
         <Badge {...look} />
         <View style={styles.flex}>
-          <Text style={[styles.text, { color: c.text }]}>{title}</Text>
-          <Text style={{ fontSize: 13, color: c.muted }} numberOfLines={1}>
+          <Text numberOfLines={1} style={[styles.text, { color: c.text }]}>{title}</Text>
+          <Text style={{ fontSize: 14, color: c.muted }} numberOfLines={1}>
             {[!hideDate && shortDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
           </Text>
         </View>
@@ -53,7 +67,7 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
           {formatVnd(t.amount)}
         </Text>
       </Press>
-      {editing && <EntrySheet data={data} entry={t} onClose={() => setEditing(false)} />}
+      {editing && <EditSheet entry={t} onClose={() => setEditing(false)} />}
     </>
   );
 }

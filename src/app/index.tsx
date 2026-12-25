@@ -8,6 +8,7 @@ import { useFinance } from '@/finance/FinanceContext';
 import { entriesOf } from '@/finance/model';
 import { Overview } from '@/finance/Overview';
 import { UpcomingCard } from '@/finance/UpcomingCard';
+import { festivalsOn, lunarOf } from '@/schedule/lunar';
 import { occurrencesOn, overdue, toDay, upcoming, type Occurrence, type Task } from '@/schedule/model';
 import { listTasks, saveDone } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
@@ -63,6 +64,8 @@ export default function TrangChuScreen() {
   };
 
   const today = toDay(now);
+  const lunar = lunarOf(today);
+  const festivals = festivalsOn(today);
   const appointments = [
     ...overdue(tasks, now).filter((o) => o.day !== today),
     ...occurrencesOn(tasks, today),
@@ -79,8 +82,11 @@ export default function TrangChuScreen() {
         <View>
           <Title>{greeting(now.getHours())}</Title>
           <Text style={[styles.date, { color: c.muted }]}>
-            {WEEKDAYS[now.getDay()]}, {today.split('-').reverse().join('/')}
+            {WEEKDAYS[now.getDay()]}, {today.split('-').reverse().join('/')} · {lunar.day}/{lunar.month} âm lịch
           </Text>
+          {festivals.length > 0 && (
+            <Text style={[styles.date, { color: c.accent, fontWeight: '600' }]}>{festivals.join(', ')}</Text>
+          )}
         </View>
         <ErrorText>{error ?? taskError}</ErrorText>
         {data ? <Overview data={data} /> : !error && <ActivityIndicator />}
@@ -143,5 +149,5 @@ const greeting = (hour: number) =>
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE, gap: 12 },
-  date: { fontSize: 15, paddingHorizontal: 4 },
+  date: { fontSize: 14, paddingHorizontal: 4 },
 });

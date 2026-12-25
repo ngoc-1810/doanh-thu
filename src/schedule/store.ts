@@ -45,11 +45,13 @@ export async function listTasks(): Promise<Task[]> {
   return tasks.map((t) => ({ ...t, doneDays: done.filter((d) => d.task_id === t.id).map((d) => d.day) }));
 }
 
-export async function addTask(t: TaskInput): Promise<void> {
-  await (await db()).runAsync(
+/** Trả về mã của việc vừa thêm. */
+export async function addTask(t: TaskInput): Promise<number> {
+  const { lastInsertRowId } = await (await db()).runAsync(
     'INSERT INTO schedule_tasks (title, day, time, repeat) VALUES (?, ?, ?, ?)',
     [t.title.trim(), t.day, t.time, t.repeat],
   );
+  return lastInsertRowId;
 }
 
 export async function updateTask(id: number, t: TaskInput): Promise<void> {

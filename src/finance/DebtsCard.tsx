@@ -36,7 +36,7 @@ export function DebtsCard({ data }: { data: FinanceData }) {
             >
               <View style={styles.flex}>
                 <Text style={[styles.text, { color: c.text }]}>{person}</Text>
-                <Text style={{ fontSize: 13, color: due && due < today ? c.danger : c.muted }}>
+                <Text style={{ fontSize: 14, color: due && due < today ? c.danger : c.muted }}>
                   {owed > 0 ? 'Đang nợ bạn' : 'Bạn đang nợ'}
                   {due && `, ${due < today ? 'quá hẹn' : 'hẹn trả'} ${formatDate(due)}`}
                 </Text>
@@ -56,7 +56,7 @@ export function DebtsCard({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
+  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
 });

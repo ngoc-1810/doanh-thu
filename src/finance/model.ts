@@ -27,7 +27,14 @@ export type Transaction = {
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
-export type Event = { id: string; name: string; ended?: boolean };
+export type Event = { id: string; name: string; ended?: boolean; people?: number; plan?: PlanItem[] };
+export const PLAN_TYPES = ['go', 'sleep', 'eat', 'play', 'other'] as const;
+export type PlanType = (typeof PLAN_TYPES)[number];
+// Một chỗ trong kế hoạch chuyến đi. place là địa chỉ hoặc link bản đồ, để trống được. cost là dự tính của cả nhóm,
+// không tính vào thu chi. taskId là việc nhắc đã thêm bên Lịch.
+export type PlanItem = {
+  id: string; type: PlanType; name: string; place: string; date: string; time: string; cost: number; taskId?: number;
+};
 
 /** Chuyển tiền giữa hai ví. Để riêng khỏi transactions vì không phải thu hay chi. */
 export type Transfer = {
@@ -354,8 +361,9 @@ function nextDue(date: string, day: number, every: Every = 'month'): string {
 /** Mọi khoản đã ghi, ngày mới nhất trước; cùng ngày thì khoản ghi sau đứng trước. */
 export function entriesOf(data: FinanceData): Entry[] {
   // id bắt đầu bằng thời điểm ghi, nên so theo chữ là so theo thời gian.
-  const key = (t: Entry) => `${t.date} ${t.id}`;
-  return [...data.transactions, ...data.transfers, ...(data.debts ?? [])].sort((a, b) => (key(a) < key(b) ? 1 : -1));
+  return [...data.transactions, ...data.transfers, ...(data.debts ?? [])].sort((a, b) =>
+    (a.date === b.date ? a.id < b.id : a.date < b.date) ? 1 : -1,
+  );
 }
 
 export function removeEntry(data: FinanceData, id: string): FinanceData {
@@ -439,6 +447,7 @@ export function saveEvent(data: FinanceData, input: Event): FinanceData {
   if (events.some((e) => e.id !== event.id && e.name.toLowerCase() === event.name.toLowerCase())) {
     throw new Error(`"${event.name}" đã có rồi.`);
   }
+  if (!isPlan(event)) throw new Error('Kế hoạch có số người, ngày giờ hoặc chi phí không hợp lệ.');
   return {
     ...data,
     events: events.some((e) => e.id === event.id)
@@ -520,6 +529,7 @@ export function parseSaved(json: string | null): FinanceData {
     ) &&
     allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate))) &&
     isMoney(data.budget ?? 0) &&
+    (data.events ?? []).every(isPlan) &&
     [data.transactions, data.transfers, data.debts ?? []].every(
       (list) =>
         Array.isArray(list) &&
@@ -549,6 +559,17 @@ function checkEntry(input: { amount: number; date: string }) {
     throw new Error('Số tiền phải là số nguyên lớn hơn 0.');
   }
   if (!isDate(input.date)) throw new Error('Ngày không hợp lệ.');
+}
+
+function isPlan({ people = 1, plan = [] }: Event): boolean {
+  return (
+    Number.isInteger(people) && people >= 1 && people <= 99 && Array.isArray(plan) &&
+    plan.every(
+      (x) =>
+        [x?.id, x?.name, x?.place].every((text) => typeof text === 'string') && PLAN_TYPES.includes(x.type) &&
+        isDate(x.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) && isMoney(x.cost),
+    )
+  );
 }
 
 function hasWallet(data: FinanceData, id: WalletId): boolean {

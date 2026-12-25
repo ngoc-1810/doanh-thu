@@ -183,7 +183,7 @@ function MonthBudgetEditor({ budget, onDone }: { budget: number; onDone: () => v
           onChange={setAmount}
           autoFocus
         />
-        <Text style={{ fontSize: 17, color: c.text }}>đ</Text>
+        <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
       </View>
       <Button
         label="Lưu ngân sách"
@@ -234,6 +234,6 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   month: { paddingTop: 12, gap: 12 },
   money: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 17 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
   editor: { marginHorizontal: -16 },
 });

@@ -95,7 +95,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
     <Sheet title="Tìm và lọc" closeLabel="Đóng" onClose={onClose}>
       <TextInput
         style={{
-          minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 17,
+          minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16,
           backgroundColor: c.card, color: c.text,
         }}
         accessibilityLabel="Tìm khoản đã ghi"
@@ -129,7 +129,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
           setCategoryId,
         )}
       </Card>
-      <Text accessibilityLiveRegion="polite" style={{ fontSize: 15, color: c.muted }}>
+      <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.muted }}>
         {message}
       </Text>
       {found.length > 0 && (

@@ -23,12 +23,12 @@ export function ExportCard({ data }: { data: FinanceData }) {
     <View>
       <Card>
         <View style={{ paddingVertical: 12, gap: 12 }}>
-          <Text style={{ fontSize: 15, color: c.muted }}>
+          <Text style={{ fontSize: 14, color: c.muted }}>
             Tạo file CSV gồm mọi khoản đã ghi, mở bằng Excel hoặc Google Sheets.
           </Text>
           <Button soft icon="file-export" label="Xuất file CSV" onPress={run} />
           {message && (
-            <Text accessibilityLiveRegion="polite" style={{ fontSize: 15, color: c.text }}>
+            <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>
               {message}
             </Text>
           )}

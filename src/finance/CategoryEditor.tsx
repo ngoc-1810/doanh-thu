@@ -62,7 +62,7 @@ export function CategoryEditor(props: {
                 value={budget}
                 onChange={setBudget}
               />
-              <Text style={{ fontSize: 17, color: c.text }}>đ</Text>
+              <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
             </View>
           </>
         )}
@@ -120,7 +120,7 @@ export function CategoryEditor(props: {
         </View>
         {props.category && confirming && (
           <View style={styles.actions}>
-            <Text style={{ fontSize: 15, color: c.text }}>
+            <Text style={{ fontSize: 14, color: c.text }}>
               Xoá "{props.category.name}"? Các khoản đã ghi vẫn giữ nguyên.
             </Text>
             <TextButton
@@ -142,7 +142,7 @@ export function CategoryEditor(props: {
 const styles = StyleSheet.create({
   content: { paddingTop: 12, gap: 12 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 17 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   icon: {
     width: 46, height: 46, borderRadius: 12, borderWidth: 2, alignItems: 'center',
