@@ -3,9 +3,10 @@ import type { Category } from './model';
 
 /** Biểu tượng để chọn cho khoản nhỏ, kèm tên cho trình đọc màn hình. */
 export const CATEGORY_ICONS = {
-  'baby-bottle': 'Sữa', dumbbell: 'Thể thao', food: 'Ăn uống', coffee: 'Cà phê', cart: 'Mua sắm',
+  'baby-bottle': 'Sữa', dumbbell: 'Thể thao', 'silverware-fork-knife': 'Dao nĩa', food: 'Đồ ăn', coffee: 'Cà phê', cart: 'Mua sắm',
   bus: 'Đi lại', 'gas-station': 'Xăng', home: 'Nhà ở', 'lightning-bolt': 'Điện', water: 'Nước',
-  wifi: 'Internet', phone: 'Điện thoại', school: 'Học tập', 'medical-bag': 'Y tế',
+  wifi: 'Internet', phone: 'Điện thoại', school: 'Học tập', 'medical-bag': 'Túi y tế', pill: 'Thuốc', lipstick: 'Mỹ phẩm',
+  'spray-bottle': 'Đồ dùng', 'glass-cocktail': 'Giao lưu',
   'tshirt-crew': 'Quần áo', gift: 'Quà tặng', gamepad: 'Giải trí', shape: 'Khác',
 } satisfies Partial<Record<IconName, string>>;
 export type CategoryIcon = keyof typeof CATEGORY_ICONS;

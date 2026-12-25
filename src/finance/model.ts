@@ -7,7 +7,10 @@ export type Bank = { id: WalletId; name: string; goal?: number };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
-export type Category = { id: string; name: string; icon?: string; color?: string; budget?: number };
+// deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên và biểu tượng.
+export type Category = {
+  id: string; name: string; icon?: string; color?: string; budget?: number; deleted?: boolean;
+};
 
 export type Transaction = {
   id: string;
@@ -61,12 +64,27 @@ export type FinanceData = {
   // Không có ở dữ liệu lưu từ bản cũ.
   debts?: Debt[];
   recurring?: Recurring[];
+  hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
 };
 
 export const CASH = 'cash';
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
 export const MAX_AMOUNT = 999_999_999_999;
+
+const PRESETS: Category[] = [
+  { id: 'an-uong', name: 'Ăn uống', icon: 'silverware-fork-knife', color: '#A65A00' },
+  { id: 'do-dung', name: 'Đồ dùng hằng ngày', icon: 'spray-bottle', color: '#1E7A3C' },
+  { id: 'quan-ao', name: 'Quần áo', icon: 'tshirt-crew', color: '#1B6CB0' },
+  { id: 'my-pham', name: 'Mỹ phẩm', icon: 'lipstick', color: '#B0306A' },
+  { id: 'giao-luu', name: 'Phí giao lưu', icon: 'glass-cocktail', color: '#6A4BB0' },
+  { id: 'y-te', name: 'Y tế', icon: 'pill', color: '#1E7A3C' },
+  { id: 'giao-duc', name: 'Giáo dục', icon: 'school', color: '#A8432F' },
+  { id: 'dien-nuoc', name: 'Tiền điện nước', icon: 'water', color: '#1B6CB0' },
+  { id: 'di-lai', name: 'Đi lại', icon: 'bus', color: '#A65A00' },
+  { id: 'lien-lac', name: 'Phí liên lạc', icon: 'phone', color: '#4F6470' },
+  { id: 'tien-nha', name: 'Tiền nhà', icon: 'home', color: '#A8432F' },
+];
 
 export const EMPTY_DATA: FinanceData = {
   version: 2,
@@ -77,10 +95,12 @@ export const EMPTY_DATA: FinanceData = {
   categories: [
     { id: 'sua', name: 'Sữa' },
     { id: 'the-thao', name: 'Thể thao' },
+    ...PRESETS,
     { id: 'khac', name: 'Khác' },
   ],
   transactions: [],
   transfers: [],
+  hasPresets: true,
 };
 
 export function walletsOf(data: FinanceData): Bank[] {
@@ -273,7 +293,7 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
   const category = { ...input, name: input.name.trim().normalize('NFC') };
   if (!category.name) throw new Error('Hãy nhập tên khoản nhỏ.');
   if (!isMoney(category.budget ?? 0)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
-  const same = (c: Category) => c.name.toLowerCase() === category.name.toLowerCase();
+  const same = (c: Category) => !c.deleted && c.name.toLowerCase() === category.name.toLowerCase();
   if (data.categories.some((c) => c.id !== category.id && same(c))) {
     throw new Error(`Khoản "${category.name}" đã có rồi.`);
   }
@@ -281,6 +301,24 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
     ? data.categories.map((c) => (c.id === category.id ? category : c))
     : [...data.categories, category];
   return { ...data, categories };
+}
+
+/** Xoá khoản nhỏ khỏi danh sách chọn. Khoản đã ghi, khoản lặp lại và số dư không đổi. */
+export function removeCategory(data: FinanceData, id: string): FinanceData {
+  return { ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, deleted: true } : c)) };
+}
+
+/** Thêm các khoản nhỏ có sẵn vào dữ liệu lưu từ bản cũ, đúng một lần. Tên người dùng đã đặt thì bỏ qua. */
+function addPresets(data: FinanceData): FinanceData {
+  if (data.hasPresets) return data;
+  const names = new Set(data.categories.map((c) => c.name.toLowerCase()));
+  const missing = PRESETS.filter((p) => !names.has(p.name.toLowerCase()));
+  const isOther = (c: Category) => c.id === 'khac'; // "Khác" luôn đứng cuối
+  return {
+    ...data,
+    categories: [...data.categories.filter((c) => !isOther(c)), ...missing, ...data.categories.filter(isOther)],
+    hasPresets: true,
+  };
 }
 
 /** "1.500.000 đ" -> 1500000. Ô nhập chỉ giữ chữ số, tối đa 12 chữ số. */
@@ -336,7 +374,7 @@ export function parseSaved(json: string | null): FinanceData {
         (r.kind === 'income' || data.categories.some((c) => c.id === r.categoryId)),
     );
   if (!valid) throw new Error('Dữ liệu thu chi đã lưu không đọc được.');
-  return data;
+  return addPresets(data);
 }
 
 function checkEntry(input: { amount: number; date: string }) {

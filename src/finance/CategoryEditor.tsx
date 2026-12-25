@@ -5,7 +5,7 @@ import { useColors } from '../theme';
 import { Badge, Button, Card, ErrorText, Icon, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
-import { newId, saveCategory, type Category } from './model';
+import { newId, removeCategory, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
 
 /** Thêm khoản nhỏ mới, hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
@@ -19,6 +19,7 @@ export function CategoryEditor(props: {
   const [name, setName] = useState(props.category?.name ?? '');
   const [look, setLook] = useState(() => lookOf(props.category));
   const [budget, setBudget] = useState(props.category?.budget ?? 0);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = () => {
@@ -95,9 +96,28 @@ export function CategoryEditor(props: {
         </View>
         <ErrorText>{error}</ErrorText>
         <Button label="Lưu khoản nhỏ" onPress={save} />
-        <View style={{ alignItems: 'center' }}>
+        <View style={styles.actions}>
           <TextButton label="Huỷ khoản nhỏ" onPress={props.onCancel} />
+          {props.category && !confirming && (
+            <TextButton danger label="Xoá khoản nhỏ" onPress={() => setConfirming(true)} />
+          )}
         </View>
+        {props.category && confirming && (
+          <View style={styles.actions}>
+            <Text style={{ fontSize: 15, color: c.text }}>
+              Xoá "{props.category.name}"? Các khoản đã ghi vẫn giữ nguyên.
+            </Text>
+            <TextButton
+              danger
+              label="Xoá hẳn"
+              onPress={() => {
+                update((d) => removeCategory(d, props.category!.id));
+                props.onCancel();
+              }}
+            />
+            <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
+          </View>
+        )}
       </View>
     </Card>
   );
@@ -112,6 +132,7 @@ const styles = StyleSheet.create({
     width: 46, height: 46, borderRadius: 12, borderWidth: 2, alignItems: 'center',
     justifyContent: 'center',
   },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 24 },
   colors: { flexDirection: 'row' },
   color: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },

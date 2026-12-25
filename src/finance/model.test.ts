@@ -1,6 +1,6 @@
 import {
   addDebt, addMonthly, addTransaction, addTransfer, applyRecurring, debtsByPerson, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeEntry, saveCategory, searchEntries, setWallets, totalBalance, walletBalances,
+  removeCategory, removeEntry, saveCategory, searchEntries, setWallets, totalBalance, walletBalances,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -129,7 +129,7 @@ test('dữ liệu bản 1 trên máy giữ nguyên số dư và giao dịch', ()
   const data = parseSaved(JSON.stringify(v1));
   expect(walletBalances(data)).toEqual({ cash: 4_950_000, account: 1_200_000 });
   expect(data.transactions).toEqual(v1.transactions);
-  expect(data.categories).toEqual(v1.categories);
+  expect(data.categories[0]).toEqual(v1.categories[0]);
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
 });
 
@@ -197,4 +197,29 @@ test('mục tiêu tiết kiệm của ví được lưu lại, đổi tên ví k
   const renamed = setWallets(data, [{ ...data.banks[0], name: 'Quỹ mua xe' }], data.openingBalances);
   expect(renamed.banks[0]).toEqual({ id: 'account', name: 'Quỹ mua xe', goal: 5_000_000 });
   expect(() => withGoal(-1)).toThrow();
+});
+
+test('dữ liệu cũ được thêm khoản nhỏ có sẵn một lần: không trùng tên, khoản đã xoá không hiện lại', () => {
+  const { hasPresets: _, ...old } = add({
+    ...start, categories: [{ id: 'cua-toi', name: 'ăn uống' }, { id: 'sua', name: 'Sữa' }, { id: 'khac', name: 'Khác' }],
+  });
+  const data = parseSaved(JSON.stringify(old));
+  const names = data.categories.map((c) => c.name.toLowerCase());
+  expect(names).toHaveLength(13);
+  expect(new Set(names).size).toBe(13);
+  expect(names.at(-1)).toBe('khác');
+  expect(data.transactions).toEqual(old.transactions);
+
+  const removed = parseSaved(JSON.stringify(removeCategory(data, 'y-te')));
+  expect(removed.categories.filter((c) => !c.deleted)).toHaveLength(12);
+});
+
+test('xoá khoản nhỏ giữ nguyên khoản đã ghi, số dư, khoản lặp lại; tạo lại cùng tên được', () => {
+  const input = { kind: 'expense' as const, amount: 1000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-01-15' };
+  const before = addMonthly(start, input, '2026-01-15');
+  const data = removeCategory(before, 'sua');
+  expect(data.transactions).toEqual(before.transactions);
+  expect(totalBalance(data)).toBe(totalBalance(before));
+  expect(applyRecurring(data, '2026-02-15').transactions).toHaveLength(2);
+  expect(saveCategory(data, { id: 'moi', name: 'Sữa' }).categories.at(-1)?.id).toBe('moi');
 });

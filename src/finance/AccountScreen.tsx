@@ -39,7 +39,7 @@ export function AccountScreen() {
           <View style={styles.list}>
             {editing === 'new' && <CategoryEditor onSaved={stop} onCancel={stop} />}
             <Card>
-              {data?.categories.map((category, i) => (
+              {data?.categories.filter((x) => !x.deleted).map((category, i) => (
                 <View key={category.id}>
                   {i > 0 && <Divider />}
                   {editing === category.id ? (

@@ -9,7 +9,7 @@ export function monthBudget(data: FinanceData, today: Date) {
   const period = periodOf('month', today);
   const spends = summarize(data.transactions, period).categories;
   const lines: BudgetLine[] = data.categories
-    .filter((category) => category.budget)
+    .filter((category) => category.budget && !category.deleted)
     .map((category) => ({
       category,
       budget: category.budget!,
