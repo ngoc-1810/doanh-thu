@@ -1,6 +1,6 @@
 import { addDays } from '../schedule/model';
 import { readReceipt } from './receipt';
-import { MAX_AMOUNT, toPlain, type FinanceData, type TransactionKind } from './model';
+import { MAX_AMOUNT, toPlain, type FinanceData, type Transaction, type TransactionKind } from './model';
 
 export type Quick = { amount: number; kind?: TransactionKind; categoryId: string | null; note: string; date: string };
 
@@ -97,4 +97,21 @@ function findCategory(data: FinanceData, note: string) {
     );
   const best = live.reduce((a, b) => (score(b) > score(a) ? b : a), live[0]);
   return best && score(best) > 0 ? best : undefined;
+}
+
+/** Các khoản giống hệt nhau đã ghi từ 3 lần trong 60 ngày qua, hay ghi nhất đứng trước, nhiều nhất 3 khoản. */
+export function frequent(data: FinanceData, today: string): Transaction[] {
+  const since = addDays(today, -60);
+  const groups = new Map<string, Transaction[]>();
+  for (const t of data.transactions) {
+    const category = data.categories.find((x) => x.id === t.categoryId);
+    if (t.date < since || !category || category.deleted) continue;
+    const key = JSON.stringify([t.kind, t.categoryId, t.amount, toPlain(t.note)]);
+    groups.set(key, [...(groups.get(key) ?? []), t]);
+  }
+  return [...groups.values()]
+    .filter((g) => g.length >= 3)
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 3)
+    .map((g) => g.reduce((a, b) => (b.date > a.date ? b : a)));
 }

@@ -15,11 +15,11 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
-  type DebtType, type Entry, type Every, type PersonDebt, type TransactionKind, type WalletId,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
+  type DebtType, type Entry, type Every, type PersonDebt, type Transaction, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
-import { isReceipt, readQuick } from './quick';
+import { frequent, isReceipt, readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -185,6 +185,19 @@ export function EntrySheet(props: {
     setError(null);
   };
 
+  const [often] = useState(() => (source ? [] : frequent(data, toDateString(today))));
+  const reuse = (t: Transaction) => {
+    setKind(t.kind);
+    setPending(null);
+    setTyped(t.amount);
+    setCategoryId(t.categoryId);
+    setNote(t.note);
+    if (walletsOf(data).some((w) => w.id === t.wallet)) setWallet(t.wallet);
+    setAddingCategory(false);
+    setMessage(null);
+    setError(null);
+  };
+
   const addEvent = () => {
     try {
       const id = newId();
@@ -294,6 +307,26 @@ export function EntrySheet(props: {
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
               {message}
             </Text>
+          )}
+          {often.length > 0 && !quick && (
+            <View style={styles.often}>
+              {often.map((t) => {
+                const name = t.note || data.categories.find((x) => x.id === t.categoryId)!.name;
+                return (
+                  <Pressable
+                    key={t.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hay ghi: ${name}, ${formatVnd(t.amount)}`}
+                    onPress={() => reuse(t)}
+                    style={({ pressed }) => [styles.chip, { backgroundColor: c.tint, opacity: pressed ? 0.6 : 1 }]}
+                  >
+                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                      {name} {shortVnd(t.amount)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
         </Card>
       )}
@@ -507,6 +540,8 @@ const styles = StyleSheet.create({
   text: { fontSize: 16 },
   label: { fontSize: 14, marginTop: 8 },
   notice: { fontSize: 15, paddingBottom: 12 },
+  often: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 },
+  chip: { minHeight: 44, maxWidth: '100%', borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   keys: { flexDirection: 'row', gap: 6, paddingBottom: 12 },
   key: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   amountRow: { flexDirection: 'row', alignItems: 'center' },

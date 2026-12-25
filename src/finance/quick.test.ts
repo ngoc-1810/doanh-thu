@@ -1,5 +1,5 @@
 import { addTransaction, adjustBalance, EMPTY_DATA, walletBalances } from './model';
-import { readQuick } from './quick';
+import { frequent, readQuick } from './quick';
 
 const TODAY = '2026-12-25';
 const read = (text: string, data = EMPTY_DATA) => readQuick(data, text, TODAY);
@@ -51,4 +51,17 @@ test('dán chữ từ hóa đơn: lấy tổng tiền, ngày, cửa hàng; cửa
   });
   expect(read(receipt, data).categoryId).toBe('do-dung');
   expect(read('cà phê 35k\n').amount).toBe(35_000); // một dòng thì vẫn là câu ghi nhanh
+});
+
+test('hay ghi: từ 3 lần trong 60 ngày, không tính khoản cũ hay mục đã xoá', () => {
+  const add = (data: typeof EMPTY_DATA, amount: number, date: string, times: number, categoryId = 'an-uong') =>
+    Array.from({ length: times }).reduce<typeof EMPTY_DATA>(
+      (d) => addTransaction(d, { kind: 'expense', amount, wallet: 'cash', categoryId, note: '', date }), data);
+  let data = add(EMPTY_DATA, 35_000, '2026-12-20', 3);
+  data = add(data, 50_000, '2026-12-21', 4);
+  data = add(data, 20_000, '2026-12-21', 2);
+  data = add(data, 90_000, '2026-01-01', 5);
+  data = add(data, 70_000, '2026-12-21', 5, 'di-lai');
+  data = { ...data, categories: data.categories.map((c) => (c.id === 'di-lai' ? { ...c, deleted: true } : c)) };
+  expect(frequent(data, '2026-12-25').map((t) => t.amount)).toEqual([50_000, 35_000]);
 });

@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Hay ghi, 25/12/2026
+
+- Khoản ghi từ 3 lần trong 60 ngày hiện sẵn khi ghi khoản mới, chạm một cái là điền xong.
+- Danh sách khoản bỏ năm khi là năm nay, nên ghi chú ít bị cắt hơn.
+
 ## Trang chủ, 25/12/2026
 
 - Thêm tab Trang chủ ở giữa, mở app là vào đây: tổng tiền, lịch đã hẹn, biểu đồ chi tuần này, khoản sắp tới hạn và các khoản vừa ghi. Chạm từng mục để xem chi tiết.
