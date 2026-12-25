@@ -1,0 +1,76 @@
+import { overdue, upcoming, type Day, type Occurrence, type Task } from './model';
+
+// iPhone chỉ giữ 64 thông báo đặt trước cho mỗi app; 7 chỗ dành cho tổng kết thu chi.
+export const BUDGET = 57;
+export const EVERY_MINUTES = 5;
+const MAX_PER_TASK = 12;
+const MIN_PER_TASK = 3;
+const MAX_DAYS = 7;
+const STEP = EVERY_MINUTES * 60_000;
+
+/** Một chuỗi nhắc: `count` lần, cách nhau EVERY_MINUTES phút, bắt đầu từ `startAt` (mili giây). */
+export type Reminder = { key: string; title: string; startAt: number; count: number };
+
+export const reminderKey = (id: number, day: Day) => `schedule:${id}:${day}`;
+
+export function parseReminderKey(key: string): { id: number; day: Day } | null {
+  const m = /^schedule:(\d+):(\d{4}-\d{2}-\d{2})$/.exec(key);
+  return m && { id: Number(m[1]), day: m[2] };
+}
+
+const firesAfter = (r: Reminder, now: number) =>
+  Array.from({ length: r.count }, (_, i) => r.startAt + i * STEP).filter((t) => t > now).length;
+
+/**
+ * So sánh lời nhắc đang đặt với lời nhắc cần có, trả về cái cần hủy và cái cần đặt.
+ * Chuỗi đang nhắc dở được giữ nguyên, để việc khác thay đổi không làm mất thông báo đang hiện.
+ */
+export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]) {
+  const now = nowDate.getTime();
+  const late = overdue(tasks, nowDate);
+  // Nhiều việc thì đặt trước ít ngày hơn, để mỗi việc vẫn được nhắc vài lần.
+  let days = MAX_DAYS;
+  let next = upcoming(tasks, nowDate, days);
+  while (days > 2 && (late.length + next.length) * MIN_PER_TASK > BUDGET) {
+    next = upcoming(tasks, nowDate, --days);
+  }
+  const wanted = [...late, ...next].slice(0, BUDGET);
+
+  const byKey = new Map(existing.map((r) => [r.key, r]));
+  const keyOf = (o: Occurrence) => reminderKey(o.task.id, o.day);
+  const running = (o: Occurrence) => {
+    const r = byKey.get(keyOf(o));
+    const ok = r && o.at <= nowDate && r.title === o.task.title && r.startAt <= now + STEP && firesAfter(r, now) > 0;
+    return ok ? r : undefined;
+  };
+
+  let kept = wanted.flatMap((o) => running(o) ?? []);
+  let left = BUDGET - kept.reduce((sum, r) => sum + firesAfter(r, now), 0);
+  // Các chuỗi đang chạy chiếm hết chỗ thì chia lại từ đầu, để việc nào cũng được nhắc.
+  if (left < wanted.length - kept.length) {
+    kept = [];
+    left = BUDGET;
+  }
+  const keptKeys = new Set(kept.map((r) => r.key));
+  const fresh = wanted.filter((o) => !keptKeys.has(keyOf(o)));
+
+  // Mỗi việc được số lần tối thiểu, phần dư dành cho việc gần nhất trước.
+  const base = Math.min(MIN_PER_TASK, Math.floor(left / Math.max(fresh.length, 1)));
+  let extra = left - base * fresh.length;
+  const target = fresh.map((o): Reminder => {
+    const more = Math.min(MAX_PER_TASK - base, extra);
+    extra -= more;
+    return {
+      key: keyOf(o),
+      title: o.task.title,
+      startAt: o.at <= nowDate ? now + STEP : o.at.getTime(),
+      count: base + more,
+    };
+  });
+
+  const same = (a: Reminder, b?: Reminder) =>
+    !!b && a.title === b.title && a.startAt === b.startAt && a.count === b.count;
+  const schedule = target.filter((r) => !same(r, byKey.get(r.key)));
+  const stay = new Set([...keptKeys, ...target.filter((r) => same(r, byKey.get(r.key))).map((r) => r.key)]);
+  return { cancel: existing.map((r) => r.key).filter((k) => !stay.has(k)), schedule };
+}
