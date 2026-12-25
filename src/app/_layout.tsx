@@ -22,7 +22,6 @@ export default function RootLayout() {
           <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
           <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
           <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('📊') }} />
-          <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
         </Tabs>
       </FinanceProvider>
     </ThemeProvider>
