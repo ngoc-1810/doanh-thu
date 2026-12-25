@@ -11,6 +11,7 @@
       "policy": "fingerprint"
     },
     "updates": {
+      "url": "https://u.expo.dev/7c93ac37-d316-43c9-8e5b-e9676fb0e35d",
       "requestHeaders": {
         "expo-channel-name": "production"
       }
@@ -62,6 +63,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7c93ac37-d316-43c9-8e5b-e9676fb0e35d"
+      }
     }
   }
 }

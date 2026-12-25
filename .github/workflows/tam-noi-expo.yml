@@ -1,4 +1,4 @@
-# Tạm: tạo dự án Expo một lần để lấy mã, xóa ngay sau đó.
+# Tạm: đưa thử một bản cập nhật, xóa ngay sau đó.
 name: Nối Expo
 on: { pull_request: { paths: [.github/workflows/tam-noi-expo.yml] } }
 permissions: { contents: read }
@@ -11,7 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx --yes eas-cli@28.5.0 init --force --non-interactive
+      - run: npx --yes eas-cli@28.5.0 update --channel production --environment production --message "$(git log -1 --format=%s)" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      - run: git diff app.json
+      - run: |
+          git status --short
+          for p in android ios; do
+            rv=$(npx expo-updates runtimeversion:resolve --platform $p | jq -r .runtimeVersion); echo "== $p $rv"
+            curl -sS -D - https://u.expo.dev/7c93ac37-d316-43c9-8e5b-e9676fb0e35d -H "expo-protocol-version: 1" -H "accept: multipart/mixed" -H "expo-platform: $p" -H "expo-runtime-version: $rv" -H "expo-channel-name: production" | head -c 1500; echo
+          done
