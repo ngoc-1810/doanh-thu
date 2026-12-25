@@ -1,6 +1,6 @@
 import {
-  addDebt, addMonthly, addTransaction, addTransfer, applyRecurring, debtsByPerson, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeCategory, removeEntry, saveCategory, searchEntries, setWallets, totalBalance, walletBalances,
+  addDebt, addMonthly, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  removeCategory, removeEntry, removeWallet, saveCategory, searchEntries, setWallets, totalBalance, walletBalances, walletsOf,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -222,4 +222,20 @@ test('xoá khoản nhỏ giữ nguyên khoản đã ghi, số dư, khoản lặp
   expect(totalBalance(data)).toBe(totalBalance(before));
   expect(applyRecurring(data, '2026-02-15').transactions).toHaveLength(2);
   expect(saveCategory(data, { id: 'moi', name: 'Sữa' }).categories.at(-1)?.id).toBe('moi');
+});
+
+test('chỉ xoá được ví đã hết tiền; khoản cũ còn tên ví, tổng không đổi, ví có tiền lại thì hiện lại', () => {
+  const before = addTransfer(start, { from: 'account', to: 'cash', amount: 2_000_000, note: '', date: '2026-01-15' });
+  expect(() => removeWallet(start, 'account')).toThrow('2.000.000 đ');
+  const monthly = addMonthly(before, {
+    kind: 'expense', amount: 1000, wallet: 'account', categoryId: 'sua', note: '', date: '2026-01-15',
+  }, '2026-01-15');
+  expect(() => removeWallet({ ...monthly, transactions: [] }, 'account')).toThrow('lặp lại');
+
+  const data = parseSaved(JSON.stringify(removeWallet(before, 'account')));
+  expect(walletsOf(data).map((w) => w.id)).toEqual(['cash']);
+  expect(totalBalance(data)).toBe(totalBalance(before));
+  expect(describeEntry(data, data.transfers[0]).wallet).toBe('Tài khoản → Tiền mặt');
+  expect(setWallets(data, [...data.banks, { id: 'moi', name: 'Tài khoản' }], { ...data.openingBalances, moi: 0 }).banks).toHaveLength(2);
+  expect(walletsOf(removeEntry(data, data.transfers[0].id)).map((w) => w.id)).toEqual(['cash', 'account']);
 });

@@ -3,7 +3,8 @@ export type WalletId = string; // CASH hoặc id của một ngân hàng
 export type TransactionKind = 'income' | 'expense';
 
 // goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
-export type Bank = { id: WalletId; name: string; goal?: number };
+// deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên ví.
+export type Bank = { id: WalletId; name: string; goal?: number; deleted?: boolean };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
@@ -103,8 +104,15 @@ export const EMPTY_DATA: FinanceData = {
   hasPresets: true,
 };
 
-export function walletsOf(data: FinanceData): Bank[] {
+/** Mọi ví, kể cả ví đã xoá. */
+export function allWallets(data: FinanceData): Bank[] {
   return [{ id: CASH, name: 'Tiền mặt' }, ...data.banks];
+}
+
+/** Các ví đang dùng. Ví đã xoá mà lại có tiền, vì sửa hay xoá khoản cũ, thì hiện lại để không giấu tiền. */
+export function walletsOf(data: FinanceData): Bank[] {
+  const balances = walletBalances(data);
+  return allWallets(data).filter((w) => !w.deleted || balances[w.id] !== 0);
 }
 
 /** Số dư từng ví = số dư ban đầu + tổng thu - tổng chi + tiền chuyển đến - tiền chuyển đi, cộng trừ vay nợ. Có thể âm nếu chi quá số đang có. */
@@ -167,6 +175,18 @@ export function setWallets(
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');
   }
   return next;
+}
+
+/** Xoá ví đã hết tiền. Các khoản đã ghi và tổng tiền không đổi. */
+export function removeWallet(data: FinanceData, id: WalletId): FinanceData {
+  const balance = walletBalances(data)[id];
+  if (balance !== 0) {
+    throw new Error(`Ví còn ${formatVnd(balance)}. Hãy chuyển tiền để số dư về 0 rồi xoá.`);
+  }
+  if (data.recurring?.some((r) => r.wallet === id)) {
+    throw new Error('Ví đang có khoản lặp lại hằng tháng. Hãy dừng khoản đó rồi xoá.');
+  }
+  return { ...data, banks: data.banks.map((b) => (b.id === id ? { ...b, deleted: true } : b)) };
 }
 
 type NewTransaction = Omit<Transaction, 'id'>;
@@ -265,7 +285,7 @@ export const DEBT_NAME: Record<DebtType, string> = {
 
 /** Tên khoản và ví, dùng khi hiện danh sách và khi tìm. */
 export function describeEntry(data: FinanceData, t: Entry) {
-  const walletName = (id: WalletId) => walletsOf(data).find((w) => w.id === id)?.name ?? '';
+  const walletName = (id: WalletId) => allWallets(data).find((w) => w.id === id)?.name ?? '';
   if ('from' in t) return { title: 'Chuyển tiền', wallet: `${walletName(t.from)} → ${walletName(t.to)}` };
   if ('person' in t) return { title: `${DEBT_NAME[t.type]}: ${t.person}`, wallet: walletName(t.wallet) };
   const category = data.categories.find((c) => c.id === t.categoryId);
@@ -354,7 +374,7 @@ export function parseSaved(json: string | null): FinanceData {
         Array.isArray(list) &&
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
     ) &&
-    walletsOf(data).every((w) => hasWallet(data, w.id)) &&
+    allWallets(data).every((w) => hasWallet(data, w.id)) &&
     [data.transactions, data.transfers, data.debts ?? []].every(
       (list) =>
         Array.isArray(list) &&

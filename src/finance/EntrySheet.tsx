@@ -7,11 +7,12 @@ import {
   Badge, Card, Divider, ErrorText, Icon, OptionRow, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
+import { budgetNotice } from './budget';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addMonthly, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
+  addDebt, addMonthly, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
@@ -81,7 +82,7 @@ export function EntrySheet(props: {
     side: 'from' | 'to', label: string, value: WalletId | null, pick: (id: WalletId) => void,
   ) => {
     const wallets = walletsOf(data).filter((w) => side === 'from' || w.id !== wallet);
-    const chosen = wallets.find((w) => w.id === value);
+    const chosen = allWallets(data).find((w) => w.id === value);
     return (
       <>
         <Pressable
@@ -119,6 +120,8 @@ export function EntrySheet(props: {
   };
 
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
+  const notice =
+    kind === 'expense' && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
   const walletLabel =
     kind === 'transfer'
       ? 'Từ ví'
@@ -144,6 +147,11 @@ export function EntrySheet(props: {
           />
           <Text style={[styles.amount, { color: amountColor }]}>đ</Text>
         </View>
+        {notice && (
+          <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: notice.over ? c.danger : c.muted }]}>
+            {notice.text}
+          </Text>
+        )}
       </Card>
       <Card>
         {walletRow('from', walletLabel, wallet, (id) => {
@@ -287,6 +295,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 16 },
   value: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   label: { fontSize: 14, marginTop: 8 },
+  notice: { fontSize: 15, paddingBottom: 12 },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },

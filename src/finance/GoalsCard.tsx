@@ -2,13 +2,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { Card, Divider, Progress, SectionTitle } from '../ui';
-import { formatVnd, walletBalances, type FinanceData } from './model';
+import { formatVnd, walletBalances, walletsOf, type FinanceData } from './model';
 
 /** Mỗi mục tiêu là một ví có đặt số tiền muốn để dành; chuyển tiền vào ví đó là tiết kiệm. */
 export function GoalsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const balances = walletBalances(data);
-  const goals = data.banks.filter((b) => b.goal);
+  const goals = walletsOf(data).filter((b) => b.goal);
 
   return (
     <View>
