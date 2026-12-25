@@ -49,6 +49,7 @@ export type Debt = {
   wallet: WalletId;
   note: string;
   date: string;
+  due?: string; // ngày hẹn trả, chỉ có ở cho vay và đi vay
 };
 
 export type Entry = Transaction | Transfer | Debt;
@@ -141,13 +142,16 @@ export function walletBalances(data: FinanceData): Record<WalletId, number> {
 
 export const moneyIn = (type: DebtType) => type === 'borrow' || type === 'collect';
 
-/** Mỗi người còn nợ bao nhiêu: dương là họ nợ mình, âm là mình nợ họ. Bỏ người đã trả xong. */
-export function debtsByPerson(data: FinanceData): { person: string; owed: number }[] {
-  const people = new Map<string, { person: string; owed: number }>();
+export type PersonDebt = { person: string; owed: number; due?: string };
+
+/** Mỗi người còn nợ bao nhiêu: dương là họ nợ mình, âm là mình nợ họ. due là ngày hẹn của lần vay ghi gần nhất. Bỏ người đã trả xong. */
+export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
+  const people = new Map<string, PersonDebt>();
   for (const t of data.debts ?? []) {
     const key = t.person.toLowerCase();
     const row = people.get(key) ?? { person: t.person, owed: 0 };
     row.owed += moneyIn(t.type) ? -t.amount : t.amount;
+    if (!row.due && t.due) row.due = t.due; // khoản ghi sau đứng trước
     people.set(key, row);
   }
   return [...people.values()].filter((p) => p.owed !== 0);
@@ -229,6 +233,9 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
   if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
   const person = input.person.trim().normalize('NFC');
   if (!person) throw new Error('Hãy nhập tên người vay hoặc cho vay.');
+  if (input.due !== undefined && (!isDate(input.due) || input.due < input.date)) {
+    throw new Error('Ngày hẹn trả phải từ ngày vay trở đi.');
+  }
   const debt: Debt = { ...input, id, person, note: input.note.trim() };
   return { ...data, debts: [debt, ...(data.debts ?? [])] };
 }
@@ -428,7 +435,8 @@ export function parseSaved(json: string | null): FinanceData {
     ) &&
     data.transfers.every((t) => hasWallet(data, t.from) && hasWallet(data, t.to)) &&
     (data.debts ?? []).every(
-      (t) => Object.hasOwn(DEBT_NAME, t.type) && typeof t.person === 'string' && hasWallet(data, t.wallet),
+      (t) => Object.hasOwn(DEBT_NAME, t.type) && typeof t.person === 'string' && hasWallet(data, t.wallet) &&
+        (t.due === undefined || isDate(t.due)),
     ) &&
     (data.recurring ?? []).every(
       (r) =>

@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { requestNotificationPermission } from '../notifications';
 import { DateField } from '../schedule/date-field';
+import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
   Badge, Card, Divider, ErrorText, Icon, OptionRow, SectionTitle, Segmented, Sheet, TextButton,
@@ -53,6 +55,7 @@ export function EntrySheet(props: {
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
   const [debtType, setDebtType] = useState<DebtType>(debt?.type ?? 'lend');
   const [person, setPerson] = useState(debt?.person ?? '');
+  const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
   const [note, setNote] = useState(entry?.note ?? '');
   const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
@@ -62,6 +65,8 @@ export function EntrySheet(props: {
   const [addingCategory, setAddingCategory] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const canDue = kind === 'debt' && (debtType === 'lend' || debtType === 'borrow');
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
   const save = () => {
@@ -73,13 +78,17 @@ export function EntrySheet(props: {
           return addTransfer(rest, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
         }
         if (kind === 'debt') {
-          return addDebt(rest, { type: debtType, person, amount, wallet, note, date }, entry?.id);
+          return addDebt(
+            rest, { type: debtType, person, amount, wallet, note, date, due: canDue ? due : undefined }, entry?.id,
+          );
         }
         const input = { kind, amount, wallet, categoryId, note, date, eventId };
         return every === 'none'
           ? addTransaction(rest, input, entry?.id)
           : addRecurring(rest, input, every, toDateString(new Date()));
       });
+      // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
+      if (canDue && due) requestNotificationPermission().catch(console.error);
       props.onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -258,6 +267,22 @@ export function EntrySheet(props: {
           <DateField mode="date" day={date} time="00:00" onDay={setDate} onTime={() => {}} max={today} />
         </View>
         <Divider />
+        {canDue && (
+          <>
+            <View style={styles.row}>
+              <Badge icon="bell" color="#1E7A3C" size={36} />
+              <Text style={[styles.flex, styles.text, { color: c.text }]}>Hẹn trả</Text>
+              {due && <DateField mode="date" day={due} time="00:00" onDay={setDue} onTime={() => {}} />}
+              <Switch
+                accessibilityLabel="Hẹn ngày trả"
+                value={!!due}
+                onValueChange={(on) => setDue(on ? addDays(date, 30) : undefined)}
+                trackColor={{ true: c.accent }}
+              />
+            </View>
+            <Divider />
+          </>
+        )}
         <View style={styles.row}>
           <Badge icon="pencil" color="#4F6470" size={36} />
           <TextInput

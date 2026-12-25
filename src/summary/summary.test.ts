@@ -64,6 +64,7 @@ describe('thông báo tổng kết', () => {
   test('đặt lúc 20 giờ Chủ nhật và 20 giờ ngày cuối tháng, kèm số của đúng kỳ', () => {
     const plan = planReminders(
       [tx('2026-12-01', 'income', 2_000_000), tx('2026-12-25', 'expense', 150_000)],
+      [],
       new Date(2026, 11, 25, 9),
     );
     expect(plan.map((r) => [r.id, r.at])).toEqual([
@@ -80,7 +81,7 @@ describe('thông báo tổng kết', () => {
     expect(plan[1].body).toBe('Chưa ghi khoản thu chi nào.');
   });
   test('đúng 20 giờ ngày cuối kỳ thì không đặt lại thông báo của kỳ đó', () => {
-    const ids = planReminders([], new Date(2026, 11, 31, 20)).map((r) => r.id);
+    const ids = planReminders([], [], new Date(2026, 11, 31, 20)).map((r) => r.id);
     expect(ids).not.toContain('summary-month-2026-12-01');
     expect(ids).toContain('summary-week-2026-12-28');
   });

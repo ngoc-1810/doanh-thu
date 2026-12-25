@@ -1,12 +1,13 @@
-import { formatVnd, type Transaction } from '../finance/model';
-import { fromDateString, type Period, periodOf } from './period';
+import { debtsByPerson, formatVnd, type Debt, type Transaction } from '../finance/model';
+import { fromDateString, periodOf } from './period';
 import { summarize } from './summary';
 
 // TỰ ĐOÁN: gửi lúc 20 giờ ngày cuối kỳ (Chủ nhật, và ngày cuối tháng).
 export const REMINDER_HOUR = 20;
 
 // iOS chỉ giữ 64 thông báo đặt trước cho cả app, phần còn lại dành cho lịch hằng ngày.
-const AHEAD = { week: 4, month: 3 };
+const AHEAD = { week: 4, month: 3, debt: 3 };
+const DEBT_HOUR = 9;
 
 export const REMINDER_ID_PREFIX = 'summary-';
 
@@ -15,14 +16,16 @@ export type SummaryReminder = {
   at: Date;
   title: string;
   body: string;
-  period: Period;
+  url: string; // màn hình mở ra khi chạm
 };
 
 /**
  * Các thông báo tổng kết cần đặt trước, tính từ `now`.
  * Nội dung bị chốt lúc đặt, nên phải đặt lại mỗi khi giao dịch thay đổi thì con số mới đúng.
  */
-export function planReminders(transactions: readonly Transaction[], now: Date): SummaryReminder[] {
+export function planReminders(
+  transactions: readonly Transaction[], debts: Debt[], now: Date,
+): SummaryReminder[] {
   const reminders: SummaryReminder[] = [];
   for (const kind of ['week', 'month'] as const) {
     for (let offset = 0; offset < AHEAD[kind]; offset++) {
@@ -38,9 +41,23 @@ export function planReminders(transactions: readonly Transaction[], now: Date): 
           income || expense
             ? `Thu ${formatVnd(income)}, chi ${formatVnd(expense)}, chênh lệch ${formatVnd(net)}.`
             : 'Chưa ghi khoản thu chi nào.',
-        period,
+        url: `/tong-ket?kind=${kind}&date=${period.from}`,
       });
     }
+  }
+  const due = debtsByPerson({ debts })
+    .flatMap((p) => (p.due ? [{ ...p, due: p.due, at: fromDateString(p.due, DEBT_HOUR) }] : []))
+    .filter((p) => p.at > now)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, AHEAD.debt);
+  for (const { person, owed, at } of due) {
+    reminders.push({
+      id: `${REMINDER_ID_PREFIX}debt-${person.toLowerCase()}`,
+      at,
+      title: owed > 0 ? `Hôm nay ${person} hẹn trả bạn` : `Hôm nay bạn hẹn trả ${person}`,
+      body: `Còn ${formatVnd(Math.abs(owed))}.`,
+      url: '/tai-khoan',
+    });
   }
   return reminders;
 }

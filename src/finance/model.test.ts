@@ -271,3 +271,12 @@ test('sự kiện: không trùng tên, xoá thì khoản đã ghi còn nguyên, 
   const input = { kind: 'expense' as const, amount: 1000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-01-01', eventId: 'dl' };
   expect(addRecurring(data, input, 'week', '2026-01-08').transactions.map((t) => t.eventId)).toEqual([undefined, 'dl']);
 });
+
+test('hẹn ngày trả: lấy theo lần vay ghi gần nhất, không được trước ngày vay, trả xong thì hết', () => {
+  const input = { type: 'lend' as const, person: 'Nam', amount: 100_000, wallet: 'cash', note: '', date: '2026-01-10' };
+  let data = addDebt(start, { ...input, due: '2026-02-01' });
+  data = addDebt(data, { ...input, due: '2026-03-01' });
+  expect(debtsByPerson(parseSaved(JSON.stringify(data)))).toEqual([{ person: 'Nam', owed: 200_000, due: '2026-03-01' }]);
+  expect(() => addDebt(start, { ...input, due: '2026-01-09' })).toThrow('hẹn trả');
+  expect(debtsByPerson(addDebt(data, { ...input, type: 'collect', amount: 200_000 }))).toEqual([]);
+});

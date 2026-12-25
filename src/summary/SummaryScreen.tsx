@@ -181,7 +181,7 @@ function ReminderCard() {
         setMessage('Thông báo đang tắt. Hãy bật cho app này trong phần Cài đặt của điện thoại.');
         return;
       }
-      await syncReminders(data?.transactions ?? []);
+      await syncReminders(data?.transactions ?? [], data?.debts);
       setMessage('Đã bật thông báo tổng kết.');
     } catch {
       setMessage('Chưa bật được thông báo. Hãy thử lại.');

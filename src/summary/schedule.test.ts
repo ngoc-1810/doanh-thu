@@ -58,3 +58,20 @@ test('đặt lỗi giữa chừng thì chưa hủy thông báo nào đang có', 
   await expect(syncReminders([])).rejects.toThrow('lỗi hệ điều hành');
   expect(mocked.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
 });
+
+test('nhắc 9 giờ sáng ngày hẹn trả nợ, chỉ 3 người gần hạn nhất và chưa quá hạn', async () => {
+  permission(true);
+  const debt = (person: string, due?: string) => ({
+    id: person, type: 'lend' as const, person, amount: 50_000, wallet: 'cash', note: '', date: '2026-12-01', due,
+  });
+  await syncReminders([], [
+    debt('Xa', '2027-05-01'), debt('Lan', '2027-01-02'), debt('Cũ', '2026-12-24'), debt('Không hẹn'),
+    debt('Nam', '2026-12-26'), debt('Hoa', '2027-02-01'),
+  ]);
+  const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
+  expect(debts.map((r) => r.identifier)).toEqual(['summary-debt-nam', 'summary-debt-lan', 'summary-debt-hoa']);
+  expect(debts[0]).toMatchObject({
+    content: { title: 'Hôm nay Nam hẹn trả bạn', body: 'Còn 50.000 đ.', data: { url: '/tai-khoan' } },
+    trigger: { date: new Date(2026, 11, 26, 9) },
+  });
+});
