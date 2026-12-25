@@ -161,7 +161,7 @@ export function IconButton(props: ButtonProps & { icon: IconName }) {
 }
 
 /** Thanh tab kính nằm đè lên nội dung, nên cuối trang phải chừa thêm chỗ. */
-export const TAB_SPACE = GLASS ? 84 : 0;
+export const TAB_SPACE = GLASS ? 100 : 0;
 
 /** Nút nổi ở góc dưới. Danh sách bên dưới cần chừa FAB_SPACE để không bị che. */
 export const FAB_SPACE = 96 + TAB_SPACE;

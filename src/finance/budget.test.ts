@@ -1,5 +1,5 @@
 import { budgetNotice, monthBudget } from './budget';
-import { addTransaction, EMPTY_DATA, saveCategory } from './model';
+import { addTransaction, EMPTY_DATA, parseSaved, saveCategory, setMonthBudget } from './model';
 
 const spend = (categoryId: string, amount: number, date: string) => ({
   kind: 'expense' as const, amount, wallet: 'cash', categoryId, note: '', date,
@@ -41,4 +41,17 @@ test('mức nên chi mỗi ngày tính cả hôm nay; vượt ngân sách thì b
     kind: 'expense', amount: 5000, wallet: 'cash', categoryId: 'an-uong', note: '', date: '2026-12-25',
   });
   expect(monthBudget(over, new Date(2026, 11, 25)).perDay).toBe(0);
+});
+
+test('ngân sách cả tháng tính mọi khoản chi, vượt cả tháng thì báo trước khoản nhỏ còn dư', () => {
+  let data = setMonthBudget(saveCategory(EMPTY_DATA, { id: 'sua', name: 'Sữa', budget: 300_000 }), 1_000_000);
+  data = addTransaction(data, spend('khac', 900_000, '2026-12-02'));
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+  expect(monthBudget(data, new Date(2026, 11, 25))).toMatchObject({ budget: 1_000_000, spent: 900_000 });
+  const notice = (id: string, amount: number) => budgetNotice(data, id, amount, '2026-12-25')?.text;
+  expect(notice('sua', 50_000)).toBe('Ngân sách Sữa tháng 12 còn 250.000 đ.');
+  expect(notice('sua', 150_000)).toBe('Vượt ngân sách tháng 12: 50.000 đ.');
+  expect(notice('sua', 350_000)).toBe('Vượt ngân sách Sữa tháng 12: 50.000 đ.');
+  expect(notice('khac', 10_000)).toBe('Sắp hết. Ngân sách tháng 12 còn 90.000 đ.');
+  expect(monthBudget(setMonthBudget(data, 0), new Date(2026, 11, 25)).budget).toBe(300_000);
 });

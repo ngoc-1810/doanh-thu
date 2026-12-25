@@ -8,12 +8,12 @@ import { monthBudget } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
 
-/** Ngân sách tháng này: tổng còn được chi và các khoản sắp hết; mở ra mới hiện đủ. Chưa đặt thì không hiện gì. */
+/** Ngân sách tháng này: tổng còn được chi, và các khoản sắp hết; mở ra mới hiện đủ. Chưa đặt thì không hiện gì. */
 export function BudgetCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [all, setAll] = useState(false);
   const { lines, budget, spent, daysLeft, perDay } = monthBudget(data, new Date());
-  if (lines.length === 0) return null;
+  if (!budget) return null;
   const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
     spent > budget ? `Vượt ${formatVnd(spent - budget)}` : `Còn ${formatVnd(budget - spent)}`;

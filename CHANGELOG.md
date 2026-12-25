@@ -2,6 +2,14 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Ví, ngân sách tháng, hạn tiết kiệm, 25/12/2026
+
+- Chạm một ví để xem số dư và các khoản của riêng ví đó. Chỉnh số dư nằm trong màn hình này.
+- Đặt được ngân sách cả tháng cho mọi khoản chi, trong Khoản chi và ngân sách.
+- Mục tiêu tiết kiệm đặt được hạn, app tính cần để dành bao nhiêu mỗi tháng.
+- Khoản lặp lại sửa được cả ví, khoản nhỏ và chu kỳ.
+- Thanh tab kính lỏng: to hơn, cao hơn, giữ và kéo ngón tay thì ô chọn chạy theo, thả ở đâu mở tab đó.
+
 ## Mượt hơn, kính lỏng, 25/12/2026
 
 - Chuyển tab, chạm nút, đổi lựa chọn, thanh ngân sách và biểu đồ có chuyển động nhẹ, trên cả iPhone và Android. Máy bật Giảm chuyển động thì tắt.
