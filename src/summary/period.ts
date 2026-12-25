@@ -1,6 +1,9 @@
 import { toDateString } from '../finance/model';
 
-export type PeriodKind = 'week' | 'month' | 'year';
+export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
+
+/** Kỳ dài thì biểu đồ chia theo tháng, kỳ ngắn chia theo ngày. */
+export const isMonthly = (kind: PeriodKind) => kind === 'quarter' || kind === 'year';
 
 /** Một kỳ tổng kết. `from` và `to` là ngày địa phương YYYY-MM-DD, cả hai đều nằm trong kỳ. */
 export type Period = { kind: PeriodKind; from: string; to: string };
@@ -25,6 +28,10 @@ export function periodOf(kind: PeriodKind, date: Date, offset = 0): Period {
       // Ngày 0 của tháng sau chính là ngày cuối của tháng này.
       to: toDateString(new Date(year, month + offset + 1, 0)),
     };
+  }
+  if (kind === 'quarter') {
+    const first = month - (month % 3) + offset * 3;
+    return { kind, from: toDateString(new Date(year, first, 1)), to: toDateString(new Date(year, first + 3, 0)) };
   }
   if (kind === 'year') {
     return { kind, from: toDateString(new Date(year + offset, 0, 1)), to: toDateString(new Date(year + offset, 11, 31)) };

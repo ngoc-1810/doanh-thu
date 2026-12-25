@@ -10,15 +10,16 @@ import {
 } from '../finance/model';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, Hero, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
-import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
+import { fromDateString, isDateString, isMonthly, type Period, type PeriodKind, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
 import { spendingBars, summarize, type CategorySpend, type Summary } from './summary';
 
-const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', year: 'năm' };
+const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm' };
 const KINDS = [
-  { value: 'week', label: 'Theo tuần' },
-  { value: 'month', label: 'Theo tháng' },
-  { value: 'year', label: 'Theo năm' },
+  { value: 'week', label: 'Tuần' },
+  { value: 'month', label: 'Tháng' },
+  { value: 'quarter', label: 'Quý' },
+  { value: 'year', label: 'Năm' },
 ] as const;
 
 export function SummaryScreen() {
@@ -26,7 +27,7 @@ export function SummaryScreen() {
   const { data, error } = useFinance();
   // Thông báo mở /tong-ket?kind=month&date=2026-12-01, nên kỳ đang xem nằm trên đường dẫn.
   const params = useLocalSearchParams<{ kind?: string; date?: string }>();
-  const kind: PeriodKind = params.kind === 'month' || params.kind === 'year' ? params.kind : 'week';
+  const kind: PeriodKind = KINDS.find((k) => k.value === params.kind)?.value ?? 'week';
   const today = toDateString(new Date());
   const date = isDateString(params.date) ? params.date : today;
 
@@ -101,9 +102,9 @@ export function SummaryScreen() {
           </View>
         </Card>
 
-        {summary.expense > 0 && (
+        {(summary.expense > 0 || (isMonthly(kind) && summary.income > 0)) && (
           <View>
-            <SectionTitle title={kind === 'year' ? 'Chi theo tháng' : 'Chi theo ngày'} />
+            <SectionTitle title={isMonthly(kind) ? 'Thu chi theo tháng' : 'Chi theo ngày'} />
             <Card>
               <SpendingChart key={period.from} bars={spendingBars(data.transactions, period)} kind={kind} />
             </Card>
@@ -237,6 +238,7 @@ function change(now: number, before: number): string {
 function periodName({ kind, from, to }: Period): string {
   const [year, month, day] = from.split('-');
   if (kind === 'year') return `Năm ${year}`;
+  if (kind === 'quarter') return `Quý ${Math.ceil(Number(month) / 3)}/${year}`;
   if (kind === 'month') return `Tháng ${Number(month)}/${year}`;
   const [toYear, toMonth, toDay] = to.split('-');
   return `${day}/${month} đến ${toDay}/${toMonth}/${toYear}`;

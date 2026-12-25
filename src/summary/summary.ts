@@ -1,5 +1,5 @@
 import { toDateString, type Transaction } from '../finance/model';
-import { fromDateString, type Period, periodOf } from './period';
+import { fromDateString, isMonthly, type Period, periodOf } from './period';
 
 type Totals = { income: number; expense: number; net: number };
 
@@ -33,20 +33,21 @@ function totals(transactions: readonly Transaction[], period: { from: string; to
   return { income, expense, net: income - expense, spent, earned };
 }
 
-export type SpendingBar = { from: string; amount: number };
+export type SpendingBar = { from: string; amount: number; income: number };
 
-/** Tổng chi của từng cột trong biểu đồ: theo ngày với tuần và tháng, theo tháng với năm. */
+/** Tiền chi và thu của từng cột trong biểu đồ: theo ngày với tuần và tháng, theo tháng với quý và năm. */
 export function spendingBars(transactions: readonly Transaction[], period: Period): SpendingBar[] {
   const bars: SpendingBar[] = [];
   const step = (n: number) => {
     const start = fromDateString(period.from);
-    if (period.kind === 'year') return periodOf('month', start, n);
+    if (isMonthly(period.kind)) return periodOf('month', start, n);
     start.setDate(start.getDate() + n);
     const day = toDateString(start);
     return { from: day, to: day };
   };
   for (let n = 0, bar = step(0); bar.from <= period.to; bar = step(++n)) {
-    bars.push({ from: bar.from, amount: totals(transactions, bar).expense });
+    const { expense, income } = totals(transactions, bar);
+    bars.push({ from: bar.from, amount: expense, income });
   }
   return bars;
 }

@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Báo cáo theo quý, 25/12/2026
+
+- Tổng kết xem được theo quý.
+- Khi xem theo quý hoặc năm, biểu đồ có cả tiền thu và tiền chi của từng tháng.
+
 ## Quét hóa đơn, 25/12/2026
 
 - Quét hoặc dán chữ từ hóa đơn vào ô Ghi nhanh, app tự điền số tiền, ngày và tên cửa hàng. Không cần cài lại app. Bấm biểu tượng hóa đơn để xem cách làm.
