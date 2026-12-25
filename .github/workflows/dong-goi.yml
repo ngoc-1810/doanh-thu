@@ -25,11 +25,18 @@ jobs:
       - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
         working-directory: android
       - run: mv android/app/build/outputs/apk/release/app-release.apk QuanLy.apk
+      - name: Kiểm tra APK
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs QuanLy.apk
+          "$tools/aapt2" dump badging QuanLy.apk | grep -E "^package|application-label:|native-code|uses-permission"
+          unzip -l QuanLy.apk | grep index.android.bundle
       - uses: actions/upload-artifact@v4
         with: { name: QuanLy-apk, path: QuanLy.apk, if-no-files-found: error }
 
   ipa:
-    runs-on: macos-26
+    # Máy Mac chip Intel: loại arm64 (macos-26) thường hết máy, job bị hủy khi chưa chạy.
+    runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -46,5 +53,10 @@ jobs:
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Quanly.app Payload/
           zip -qry QuanLy.ipa Payload
+      - name: Kiểm tra IPA
+        run: |
+          plutil -p Payload/Quanly.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleDisplayName|MinimumOSVersion|CFBundleShortVersionString"
+          lipo -info Payload/Quanly.app/Quanly
+          unzip -l QuanLy.ipa | grep main.jsbundle
       - uses: actions/upload-artifact@v4
         with: { name: QuanLy-ipa, path: QuanLy.ipa, if-no-files-found: error }
