@@ -255,22 +255,33 @@ export function EntrySheet(props: {
               }}
             />
           ) : (
-            <Card>
-              {data.categories.map((category, i) => (
-                <View key={category.id}>
-                  {i > 0 && <Divider />}
-                  <OptionRow
-                    label={category.name}
-                    {...lookOf(category)}
-                    selected={category.id === categoryId}
-                    onPress={() => {
-                      setCategoryId(category.id);
-                      setError(null);
-                    }}
-                  />
-                </View>
-              ))}
-            </Card>
+            <View accessibilityRole="radiogroup" style={styles.grid}>
+              {data.categories
+                .filter((x) => !x.deleted || x.id === categoryId)
+                .map((category) => {
+                  const selected = category.id === categoryId;
+                  return (
+                    <Pressable
+                      key={category.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => {
+                        setCategoryId(category.id);
+                        setError(null);
+                      }}
+                      style={[styles.tile, { backgroundColor: c.card, borderColor: selected ? c.accent : c.card }]}
+                    >
+                      <Badge {...lookOf(category)} size={36} />
+                      <Text
+                        numberOfLines={2}
+                        style={[styles.tileText, { color: c.text, fontWeight: selected ? '700' : '500' }]}
+                      >
+                        {category.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+            </View>
           )}
         </View>
       )}
@@ -309,6 +320,12 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: {
+    width: '31.5%', minHeight: 88, borderRadius: 12, borderWidth: 2, padding: 6, gap: 6,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  tileText: { fontSize: 13, textAlign: 'center' },
   scan: { flexDirection: 'row', gap: 12 },
   remove: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
   wallets: { paddingLeft: 20, paddingBottom: 4 },
