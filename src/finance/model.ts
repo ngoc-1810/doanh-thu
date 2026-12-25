@@ -327,13 +327,19 @@ export function describeEntry(data: FinanceData, t: Entry) {
   };
 }
 
-/** Tìm theo tên khoản, ví, ghi chú, ngày hoặc số tiền; gõ không dấu cũng ra. */
-export function searchEntries(data: FinanceData, query: string): Entry[] {
+export type EntryFilter = { wallet?: WalletId; categoryId?: string; from?: string; to?: string };
+
+/** Tìm theo tên khoản, ví, ghi chú, ngày hoặc số tiền; gõ không dấu cũng ra. Kèm lọc theo ví, mục, khoảng ngày. */
+export function searchEntries(data: FinanceData, query: string, filter: EntryFilter = {}): Entry[] {
+  const { wallet: inWallet, categoryId, from, to } = filter;
   const plain = (text: string) =>
     text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
   const words = plain(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
+  if (words.length === 0 && !Object.values(filter).some(Boolean)) return [];
   return entriesOf(data).filter((t) => {
+    if ((from && t.date < from) || (to && t.date > to)) return false;
+    if (inWallet && !('from' in t ? [t.from, t.to] : [t.wallet]).includes(inWallet)) return false;
+    if (categoryId && !('kind' in t && t.categoryId === categoryId)) return false;
     const { title, wallet } = describeEntry(data, t);
     const text = plain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
     return words.every((word) => text.includes(word));

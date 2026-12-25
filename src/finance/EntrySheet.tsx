@@ -10,11 +10,12 @@ import {
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
+import { calculate, type Operator, type Pending } from './calculator';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, newId, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
@@ -35,21 +36,25 @@ const REPEATS = [
 ] as const;
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
-/** Ghi khoản mới, hoặc sửa, xoá khoản đã ghi khi có `entry`. */
+/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. */
 export function EntrySheet(props: {
   data: FinanceData; initialKind?: EntryKind; entry?: Entry; onClose: () => void;
 }) {
-  const { data, entry } = props;
-  const transfer = entry && 'from' in entry ? entry : undefined;
-  const debt = entry && 'person' in entry ? entry : undefined;
-  const transaction = entry && 'kind' in entry ? entry : undefined;
+  const { data, entry: source } = props;
+  const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
+  const entry = copied ? undefined : source;
+  const transfer = source && 'from' in source ? source : undefined;
+  const debt = source && 'person' in source ? source : undefined;
+  const transaction = source && 'kind' in source ? source : undefined;
   const c = useColors();
   const { update } = useFinance();
   const [today] = useState(() => new Date());
   const [kind, setKind] = useState<EntryKind>(
     transfer ? 'transfer' : debt ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
   );
-  const [amount, setAmount] = useState(entry?.amount ?? 0);
+  const [typed, setTyped] = useState(source?.amount ?? 0);
+  const [pending, setPending] = useState<Pending>(null);
+  const amount = calculate(pending, typed);
   const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
   const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
@@ -57,8 +62,8 @@ export function EntrySheet(props: {
   const [person, setPerson] = useState(debt?.person ?? '');
   const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
-  const [note, setNote] = useState(entry?.note ?? '');
-  const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
+  const [note, setNote] = useState(source?.note ?? '');
+  const [date, setDate] = useState(() => source?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(transaction?.eventId);
   const [newEvent, setNewEvent] = useState('');
   const [open, setOpen] = useState<'from' | 'to' | 'event' | null>(null);
@@ -205,6 +210,22 @@ export function EntrySheet(props: {
     </>
   );
 
+  const operate = (operator: Operator | null) => {
+    setPending(operator && { left: amount, operator });
+    setTyped(operator ? 0 : amount);
+  };
+  const calcRight = pending?.operator === '×' ? typed : formatVnd(typed); // nhân với số lần, không phải số tiền
+  const key = (text: string, label: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.key, { backgroundColor: c.field }]}
+    >
+      <Text style={{ fontSize: 17, fontWeight: '600', color: c.text }}>{text}</Text>
+    </Pressable>
+  );
+
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
   const notice =
     kind === 'expense' && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
@@ -224,14 +245,26 @@ export function EntrySheet(props: {
           <MoneyInput
             label="Số tiền"
             style={[styles.amount, styles.flex, { color: amountColor }]}
-            value={amount}
+            value={typed}
             onChange={(value) => {
-              setAmount(value);
+              setTyped(value);
               setError(null);
             }}
-            autoFocus={!entry}
+            autoFocus={!source}
           />
           <Text style={[styles.amount, { color: amountColor }]}>đ</Text>
+        </View>
+        {pending && (
+          <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
+            {formatVnd(pending.left)} {pending.operator} {typed > 0 && `${calcRight} = ${formatVnd(amount)}`}
+          </Text>
+        )}
+        <View style={styles.keys}>
+          {key('000', 'Thêm ba số 0', () => setTyped(parseVnd(`${typed}000`)))}
+          {key('+', 'Cộng', () => operate('+'))}
+          {key('−', 'Trừ', () => operate('−'))}
+          {key('×', 'Nhân', () => operate('×'))}
+          {key('=', 'Tính', () => operate(null))}
         </View>
         {notice && (
           <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: notice.over ? c.danger : c.muted }]}>
@@ -386,7 +419,17 @@ export function EntrySheet(props: {
               <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
             </>
           ) : (
-            <TextButton danger label="Xoá khoản này" onPress={() => setConfirming(true)} />
+            <>
+              <TextButton
+                label="Chép thành khoản mới"
+                onPress={() => {
+                  setCopied(true);
+                  setDate(toDateString(new Date()));
+                  setDue(undefined);
+                }}
+              />
+              <TextButton danger label="Xoá khoản này" onPress={() => setConfirming(true)} />
+            </>
           )}
         </View>
       )}
@@ -402,6 +445,8 @@ const styles = StyleSheet.create({
   value: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   label: { fontSize: 14, marginTop: 8 },
   notice: { fontSize: 15, paddingBottom: 12 },
+  keys: { flexDirection: 'row', gap: 6, paddingBottom: 12 },
+  key: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },

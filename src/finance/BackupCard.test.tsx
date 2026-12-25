@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Directory, File } from 'expo-file-system';
+import { Platform, Share } from 'react-native';
 
 import { BackupCard } from './BackupCard';
 import { loadBackup, saveBackup } from './backup';
@@ -14,9 +15,10 @@ jest.mock('expo-sqlite/kv-store', () => ({
 jest.mock('../db', () => jest.requireActual('../schedule/testing/fake-db'));
 jest.mock('../schedule/sync', () => ({ syncReminders: jest.fn(async () => true) }));
 jest.mock('expo-file-system', () => {
-  function File(this: Record<string, unknown>, uri: string) {
+  function File(this: Record<string, unknown>, ...parts: string[]) {
     let content = '';
-    this.uri = uri;
+    this.uri = parts.join('');
+    this.create = () => {};
     this.write = async (text: string) => { content = text; };
     this.text = async () => content;
   }
@@ -30,7 +32,7 @@ jest.mock('expo-file-system', () => {
     this.createDirectory = (name: string) => push(Reflect.construct(Directory, [`${uri}${name}/`]));
   }
   Directory.pickDirectoryAsync = jest.fn();
-  return { File, Directory };
+  return { File, Directory, Paths: { cache: 'file:///cache/' } };
 });
 
 const { Text } = jest.requireActual('react-native');
@@ -54,13 +56,13 @@ test('khôi phục thay cả thu chi và lịch khi đã xác nhận, hoàn tác
 
   for (const bad of ['{"version":2}', JSON.stringify({ finance: EMPTY_DATA, tasks: [{ ...task, time: '99' }] })]) {
     pickFile(bad);
-    await fireEvent.press(screen.getByText('Chọn file khác để khôi phục'));
+    await fireEvent.press(screen.getByText('Khôi phục'));
     expect(await screen.findByText(/không phải file sao lưu/)).toBeTruthy();
   }
 
   const tasks = [{ ...task, id: 7, title: 'Tập', doneDays: ['2026-12-26', '2026-12-27'] }, { ...task, id: 8, title: 'Đọc', doneDays: [] }];
   pickFile(JSON.stringify({ finance: withCash(700_000), tasks }));
-  await fireEvent.press(screen.getByText('Chọn file khác để khôi phục'));
+  await fireEvent.press(screen.getByText('Khôi phục'));
   await screen.findByText(/đang có \(0 khoản, tổng 0 đ, 1 việc trong lịch\)/);
   expect(await titles()).toEqual(old);
   await fireEvent.press(screen.getByText('Thay dữ liệu'));
@@ -73,10 +75,26 @@ test('khôi phục thay cả thu chi và lịch khi đã xác nhận, hoàn tác
   expect(screen.queryByText('Hoàn tác khôi phục')).toBeNull();
 });
 
-test('sao lưu tự tạo thư mục Quanly một lần, khôi phục lấy bản mới nhất, chỉ hỏi nơi cất một lần', async () => {
+test('iPhone: sao lưu qua bảng chia sẻ, đóng bảng hay không chọn được file đều có báo', async () => {
+  const share = jest.spyOn(Share, 'share').mockResolvedValueOnce({ action: Share.dismissedAction, activityType: undefined });
+  await render(<Page />, { wrapper: FinanceProvider });
+  await fireEvent.press(await screen.findByText('Sao lưu'));
+  expect(await screen.findByText(/^Chưa sao lưu/)).toBeTruthy();
+  share.mockResolvedValueOnce({ action: Share.sharedAction, activityType: undefined });
+  await fireEvent.press(screen.getByText('Sao lưu'));
+  expect(await screen.findByText('Đã sao lưu.')).toBeTruthy();
+  expect(share.mock.calls[1][0]).toEqual({ url: expect.stringMatching(/^file:\/\/\/cache\/sao-luu-[\d-]+\.json$/) });
+  jest.mocked(File.pickFileAsync).mockResolvedValueOnce({ canceled: true, result: null } as never);
+  await fireEvent.press(screen.getByText('Khôi phục'));
+  expect(await screen.findByText(/^Chưa khôi phục/)).toBeTruthy();
+  expect(Directory.pickDirectoryAsync).not.toHaveBeenCalled();
+});
+
+test('Android: sao lưu tự tạo thư mục Quanly một lần, khôi phục lấy bản mới nhất, chỉ hỏi nơi cất một lần', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
   const pick = jest.mocked(Directory.pickDirectoryAsync);
   pick.mockRejectedValueOnce({ code: 'ERR_FILE_PICKING_CANCELLED' });
-  expect(await saveBackup({ finance: EMPTY_DATA })).toBeNull();
+  expect(await saveBackup({ finance: EMPTY_DATA })).toBe(false);
 
   const drive = new Directory('file:///icloud/');
   pick.mockResolvedValue(drive);

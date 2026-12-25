@@ -1,7 +1,7 @@
 import {
   addDebt, addRecurring, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
   removeCategory, removeEntry, removeEvent, removeWallet, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
-  type FinanceData, type Transaction,
+  type EntryFilter, type FinanceData, type Transaction,
 } from './model';
 
 const start = setWallets(EMPTY_DATA, EMPTY_DATA.banks, { cash: 500_000, account: 2_000_000 });
@@ -151,6 +151,11 @@ test('tìm khoản theo tên, ví, ghi chú, ngày, số tiền; không cần g�
   }
   expect(found('chuyen vietcombank')).toEqual(moved);
   expect(found('  ')).toEqual([]);
+  const filtered = (filter: EntryFilter, query = '') => searchEntries(data, query, filter).map((t) => t.id);
+  expect(filtered({ categoryId: 'the-thao' })).toEqual(expense);
+  expect(filtered({ wallet: transfer.from })).toEqual(moved);
+  expect(filtered({ from: '2026-01-15', to: '2026-01-15' }, 'bong')).toEqual(expense);
+  expect(filtered({ from: '2027-01-01' })).toEqual([]);
   expect(found('cà phê')).toEqual([]);
 });
 

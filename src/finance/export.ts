@@ -26,15 +26,18 @@ export function toCsv(data: FinanceData): string {
 export const cancelled = (e: unknown) =>
   ['ERR_PICKER_CANCELLED', 'ERR_FILE_PICKING_CANCELLED'].includes((e as { code?: string }).code ?? '');
 
+/** Bảng chia sẻ của iPhone, có mục Lưu vào Tệp. Trả về false khi người dùng đóng bảng. */
+export async function shareFile(name: string, text: string): Promise<boolean> {
+  const file = new File(Paths.cache, name);
+  file.create({ overwrite: true });
+  await file.write(text);
+  return (await Share.share({ url: file.uri })).action !== Share.dismissedAction;
+}
+
 /** iPhone mở bảng chia sẻ; Android cho chọn thư mục để lưu. Trả về false khi người dùng đóng bảng chọn. */
 export async function exportCsv(data: FinanceData): Promise<boolean> {
   const name = `thu-chi-${toDateString(new Date())}.csv`;
-  if (Platform.OS === 'ios') {
-    const file = new File(Paths.cache, name);
-    file.create({ overwrite: true });
-    await file.write(toCsv(data));
-    return (await Share.share({ url: file.uri })).action !== Share.dismissedAction;
-  }
+  if (Platform.OS === 'ios') return shareFile(name, toCsv(data));
   try {
     const directory = await Directory.pickDirectoryAsync();
     await directory.createFile(name, 'text/csv').write(toCsv(data));
