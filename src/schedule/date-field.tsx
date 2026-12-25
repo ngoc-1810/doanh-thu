@@ -4,12 +4,12 @@ import { Platform, Pressable, Text, TextInput } from 'react-native';
 
 import { toDate, toDay, type Day, type Time } from './model';
 
-type Props = { mode: 'date' | 'time'; day: Day; time: Time; onDay: (d: Day) => void; onTime: (t: Time) => void };
+type Props = { mode: 'date' | 'time'; day: Day; time: Time; onDay: (d: Day) => void; onTime: (t: Time) => void; max?: Date };
 
 const formatDay = (day: Day) => day.split('-').reverse().join('/');
 
 /** Ô chọn ngày hoặc giờ, dùng bộ chọn có sẵn của từng hệ điều hành. */
-export function DateField({ mode, day, time, onDay, onTime }: Props) {
+export function DateField({ mode, day, time, onDay, onTime, max }: Props) {
   const { colors, dark } = useTheme();
   const label = mode === 'date' ? 'Ngày' : 'Giờ';
   const pick = (_: unknown, date: Date) =>
@@ -26,6 +26,7 @@ export function DateField({ mode, day, time, onDay, onTime }: Props) {
         locale="vi-VN"
         themeVariant={dark ? 'dark' : 'light'}
         value={toDate(day, time)}
+        maximumDate={max}
         onValueChange={pick}
         accessibilityLabel={label}
       />
@@ -38,7 +39,7 @@ export function DateField({ mode, day, time, onDay, onTime }: Props) {
         accessibilityLabel={`${label}: ${mode === 'date' ? formatDay(day) : time}`}
         style={box}
         onPress={() =>
-          DateTimePickerAndroid.open({ mode, value: toDate(day, time), is24Hour: true, onValueChange: pick })
+          DateTimePickerAndroid.open({ mode, value: toDate(day, time), is24Hour: true, maximumDate: max, onValueChange: pick })
         }>
         <Text style={{ color: colors.text, fontSize: 16 }}>{mode === 'date' ? formatDay(day) : time}</Text>
       </Pressable>
@@ -48,7 +49,7 @@ export function DateField({ mode, day, time, onDay, onTime }: Props) {
   return (
     <TextInput
       accessibilityLabel={label}
-      style={{ ...box, color: colors.text, fontSize: 16 }}
+      style={{ ...box, width: 130, color: colors.text, fontSize: 16 }}
       value={mode === 'date' ? day : time}
       onChangeText={mode === 'date' ? onDay : onTime}
     />

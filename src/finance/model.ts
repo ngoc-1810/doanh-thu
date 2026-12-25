@@ -4,7 +4,8 @@ export type TransactionKind = 'income' | 'expense';
 
 export type Bank = { id: WalletId; name: string };
 
-export type Category = { id: string; name: string };
+// icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
+export type Category = { id: string; name: string; icon?: string; color?: string };
 
 export type Transaction = {
   id: string;
@@ -76,17 +77,6 @@ export function totalBalance(data: FinanceData): number {
   return Object.values(walletBalances(data)).reduce((sum, balance) => sum + balance, 0);
 }
 
-/** Tổng đã chi theo id khoản nhỏ. */
-export function spentByCategory(transactions: Transaction[]): Record<string, number> {
-  const spent: Record<string, number> = {};
-  for (const t of transactions) {
-    if (t.kind === 'expense' && t.categoryId) {
-      spent[t.categoryId] = (spent[t.categoryId] ?? 0) + t.amount;
-    }
-  }
-  return spent;
-}
-
 /** Lưu tên ngân hàng và số dư ban đầu của mọi ví. Ngân hàng đang có không được bỏ. */
 export function setWallets(
   data: FinanceData,
@@ -151,13 +141,18 @@ export function removeEntry(data: FinanceData, id: string): FinanceData {
   };
 }
 
-export function addCategory(data: FinanceData, rawName: string): FinanceData {
-  const name = rawName.trim().normalize('NFC');
-  if (!name) throw new Error('Hãy nhập tên khoản nhỏ.');
-  if (data.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-    throw new Error(`Khoản "${name}" đã có rồi.`);
+/** Lưu một khoản nhỏ: id đã có thì sửa, chưa có thì thêm vào cuối. */
+export function saveCategory(data: FinanceData, input: Category): FinanceData {
+  const category = { ...input, name: input.name.trim().normalize('NFC') };
+  if (!category.name) throw new Error('Hãy nhập tên khoản nhỏ.');
+  const same = (c: Category) => c.name.toLowerCase() === category.name.toLowerCase();
+  if (data.categories.some((c) => c.id !== category.id && same(c))) {
+    throw new Error(`Khoản "${category.name}" đã có rồi.`);
   }
-  return { ...data, categories: [...data.categories, { id: newId(), name }] };
+  const categories = data.categories.some((c) => c.id === category.id)
+    ? data.categories.map((c) => (c.id === category.id ? category : c))
+    : [...data.categories, category];
+  return { ...data, categories };
 }
 
 /** "1.500.000 đ" -> 1500000. Ô nhập chỉ giữ chữ số, tối đa 12 chữ số. */

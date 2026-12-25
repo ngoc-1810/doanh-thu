@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-Đây là bản đầu. Hiện có khung app với ba tab, và tab **Thử nhắc** để kiểm tra cách nhắc trên điện thoại thật.
+Đây là bản đầu, có ba tab: **Lịch**, **Thu chi** và **Tổng kết**. Đổi màu app và biểu tượng của khoản nhỏ bằng nút bảng màu ở góc trên của tab Thu chi.
 
 ## Vài khái niệm
 
@@ -37,13 +37,14 @@ App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc 
 1. Cài **Expo Go** từ App Store.
 2. Cho iPhone và máy tính dùng chung một mạng Wi-Fi.
 3. Chạy `npm start`, mở Camera của iPhone, quét mã QR.
-4. Vào tab **Thử nhắc**, chọn **1 phút**, bấm **Đặt nhắc**, cho phép thông báo.
+4. Vào tab **Lịch**, bấm **Thêm việc**, đặt giờ sau vài phút nữa, cho phép thông báo.
 5. Khóa màn hình và chờ. Kiểm tra lần lượt:
-   - [ ] Thông báo hiện sau 1 phút, rồi hiện lại mỗi phút.
-   - [ ] Vuốt bỏ một thông báo thì phút sau vẫn bị nhắc tiếp.
-   - [ ] Nhấn giữ thông báo, bấm **Hoàn thành**: app mở ra và không còn nhắc nữa.
-   - [ ] Đặt lại, tắt hẳn app rồi chờ: vẫn được nhắc.
-   - [ ] Đặt lại, bấm **Hoàn thành** trong app: không còn nhắc nữa.
+   - [ ] Thông báo hiện đúng giờ, rồi hiện lại mỗi 5 phút.
+   - [ ] Vuốt bỏ một thông báo thì 5 phút sau vẫn bị nhắc tiếp.
+   - [ ] Nhấn giữ thông báo, bấm **Hoàn thành**: việc được tích và không còn nhắc nữa.
+   - [ ] Thêm việc khác, tắt hẳn app rồi chờ: vẫn được nhắc.
+
+Khi app đang tắt hẳn, bấm **Hoàn thành** có thể chỉ mở trang Home của Expo Go. Lúc đó hãy chọn **Quản lý** trong mục Recently opened, rồi kiểm tra việc đã được tích chưa.
 
 Nếu quét mã không vào được, hai máy có thể không thấy nhau qua Wi-Fi. Thử `npx expo start --tunnel`.
 
@@ -83,11 +84,11 @@ Các lựa chọn của Apple, tra ngày 25/12/2026:
 | [Critical Alerts](https://developer.apple.com/documentation/usernotifications/unauthorizationoptions/criticalalert) (cảnh báo nghiêm trọng) | Vượt cả nút im lặng | Phải được Apple cấp quyền riêng; app nhắc việc cá nhân khó được cấp (phỏng đoán) | Không dùng |
 | [AlarmKit](https://developer.apple.com/documentation/alarmkit) (báo thức, từ iOS 26) | Reo như báo thức, vượt nút im lặng và Tập trung | [Vuốt hoặc bấm nút nguồn là tắt](https://developer.apple.com/forums/thread/797158), nên vẫn không giữ được đến khi hoàn thành; Expo chưa có sẵn, không thử được bằng Expo Go | Để dành cho việc quan trọng, nếu cần |
 
-**Giới hạn 64 thông báo.** iPhone chỉ giữ [64 thông báo hẹn giờ gần nhất](https://developer.apple.com/documentation/uikit/uilocalnotification), phần dư bị bỏ. App dùng tối đa 57 cho nhắc việc và chừa 7 cho tổng kết thu chi. Nếu nhắc 10 lần mỗi việc thì chỉ đủ cho khoảng 5 việc cùng lúc. Hết chuỗi mà bạn chưa bấm Hoàn thành thì app cũng ngừng nhắc.
+**Giới hạn 64 thông báo.** iPhone chỉ giữ [64 thông báo hẹn giờ gần nhất](https://developer.apple.com/documentation/uikit/uilocalnotification), phần dư bị bỏ. App dùng tối đa 57 cho nhắc việc và chừa 7 cho tổng kết thu chi. Càng nhiều việc thì mỗi việc càng được ít lần nhắc. Hết chuỗi mà bạn chưa bấm Hoàn thành thì app cũng ngừng nhắc.
 
 ## Những chỗ đang tự đoán
 
-- Nhắc 10 lần, cách nhau 2 phút (màn hình thử dùng 1 phút cho nhanh).
+- Nhắc cách nhau 5 phút, tối đa 12 lần mỗi việc.
 - Tên app "Quản lý", mã app `com.quanlycanhan.app`, biểu tượng mặc định của Expo. Mã app cần chốt trước khi đưa lên App Store hoặc Google Play.
 - Dữ liệu chỉ lưu trong điện thoại, chưa sao lưu và chưa đồng bộ giữa các máy.
 

@@ -1,0 +1,62 @@
+# Đóng gói app thành APK (Android) và IPA (iPhone). Chạy tay: tab Actions > Đóng gói app > Run workflow.
+name: Đóng gói app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/dong-goi.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # shortcut: ký bằng khóa thử có sẵn trong mẫu của Expo, cần khóa riêng khi đưa lên Google Play.
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        working-directory: android
+      - run: mv android/app/build/outputs/apk/release/app-release.apk QuanLy.apk
+      - name: Kiểm tra APK
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs QuanLy.apk
+          "$tools/aapt2" dump badging QuanLy.apk | grep -E "^package|application-label:|native-code|uses-permission"
+          unzip -l QuanLy.apk | grep index.android.bundle
+      - uses: actions/upload-artifact@v4
+        with: { name: QuanLy-apk, path: QuanLy.apk, if-no-files-found: error }
+
+  ipa:
+    # Máy Mac chip Intel: loại arm64 (macos-26) thường hết máy, job bị hủy khi chưa chạy.
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      # shortcut: IPA chưa ký, phải ký bằng Apple ID lúc cài; cần tài khoản trả phí để có IPA ký sẵn.
+      - run: >
+          xcodebuild -workspace ios/Quanly.xcworkspace -scheme Quanly -configuration Release
+          -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO -quiet
+      - run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Quanly.app Payload/
+          zip -qry QuanLy.ipa Payload
+      - name: Kiểm tra IPA
+        run: |
+          plutil -p Payload/Quanly.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleDisplayName|MinimumOSVersion|CFBundleShortVersionString"
+          lipo -info Payload/Quanly.app/Quanly
+          unzip -l QuanLy.ipa | grep main.jsbundle
+      - uses: actions/upload-artifact@v4
+        with: { name: QuanLy-ipa, path: QuanLy.ipa, if-no-files-found: error }

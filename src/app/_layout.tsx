@@ -1,30 +1,30 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Platform, Text, useColorScheme } from 'react-native';
+import { Platform, type ColorValue } from 'react-native';
 
 import { FinanceProvider } from '@/finance/FinanceContext';
 import { NotificationHandler } from '@/notifications';
 import { SummaryReminders } from '@/summary/SummaryReminders';
+import { AppTheme } from '@/theme';
+import { Icon, type IconName } from '@/ui';
 
-const icon = (emoji: string) =>
-  function TabIcon({ size }: { size: number }) {
-    return <Text style={{ fontSize: size - 4 }}>{emoji}</Text>;
+const icon = (name: IconName) =>
+  function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Icon name={name} color={color} size={size} />;
   };
 
 export default function RootLayout() {
-  const dark = useColorScheme() === 'dark';
   return (
-    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+    <AppTheme>
       {Platform.OS !== 'web' && <NotificationHandler />}
       <FinanceProvider>
         <SummaryReminders />
-        <Tabs>
-          <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
-          <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
-          <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('📊') }} />
-          <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
+        {/* flexShrink: mặc định nhãn bị ép thấp, mất dấu nặng của "Lịch". */}
+        <Tabs screenOptions={{ headerShown: false, tabBarLabelStyle: { flexShrink: 0, lineHeight: 14 } }}>
+          <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month') }} />
+          <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('wallet') }} />
+          <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('chart-pie') }} />
         </Tabs>
       </FinanceProvider>
-    </ThemeProvider>
+    </AppTheme>
   );
 }

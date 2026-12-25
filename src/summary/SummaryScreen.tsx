@@ -1,20 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { lookOf } from '../finance/category-look';
 import { useFinance } from '../finance/FinanceContext';
-import { dark, light } from '../finance/FinanceScreen';
 import { formatVnd, toDateString, type Category } from '../finance/model';
 import { requestNotificationPermission } from '../notifications';
+import { useColors } from '../theme';
+import { Badge, Button, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Title } from '../ui';
 import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
 import { REMINDER_HOUR } from './reminders';
 import { syncReminders } from './schedule';
 import { summarize, type CategorySpend } from './summary';
 
 const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng' };
+const KINDS = [{ value: 'week', label: 'Theo tuần' }, { value: 'month', label: 'Theo tháng' }] as const;
 
 export function SummaryScreen() {
-  const styles = useStyles();
+  const c = useColors();
   const { data, error } = useFinance();
   // Thông báo mở /tong-ket?kind=month&date=2026-12-01, nên kỳ đang xem nằm trên đường dẫn.
   const params = useLocalSearchParams<{ kind?: string; date?: string }>();
@@ -24,9 +27,11 @@ export function SummaryScreen() {
 
   if (!data) {
     return (
-      <View style={styles.center}>
-        {error ? <Text style={styles.error}>{error}</Text> : <ActivityIndicator />}
-      </View>
+      <Screen>
+        <View style={styles.center}>
+          {error ? <ErrorText>{error}</ErrorText> : <ActivityIndicator />}
+        </View>
+      </Screen>
     );
   }
 
@@ -37,110 +42,122 @@ export function SummaryScreen() {
     router.setParams({ kind, date: periodOf(kind, fromDateString(date), offset).from });
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.row}>
-        {(['week', 'month'] as const).map((k) => (
-          <Pressable
-            key={k}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: k === kind }}
-            onPress={() => router.setParams({ kind: k, date: today })}
-            style={[styles.chip, k === kind && styles.chipSelected]}
-          >
-            <Text style={[styles.text, k === kind && styles.onAccent]}>Theo {KIND_NAME[k]}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.row}>
-        <Arrow label="‹" hint={`Xem ${KIND_NAME[kind]} trước`} onPress={() => move(-1)} />
-        <View style={styles.flex}>
-          <Text style={[styles.heading, styles.middle]}>{periodName(period)}</Text>
-          {period.from <= today && today <= period.to && (
-            <Text style={[styles.muted, styles.middle]}>Đang diễn ra, số liệu tính đến nay</Text>
-          )}
-        </View>
-        <Arrow
-          label="›"
-          hint={`Xem ${KIND_NAME[kind]} sau`}
-          onPress={() => move(1)}
-          disabled={period.to >= today}
+    <Screen>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Title>Tổng kết</Title>
+        <Segmented
+          options={KINDS}
+          value={kind}
+          onChange={(k) => router.setParams({ kind: k, date: today })}
         />
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.muted}>Chênh lệch (thu trừ chi)</Text>
-        <Text style={[styles.total, summary.net < 0 && styles.negative]}>
-          {formatVnd(summary.net)}
-        </Text>
-        <Figure label="Tổng thu" now={summary.income} before={previous.income} kind={kind} />
-        <Figure label="Tổng chi" now={summary.expense} before={previous.expense} kind={kind} />
-        <Text style={styles.muted}>
-          Chênh lệch {KIND_NAME[kind]} trước: {formatVnd(previous.net)}
-        </Text>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.heading}>Chi theo khoản nhỏ</Text>
-        {summary.categories.length === 0 && (
-          <Text style={styles.muted}>Chưa có khoản chi nào.</Text>
-        )}
-        {summary.categories.map((c) => (
-          <CategoryRow
-            key={c.categoryId}
-            spend={c}
-            name={categoryName(data.categories, c.categoryId)}
-            total={summary.expense}
-            kind={kind}
+        <View style={styles.period}>
+          <IconButton icon="chevron-left" label={`Xem ${KIND_NAME[kind]} trước`} onPress={() => move(-1)} />
+          <View style={styles.flex}>
+            <Text style={[styles.periodName, { color: c.text }]}>{periodName(period)}</Text>
+            {period.from <= today && today <= period.to && (
+              <Text style={[styles.middle, { color: c.muted }]}>Đang diễn ra, số liệu tính đến nay</Text>
+            )}
+          </View>
+          <IconButton
+            icon="chevron-right"
+            label={`Xem ${KIND_NAME[kind]} sau`}
+            onPress={() => move(1)}
+            disabled={period.to >= today}
           />
-        ))}
-      </View>
+        </View>
 
-      <ReminderCard />
-    </ScrollView>
+        <Card>
+          <View style={styles.block}>
+            <Text style={[styles.small, { color: c.muted }]}>Chênh lệch (thu trừ chi)</Text>
+            <Text
+              style={[styles.total, { color: summary.net < 0 ? c.danger : c.text }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {formatVnd(summary.net)}
+            </Text>
+            <Text style={[styles.small, { color: c.muted }]}>
+              {capitalize(KIND_NAME[kind])} trước: {formatVnd(previous.net)}
+            </Text>
+          </View>
+          <Divider />
+          <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} kind={kind} />
+          <Divider />
+          <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} kind={kind} />
+        </Card>
+
+        <View>
+          <SectionTitle title="Chi theo khoản nhỏ" />
+          <Card>
+            {summary.categories.length === 0 && (
+              <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản chi nào.</Text>
+            )}
+            {summary.categories.map((spend, i) => (
+              <View key={spend.categoryId}>
+                {i > 0 && <Divider />}
+                <CategoryRow
+                  spend={spend}
+                  category={data.categories.find((x) => x.id === spend.categoryId)}
+                  total={summary.expense}
+                  kind={kind}
+                />
+              </View>
+            ))}
+          </Card>
+        </View>
+
+        <ReminderCard />
+      </ScrollView>
+    </Screen>
   );
 }
 
-function Figure(props: { label: string; now: number; before: number; kind: PeriodKind }) {
-  const styles = useStyles();
+function Figure(props: { label: string; color: string; now: number; before: number; kind: PeriodKind }) {
+  const c = useColors();
   return (
-    <View>
+    <View style={styles.block}>
       <View style={styles.row}>
-        <Text style={[styles.text, styles.flex]}>{props.label}</Text>
-        <Text style={styles.amount}>{formatVnd(props.now)}</Text>
+        <Text style={[styles.text, styles.flex, { color: c.text }]}>{props.label}</Text>
+        <Text style={[styles.amount, { color: props.color }]}>{formatVnd(props.now)}</Text>
       </View>
-      <Text style={styles.muted}>{compare(props.now, props.before, props.kind)}</Text>
+      <Text style={[styles.small, { color: c.muted }]}>{compare(props.now, props.before, props.kind)}</Text>
     </View>
   );
 }
 
 function CategoryRow(props: {
   spend: CategorySpend;
-  name: string;
+  category: Category | undefined;
   total: number;
   kind: PeriodKind;
 }) {
-  const styles = useStyles();
+  const c = useColors();
   const { amount, previous } = props.spend;
+  const look = lookOf(props.category);
   const percent = props.total ? Math.round((amount / props.total) * 100) : 0;
   return (
-    <View style={styles.category}>
-      <View style={styles.row}>
-        <Text style={[styles.text, styles.flex]}>{props.name}</Text>
-        <Text style={styles.amount}>{formatVnd(amount)}</Text>
+    <View style={[styles.row, styles.category]}>
+      <Badge {...look} />
+      <View style={[styles.flex, styles.categoryBody]}>
+        <View style={styles.row}>
+          <Text style={[styles.text, styles.flex, { color: c.text }]}>
+            {props.category?.name ?? 'Khoản đã xóa'}
+          </Text>
+          <Text style={[styles.amount, { color: c.text }]}>{formatVnd(amount)}</Text>
+        </View>
+        <View style={[styles.track, { backgroundColor: c.field }]}>
+          <View style={[styles.bar, { width: `${percent}%`, backgroundColor: look.color }]} />
+        </View>
+        <Text style={[styles.small, { color: c.muted }]}>
+          {percent}% tổng chi. {compare(amount, previous, props.kind)}
+        </Text>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.bar, { width: `${percent}%` }]} />
-      </View>
-      <Text style={styles.muted}>
-        {percent}% tổng chi. {compare(amount, previous, props.kind)}
-      </Text>
     </View>
   );
 }
 
 function ReminderCard() {
-  const styles = useStyles();
+  const c = useColors();
   const { data } = useFinance();
   const [message, setMessage] = useState<string | null>(null);
 
@@ -158,38 +175,26 @@ function ReminderCard() {
   };
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading}>Thông báo tổng kết</Text>
-      <Text style={styles.text}>
-        Gửi lúc {REMINDER_HOUR} giờ Chủ nhật và {REMINDER_HOUR} giờ ngày cuối tháng.
-      </Text>
-      <Pressable accessibilityRole="button" onPress={enable} style={styles.button}>
-        <Text style={[styles.text, styles.onAccent]}>Bật thông báo</Text>
-      </Pressable>
-      {message && (
-        <Text accessibilityLiveRegion="polite" style={styles.text}>
-          {message}
-        </Text>
-      )}
+    <View>
+      <SectionTitle title="Thông báo tổng kết" />
+      <Card>
+        <View style={styles.reminder}>
+          <Text style={[styles.reminderText, { color: c.text }]}>
+            Gửi lúc {REMINDER_HOUR} giờ Chủ nhật và {REMINDER_HOUR} giờ ngày cuối tháng.
+          </Text>
+          <Button soft icon="bell" label="Bật thông báo" onPress={enable} />
+          {message && (
+            <Text accessibilityLiveRegion="polite" style={[styles.reminderText, { color: c.text }]}>
+              {message}
+            </Text>
+          )}
+        </View>
+      </Card>
     </View>
   );
 }
 
-function Arrow(props: { label: string; hint: string; onPress: () => void; disabled?: boolean }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={props.hint}
-      accessibilityState={{ disabled: props.disabled }}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      style={[styles.arrow, props.disabled && styles.disabled]}
-    >
-      <Text style={styles.arrowText}>{props.label}</Text>
-    </Pressable>
-  );
-}
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 function compare(now: number, before: number, kind: PeriodKind): string {
   const name = KIND_NAME[kind];
@@ -205,47 +210,24 @@ function periodName({ kind, from, to }: Period): string {
   return `${day}/${month} đến ${toDay}/${toMonth}/${toYear}`;
 }
 
-function categoryName(categories: Category[], id: string | null): string {
-  return categories.find((c) => c.id === id)?.name ?? 'Khoản đã xóa';
-}
-
-const createStyles = (c: typeof light) =>
-  StyleSheet.create({
-    screen: { flex: 1, backgroundColor: c.background },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    content: { padding: 16, paddingBottom: 40, gap: 16 },
-    card: { backgroundColor: c.card, borderRadius: 12, padding: 16, gap: 10 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    flex: { flex: 1 },
-    middle: { textAlign: 'center' },
-    heading: { fontSize: 18, fontWeight: '600', color: c.text },
-    text: { fontSize: 16, color: c.text },
-    muted: { fontSize: 14, color: c.muted },
-    amount: { fontSize: 16, fontWeight: '600', color: c.text },
-    total: { fontSize: 32, fontWeight: '700', color: c.text },
-    negative: { color: c.danger },
-    error: { fontSize: 15, color: c.danger },
-    category: { gap: 4 },
-    track: { height: 8, borderRadius: 4, backgroundColor: c.background, overflow: 'hidden' },
-    bar: { height: 8, borderRadius: 4, backgroundColor: c.accent },
-    chip: {
-      borderWidth: 1, borderColor: c.border, borderRadius: 22, paddingHorizontal: 16,
-      minHeight: 44, justifyContent: 'center',
-    },
-    chipSelected: { backgroundColor: c.accent, borderColor: c.accent },
-    onAccent: { color: c.onAccent, fontWeight: '600' },
-    button: {
-      backgroundColor: c.accent, borderRadius: 8, minHeight: 48, alignItems: 'center',
-      justifyContent: 'center',
-    },
-    arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    arrowText: { fontSize: 32, color: c.accent },
-    disabled: { opacity: 0.3 },
-  });
-
-const lightStyles = createStyles(light);
-const darkStyles = createStyles(dark);
-
-function useStyles() {
-  return useColorScheme() === 'dark' ? darkStyles : lightStyles;
-}
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
+  period: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
+  periodName: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  middle: { fontSize: 14, textAlign: 'center' },
+  block: { paddingVertical: 12, gap: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { fontSize: 16, fontWeight: '600' },
+  small: { fontSize: 14 },
+  amount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  total: { fontSize: 32, fontWeight: '700' },
+  empty: { fontSize: 15, textAlign: 'center', paddingVertical: 16 },
+  category: { paddingVertical: 12 },
+  categoryBody: { gap: 6 },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4 },
+  reminder: { paddingVertical: 12, gap: 12 },
+  reminderText: { fontSize: 15 },
+});
