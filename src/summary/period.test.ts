@@ -1,4 +1,4 @@
-import { periodOf } from './period';
+import { isDateString, periodOf } from './period';
 
 const range = (kind: 'week' | 'month', date: Date, offset = 0) => {
   const p = periodOf(kind, date, offset);
@@ -37,4 +37,11 @@ describe('ranh giới tháng', () => {
   test('tháng 1 lùi về tháng 12 năm trước', () => {
     expect(range('month', new Date(2027, 0, 15), -1)).toEqual(['2026-12-01', '2026-12-31']);
   });
+});
+
+test('ngày sai trên đường dẫn bị từ chối', () => {
+  expect(isDateString('2028-02-29')).toBe(true);
+  for (const bad of ['2027-02-29', '2026-13-01', 'abc', '', undefined]) {
+    expect(isDateString(bad)).toBe(false);
+  }
 });

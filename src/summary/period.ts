@@ -34,3 +34,12 @@ export function periodOf(kind: PeriodKind, date: Date, offset = 0): Period {
     to: toDateString(new Date(year, month, first + 6)),
   };
 }
+
+/** Đường dẫn mở app có thể đến từ bên ngoài, nên phải kiểm tra ngày trước khi dùng. */
+export function isDateString(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    toDateString(fromDateString(value)) === value
+  );
+}
