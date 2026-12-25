@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { Platform, Text, useColorScheme } from 'react-native';
 
+import { FinanceProvider } from '@/finance/FinanceContext';
 import { NotificationHandler } from '@/notifications';
 
 const icon = (emoji: string) =>
@@ -14,11 +15,13 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       {Platform.OS !== 'web' && <NotificationHandler />}
-      <Tabs>
-        <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
-        <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
-        <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
-      </Tabs>
+      <FinanceProvider>
+        <Tabs>
+          <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
+          <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
+          <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
+        </Tabs>
+      </FinanceProvider>
     </ThemeProvider>
   );
 }

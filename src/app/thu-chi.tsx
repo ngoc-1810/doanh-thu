@@ -1,5 +1,5 @@
-import { Placeholder } from '@/components/placeholder';
+import { FinanceScreen } from '@/finance/FinanceScreen';
 
 export default function ThuChiScreen() {
-  return <Placeholder text="Phần thu chi đang được làm." />;
+  return <FinanceScreen />;
 }
