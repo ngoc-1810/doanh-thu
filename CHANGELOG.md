@@ -7,6 +7,9 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 Bản này phải cài file mới đè lên app cũ, không nhận được qua nút Cập nhật. **Không xoá app cũ**, xoá là mất dữ liệu.
 
 - Chụp hoặc chọn ảnh hóa đơn, app tự điền số tiền, ngày và tên cửa hàng.
+- Thu chi có mục Sắp tới: khoản lặp lại và nợ tới hạn trong 7 ngày.
+- Ngân sách cho biết nên chi tối đa bao nhiêu mỗi ngày.
+- Nút Lưu và ghi tiếp để ghi nhiều khoản liền nhau.
 
 ## 25/12/2026
 

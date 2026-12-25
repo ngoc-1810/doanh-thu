@@ -33,3 +33,17 @@ test('quét hóa đơn điền số tiền và cửa hàng; huỷ hoặc lỗi t
   expect(await screen.findByText('Camera đang tắt')).toBeTruthy();
   expect(value('Số tiền')).toBe('131.000');
 });
+
+test('lưu và ghi tiếp: xoá ô nhập để ghi khoản mới, lỗi thì giữ nguyên', async () => {
+  const close = jest.fn();
+  await render(<AppTheme><EntrySheet data={EMPTY_DATA} onClose={close} /></AppTheme>, { wrapper: FinanceProvider });
+  await fireEvent.changeText(screen.getByLabelText('Số tiền'), '20000');
+  await fireEvent.press(screen.getByText('Lưu và ghi tiếp'));
+  expect(value('Số tiền')).toBe('20.000'); // chưa chọn khoản nhỏ
+
+  await fireEvent.press(screen.getByText('Ăn uống'));
+  await fireEvent.press(screen.getByText('Lưu và ghi tiếp'));
+  expect(value('Số tiền')).toBe('');
+  expect(screen.getByText('Đã lưu. Ghi khoản tiếp theo.')).toBeTruthy();
+  expect(close).not.toHaveBeenCalled();
+});

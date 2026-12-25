@@ -6,7 +6,7 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -70,7 +70,8 @@ export function EntrySheet(props: {
   const [date, setDate] = useState(() => source?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(transaction?.eventId);
   const [quick, setQuick] = useState('');
-  const [scan, setScan] = useState<string | null>(null);
+  const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
+  const [message, setMessage] = useState<string | null>(null);
   const [newEvent, setNewEvent] = useState('');
   const [open, setOpen] = useState<'from' | 'to' | 'event' | 'repeat' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
@@ -80,7 +81,7 @@ export function EntrySheet(props: {
   const canDue = kind === 'debt' && (debtType === 'lend' || debtType === 'borrow');
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
-  const save = () => {
+  const save = (done: () => void) => {
     try {
       update((d) => {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
@@ -100,10 +101,23 @@ export function EntrySheet(props: {
       });
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
       if (canDue && due) requestNotificationPermission().catch(console.error);
-      props.onClose();
+      done();
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  // Giữ ví, ngày và sự kiện, vì các khoản ghi liền nhau thường chung những phần này.
+  const next = () => {
+    setTyped(0);
+    setPending(null);
+    setCategoryId(null);
+    setNote('');
+    setQuick('');
+    setEvery('none');
+    setError(null);
+    setRound(round + 1);
+    setMessage('Đã lưu. Ghi khoản tiếp theo.');
   };
 
   const walletRow = (
@@ -150,6 +164,7 @@ export function EntrySheet(props: {
   };
 
   const fill = (text: string) => {
+    setMessage(null);
     const read = readQuick(data, text, toDateString(today));
     setQuick(text);
     setPending(null);
@@ -164,10 +179,10 @@ export function EntrySheet(props: {
 
   const scanFrom = async (from: 'camera' | 'library') => {
     setError(null);
-    setScan('Đang đọc hóa đơn...');
+    setMessage('Đang đọc hóa đơn...');
     try {
       const receipt = await scanReceipt(from, toDateString(new Date()));
-      setScan(receipt && receiptMessage(receipt));
+      setMessage(receipt && receiptMessage(receipt));
       if (!receipt) return;
       if (receipt.amount) {
         setPending(null);
@@ -181,7 +196,7 @@ export function EntrySheet(props: {
       }
       setKind('expense');
     } catch (e) {
-      setScan(null);
+      setMessage(null);
       setError((e as Error).message);
     }
   };
@@ -269,7 +284,7 @@ export function EntrySheet(props: {
       : kind === 'income' || (kind === 'debt' && moneyIn(debtType)) ? 'Nhận vào' : 'Trả bằng';
 
   return (
-    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
+    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={() => save(props.onClose)} round={round}>
       <Segmented options={KINDS} value={kind} onChange={changeKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
@@ -284,7 +299,7 @@ export function EntrySheet(props: {
               placeholderTextColor={c.muted}
               value={quick}
               onChangeText={fill}
-              onSubmitEditing={save}
+              onSubmitEditing={() => save(props.onClose)}
               returnKeyType="done"
             />
             {canScan && (
@@ -294,9 +309,9 @@ export function EntrySheet(props: {
               </View>
             )}
           </View>
-          {scan && (
+          {message && (
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
-              {scan}
+              {message}
             </Text>
           )}
         </Card>
@@ -469,6 +484,7 @@ export function EntrySheet(props: {
           </>
         )}
       </Card>
+      {spending && !source && <Button soft icon="plus" label="Lưu và ghi tiếp" onPress={() => save(next)} />}
       {entry && (
         <View style={styles.remove}>
           {confirming ? (

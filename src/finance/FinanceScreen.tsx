@@ -6,7 +6,7 @@ import { addDays } from '../schedule/model';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, Title } from '../ui';
 import { BudgetCard } from './BudgetCard';
 import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
@@ -14,6 +14,7 @@ import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import { entriesOf, formatDate, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { SearchSheet } from './SearchSheet';
+import { upcoming } from './upcoming';
 import { WalletsCard } from './WalletsCard';
 
 export function FinanceScreen() {
@@ -56,6 +57,7 @@ export function FinanceScreen() {
               <Overview data={data} />
               <WalletsCard data={data} />
             </View>
+            <UpcomingCard data={data} today={today} />
             <BudgetCard data={data} />
             <SectionTitle
               title="Đã ghi"
@@ -103,6 +105,31 @@ export function FinanceScreen() {
       {calendar && <CalendarSheet data={data} onClose={() => setCalendar(false)} />}
       {adding && <EntrySheet data={data} initialKind="expense" onClose={() => setAdding(false)} />}
     </Screen>
+  );
+}
+
+/** Khoản sắp tới hạn trong 7 ngày. Không có gì thì không hiện. */
+function UpcomingCard({ data, today }: { data: FinanceData; today: string }) {
+  const items = upcoming(data, today);
+  if (items.length === 0) return null;
+  return (
+    <>
+      <SectionTitle title="Sắp tới" />
+      <Card>
+        {items.map((x, i) => (
+          <View key={x.id}>
+            {i > 0 && <Divider />}
+            <Row
+              label={x.title}
+              icon={x.date < today ? 'alert' : 'calendar-clock'}
+              color={x.date < today ? '#A8432F' : '#1B6CB0'}
+              value={`${x.date < today ? 'Quá hẹn' : formatDate(x.date).slice(0, 5)} · ${x.income ? '+' : '-'}${formatVnd(x.amount)}`}
+              onPress={() => router.navigate('/tai-khoan')}
+            />
+          </View>
+        ))}
+      </Card>
+    </>
   );
 }
 

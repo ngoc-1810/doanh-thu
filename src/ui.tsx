@@ -244,9 +244,9 @@ export function Title({ children }: { children: string }) {
   );
 }
 
-/** Màn hình trượt lên, có nút đóng bên trái và (nếu cần) nút Lưu bên phải. */
+/** Màn hình trượt lên, có nút đóng bên trái và (nếu cần) nút Lưu bên phải. Đổi `round` thì về đầu trang và mở lại ô nhập đầu tiên. */
 export function Sheet(props: {
-  title: string; closeLabel: string; onClose: () => void; onSave?: () => void; busy?: boolean;
+  title: string; closeLabel: string; onClose: () => void; onSave?: () => void; busy?: boolean; round?: number;
   children: ReactNode;
 }) {
   const c = useColors();
@@ -268,7 +268,7 @@ export function Sheet(props: {
               {props.onSave && <TextButton label="Lưu" onPress={props.onSave} disabled={props.busy} />}
             </View>
           </View>
-          <ScrollView contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
+          <ScrollView key={props.round} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
             {props.children}
           </ScrollView>
         </KeyboardAvoidingView>

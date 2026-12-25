@@ -12,7 +12,7 @@ import { formatVnd, type FinanceData } from './model';
 export function BudgetCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [all, setAll] = useState(false);
-  const { lines, budget, spent, daysLeft } = monthBudget(data, new Date());
+  const { lines, budget, spent, daysLeft, perDay } = monthBudget(data, new Date());
   if (lines.length === 0) return null;
   const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
@@ -33,8 +33,9 @@ export function BudgetCard({ data }: { data: FinanceData }) {
             <Text style={[styles.total, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
             {bar(budget, spent, c.accent)}
             <Text style={[styles.small, { color: c.muted }]}>
-              Đã chi {formatVnd(spent)} trong {formatVnd(budget)}.{' '}
-              {daysLeft ? `Còn ${daysLeft} ngày đến cuối tháng.` : 'Hôm nay là ngày cuối tháng.'}
+              Đã chi {formatVnd(spent)} trong {formatVnd(budget)}.{'\n'}
+              {daysLeft ? `Còn ${daysLeft} ngày` : 'Hôm nay là ngày cuối tháng'}
+              {perDay > 0 && `, nên chi tối đa ${formatVnd(perDay)} mỗi ngày`}.
             </Text>
         </View>
         {shown.map(({ category, budget, spent }) => {
