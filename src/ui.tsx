@@ -56,7 +56,7 @@ export function SectionTitle({ title, right }: { title: string; right?: ReactNod
 }
 
 type ButtonProps = {
-  label: string; onPress: () => void; icon?: IconName; disabled?: boolean; accessibilityLabel?: string;
+  label: string; onPress: () => void; icon?: IconName; disabled?: boolean;
 };
 
 export function Button({ soft, ...props }: ButtonProps & { soft?: boolean }) {
@@ -83,7 +83,6 @@ export function TextButton(props: ButtonProps & { danger?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={props.accessibilityLabel}
       disabled={props.disabled}
       onPress={props.onPress}
       style={styles.textButton}

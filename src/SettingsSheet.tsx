@@ -42,7 +42,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <View>
         <SectionTitle
           title="Khoản nhỏ"
-          right={<TextButton label="Thêm khoản" onPress={() => setEditing('new')} />}
+          right={!editing && <TextButton label="Thêm khoản" onPress={() => setEditing('new')} />}
         />
         <View style={styles.list}>
           {editing === 'new' && <CategoryEditor onSaved={stop} onCancel={stop} />}
@@ -58,6 +58,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityHint="Sửa khoản nhỏ"
+                    disabled={editing !== null} // Đang sửa dở thì phải Lưu hoặc Huỷ trước, để không mất phần đang nhập.
                     onPress={() => setEditing(category.id)}
                     style={styles.row}
                   >
