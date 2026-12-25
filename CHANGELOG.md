@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Quét hóa đơn, 25/12/2026
+
+Bản này phải cài file mới đè lên app cũ, không nhận được qua nút Cập nhật. **Không xoá app cũ**, xoá là mất dữ liệu.
+
+- Chụp hoặc chọn ảnh hóa đơn, app tự điền số tiền, ngày và tên cửa hàng.
+
 ## Giao diện mới, 25/12/2026
 
 - Thẻ tổng tiền nền dải màu theo màu chủ đạo, các thẻ và nút có chiều sâu, bấm vào có phản hồi.
