@@ -21,16 +21,21 @@ export function BackupCard({ data }: { data: FinanceData }) {
   const backup = async () => {
     setMessage(null);
     try {
-      if (await saveBackup(await current())) setMessage('Đã sao lưu.');
+      setMessage(
+        (await saveBackup(await current()))
+          ? 'Đã sao lưu.'
+          : 'Chưa sao lưu, vì bảng chọn đã đóng hoặc điện thoại không cho lưu ở nơi đó. Hãy bấm Sao lưu lại.',
+      );
     } catch (e) {
-      setMessage(`Chưa sao lưu được. Hãy bấm lại rồi chọn thư mục khác. ${(e as Error).message}`);
+      setMessage(`Chưa sao lưu được. Hãy bấm lại rồi chọn nơi khác. ${(e as Error).message}`);
     }
   };
   const restore = async (read: () => Promise<Backup | null>) => {
     setMessage(null);
     try {
       const backup = await read();
-      if (backup) setPicked({ backup, now: await current() });
+      if (!backup) return setMessage('Chưa khôi phục, vì chưa chọn được file nào. Dữ liệu trên máy không đổi.');
+      setPicked({ backup, now: await current() });
     } catch (e) {
       setMessage(`Chưa khôi phục được. ${(e as Error).message}`);
     }
@@ -77,13 +82,13 @@ export function BackupCard({ data }: { data: FinanceData }) {
       <Card>
         <View style={{ paddingVertical: 12, gap: 12 }}>
           <Text style={[text, { color: c.muted }]}>
-            Sao lưu cả thu chi và lịch vào thư mục Quanly, app tự tạo. File có số tiền của bạn và không đặt
-            mật khẩu, nên hãy cất ở nơi riêng tư.
+            Sao lưu cả thu chi và lịch ra một file. File có số tiền của bạn và không đặt mật khẩu, nên hãy cất ở
+            nơi riêng tư.
           </Text>
           <Text style={[text, { color: c.muted }]}>
             {Platform.OS === 'ios'
-              ? 'Khi iPhone hỏi, chọn iCloud Drive rồi bấm Mở. Mỗi lần mở lại app chỉ hỏi một lần.'
-              : 'Khi điện thoại hỏi, chọn nơi cất. Mỗi lần mở lại app chỉ hỏi một lần.'}
+              ? 'Sao lưu: chọn Lưu vào Tệp, chọn iCloud Drive (nên tạo thư mục Quanly), rồi bấm Lưu. Khôi phục: chọn file sao-luu có ngày giờ mới nhất.'
+              : 'Khi điện thoại hỏi, chọn nơi cất, app tự tạo thư mục Quanly ở đó. Mỗi lần mở lại app chỉ hỏi một lần.'}
           </Text>
           {picked ? (
             <>
@@ -98,8 +103,14 @@ export function BackupCard({ data }: { data: FinanceData }) {
           ) : (
             <>
               <Button soft icon="content-save" label="Sao lưu" onPress={backup} />
-              <Button soft icon="restore" label="Khôi phục bản mới nhất" onPress={() => restore(loadBackup)} />
-              <TextButton label="Chọn file khác để khôi phục" onPress={() => restore(pickBackup)} />
+              {Platform.OS === 'ios' ? (
+                <Button soft icon="restore" label="Khôi phục" onPress={() => restore(pickBackup)} />
+              ) : (
+                <>
+                  <Button soft icon="restore" label="Khôi phục bản mới nhất" onPress={() => restore(loadBackup)} />
+                  <TextButton label="Chọn file khác để khôi phục" onPress={() => restore(pickBackup)} />
+                </>
+              )}
             </>
           )}
           {message && <Text accessibilityLiveRegion="polite" style={text}>{message}</Text>}

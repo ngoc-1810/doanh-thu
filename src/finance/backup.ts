@@ -1,8 +1,9 @@
 import { Directory, File } from 'expo-file-system';
 import Storage from 'expo-sqlite/kv-store';
+import { Platform } from 'react-native';
 
 import { validateTask, type Task } from '../schedule/model';
-import { cancelled } from './export';
+import { cancelled, shareFile } from './export';
 import { parseSaved, toDateString, type FinanceData } from './model';
 
 // tasks không có ở file sao lưu cũ chỉ gồm thu chi.
@@ -34,18 +35,24 @@ const isAppFolder = (x: File | Directory) =>
 const appFolder = (directory: Directory) =>
   isAppFolder(directory) ? directory : (directory.list().find(isAppFolder) as Directory | undefined);
 
-/** Lưu một file mới vào thư mục của app, tự tạo thư mục nếu chưa có. Không ghi đè file cũ. */
-export const saveBackup = (backup: Backup, now = new Date()) =>
-  inFolder(async (directory) => {
-    const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, '0')).join('');
+/**
+ * Lưu một file mới, không ghi đè file cũ. Android tự tạo thư mục của app ở nơi đã chọn.
+ * iPhone dùng bảng chia sẻ: chọn thư mục trên bản tự ký thì hệ thống có thể không giao quyền và báo như đã hủy.
+ */
+export async function saveBackup(backup: Backup, now = new Date()): Promise<boolean> {
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, '0')).join('');
+  const name = `sao-luu-${toDateString(now)}-${time}.json`;
+  const text = JSON.stringify(backup);
+  if (Platform.OS === 'ios') return shareFile(name, text);
+  const saved = await inFolder(async (directory) => {
     const folder = appFolder(directory) ?? directory.createDirectory(APP_FOLDER);
-    await folder
-      .createFile(`sao-luu-${toDateString(now)}-${time}.json`, 'application/json')
-      .write(JSON.stringify(backup));
+    await folder.createFile(name, 'application/json').write(text);
     return true;
   });
+  return saved ?? false;
+}
 
-/** Đọc file sao lưu mới nhất. */
+/** Đọc file sao lưu mới nhất, chỉ dùng trên Android. */
 export const loadBackup = () =>
   inFolder(async (directory) => {
     // Tên có ngày giờ nên so chữ là so thời gian.
@@ -76,4 +83,4 @@ async function readBackup(file: File): Promise<Backup> {
 }
 
 const isTask = (t: Task) =>
-  validateTask(t) === null && ['none', 'daily'].includes(t.repeat) && t.doneDays.every((d) => typeof d === 'string');
+  validateTask(t) === null && t.doneDays.every((d) => typeof d === 'string');

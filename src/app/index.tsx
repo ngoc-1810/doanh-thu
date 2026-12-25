@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { onReminderDone } from '@/reminders';
-import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
+import { addDays, occurrencesOn, overdue, repeatName, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, onTasksReplaced, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
@@ -124,9 +124,9 @@ export default function LichScreen() {
           <Pressable accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={() => setEditing(o.task)}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.taskTitle, { color: o.done ? c.muted : c.text }, o.done && styles.done]}>{o.task.title}</Text>
-              {(isLate || o.task.repeat === 'daily') && (
+              {(isLate || o.task.repeat !== 'none') && (
                 <Text style={{ fontSize: 13, color: isLate ? c.danger : c.muted }}>
-                  {[o.task.repeat === 'daily' && 'Hằng ngày', isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+                  {[repeatName(o.task.repeat), isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
                 </Text>
               )}
             </View>

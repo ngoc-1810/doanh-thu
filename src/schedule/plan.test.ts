@@ -60,3 +60,11 @@ test('các chuỗi đang chạy chiếm hết chỗ thì việc mới vẫn đư
   expect(added).toHaveLength(20);
   expect(Math.min(...added.map((r) => r.count))).toBeGreaterThanOrEqual(1);
 });
+
+test('việc còn xa vẫn được đặt trước, mỗi việc một lần gần nhất', () => {
+  const tasks = [make(1, { repeat: 'monthly', day: '2026-11-20' }), make(2, { day: '2027-06-01' }), make(3)];
+  const { schedule } = planReminders(tasks, at(25, 8), []);
+  expect(schedule.map((r) => r.key)).toEqual([
+    reminderKey(1, '2026-12-20'), reminderKey(3, '2026-12-25'), reminderKey(1, '2027-01-20'), reminderKey(2, '2027-06-01'),
+  ]);
+});

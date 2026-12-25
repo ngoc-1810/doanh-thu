@@ -1,4 +1,4 @@
-import { overdue, upcoming, type Day, type Occurrence, type Task } from './model';
+import { nextOccurrence, overdue, upcoming, type Day, type Occurrence, type Task } from './model';
 
 // iPhone chỉ giữ 64 thông báo đặt trước cho mỗi app; dành 7 chỗ cho tổng kết thu chi, 1 cho nhắc ghi, 3 cho hẹn trả nợ.
 export const BUDGET = 53;
@@ -34,7 +34,12 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
   while (days > 2 && (late.length + next.length) * MIN_PER_TASK > BUDGET) {
     next = upcoming(tasks, nowDate, --days);
   }
-  const wanted = [...late, ...next].slice(0, BUDGET);
+  // Việc còn xa hơn khoảng trên cũng đặt trước một lần, để không mở app nhiều ngày vẫn được nhắc.
+  const near = new Set(next.map((o) => o.task.id));
+  const far = tasks
+    .flatMap((t) => (near.has(t.id) ? [] : (nextOccurrence(t, nowDate) ?? [])))
+    .sort((a, b) => a.at.getTime() - b.at.getTime());
+  const wanted = [...late, ...next, ...far].slice(0, BUDGET);
 
   const byKey = new Map(existing.map((r) => [r.key, r]));
   const keyOf = (o: Occurrence) => reminderKey(o.task.id, o.day);

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
+import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
-import { validateTask } from './model';
+import { repeatName, toDate, validateTask, weekdaysOf, type Repeat } from './model';
 import type { TaskInput } from './store';
 
 type Props = {
@@ -15,6 +15,15 @@ type Props = {
   onClose: () => void;
 };
 
+const REPEATS = [
+  { value: 'none', label: 'Không' },
+  { value: 'daily', label: 'Ngày' },
+  { value: 'weekly', label: 'Tuần' },
+  { value: 'monthly', label: 'Tháng' },
+] as const;
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const weekly = (days: number[]): Repeat => `weekly:${days.join(',')}`;
+
 export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
   const c = useColors();
   const [task, setTask] = useState(initial);
@@ -22,6 +31,8 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const text = { color: c.text, fontSize: 16 };
+
+  const days = weekdaysOf(task.repeat);
 
   const edit = (change: Partial<TaskInput>) => {
     setTask({ ...task, ...change });
@@ -59,7 +70,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
         {(['date', 'time'] as const).map((mode) => (
           <View key={mode}>
             <View style={styles.row}>
-              <Text style={text}>{mode === 'time' ? 'Giờ' : task.repeat === 'daily' ? 'Bắt đầu từ ngày' : 'Ngày'}</Text>
+              <Text style={text}>{mode === 'time' ? 'Giờ' : task.repeat === 'none' ? 'Ngày' : 'Bắt đầu từ ngày'}</Text>
               <DateField
                 mode={mode}
                 day={task.day}
@@ -71,14 +82,37 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
             <Divider />
           </View>
         ))}
-        <View style={styles.row}>
-          <Text style={text}>Lặp lại hằng ngày</Text>
-          <Switch
-            accessibilityLabel="Lặp lại hằng ngày"
-            trackColor={{ true: c.accent }}
-            value={task.repeat === 'daily'}
-            onValueChange={(on) => edit({ repeat: on ? 'daily' : 'none' })}
+        <View style={styles.repeat}>
+          <Text style={text}>Lặp lại</Text>
+          <Segmented
+            options={REPEATS}
+            value={task.repeat.startsWith('weekly') ? 'weekly' : (task.repeat as 'none' | 'daily' | 'monthly')}
+            onChange={(r) => edit({ repeat: r === 'weekly' ? weekly([toDate(task.day).getDay()]) : r })}
           />
+          {task.repeat.startsWith('weekly') && (
+            <View style={styles.week}>
+              {WEEK.map((d) => {
+                const checked = days.includes(d);
+                return (
+                  <Pressable
+                    key={d}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={d === 0 ? 'Chủ nhật' : `Thứ ${d + 1}`}
+                    accessibilityState={{ checked }}
+                    onPress={() => edit({ repeat: weekly(checked ? days.filter((x) => x !== d) : [...days, d]) })}
+                    style={[styles.day, { backgroundColor: checked ? c.accent : c.field }]}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: checked ? c.onAccent : c.text }}>
+                      {repeatName(weekly([d]))}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+          {task.repeat === 'monthly' && Number(task.day.slice(8)) > 28 && (
+            <Text style={{ fontSize: 14, color: c.muted }}>Tháng ngắn hơn thì nhắc vào ngày cuối tháng.</Text>
+          )}
         </View>
       </Card>
       <ErrorText>{error}</ErrorText>
@@ -91,7 +125,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
             label={
               !confirming
                 ? 'Xóa việc'
-                : initial.repeat === 'daily'
+                : initial.repeat !== 'none'
                   ? 'Bấm lần nữa để xóa việc này ở mọi ngày'
                   : 'Bấm lần nữa để xóa'
             }
@@ -104,5 +138,8 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 56, gap: 12 },
+  repeat: { paddingVertical: 12, gap: 12 },
+  week: { flexDirection: 'row', gap: 6 },
+  day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 50 },
 });

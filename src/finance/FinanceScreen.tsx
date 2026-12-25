@@ -63,7 +63,7 @@ export function FinanceScreen() {
                 entries.length > 0 && (
                   <View style={styles.actions}>
                     <TextButton label="Xem theo lịch" onPress={() => setCalendar(true)} />
-                    <TextButton label="Tìm" onPress={() => setSearching(true)} />
+                    <TextButton label="Tìm, lọc" onPress={() => setSearching(true)} />
                   </View>
                 )
               }

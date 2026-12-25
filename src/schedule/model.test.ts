@@ -1,4 +1,4 @@
-import { addDays, monthGrid, occurrencesOn, overdue, setDone, upcoming, validateTask, type Task } from './model';
+import { addDays, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -58,4 +58,24 @@ test('lưới tháng gồm trọn tuần từ thứ hai, kể cả tháng 4 tu�
   expect(ends('2026-12-25')).toEqual(['2026-11-30', '2027-01-03', 35]);
   expect(ends('2027-02-10')).toEqual(['2027-02-01', '2027-02-28', 28]);
   expect(ends('2026-08-31')).toEqual(['2026-07-27', '2026-09-06', 42]);
+});
+
+test('việc hằng tuần theo thứ: đúng ngày, chỉ nhắc lần gần nhất, bắt buộc chọn thứ', () => {
+  const gym: Task = { ...daily, repeat: 'weekly:1,4', day: '2026-12-22', time: '18:00' }; // bắt đầu thứ ba
+  const days = Array.from({ length: 14 }, (_, i) => addDays('2026-12-20', i));
+  expect(days.filter((d) => occurrencesOn([gym], d).length)).toEqual(['2026-12-24', '2026-12-28', '2026-12-31']);
+  expect(overdue([gym], at(23, 9))).toEqual([]);
+  expect(keys(overdue([gym], at(28, 17)))).toEqual(['2 2026-12-24']);
+  expect(keys(overdue([gym], at(28, 18)))).toEqual(['2 2026-12-28']);
+  expect(overdue([setDone(gym, '2026-12-28', true)], at(29, 9))).toEqual([]);
+  expect(validateTask(gym)).toBeNull();
+  expect(validateTask({ ...gym, repeat: 'weekly:' })).toMatch('thứ');
+  expect([repeatName('weekly:0,3,1'), repeatName('monthly'), repeatName('none')]).toEqual(['T2, T4, CN', 'Hằng tháng', '']);
+});
+
+test('việc hằng tháng ngày 31 làm vào ngày cuối của tháng ngắn', () => {
+  const rent: Task = { ...daily, repeat: 'monthly', day: '2026-12-31' };
+  expect(['2027-01-31', '2027-02-28', '2027-03-28'].map((d) => occurrencesOn([rent], d).length)).toEqual([1, 1, 0]);
+  expect(nextOccurrence(rent, new Date(2027, 0, 31, 8))?.day).toBe('2027-02-28');
+  expect(keys(overdue([rent], new Date(2027, 1, 27)))).toEqual(['2 2027-01-31']);
 });
