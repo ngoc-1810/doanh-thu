@@ -4,15 +4,22 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateField } from '../schedule/date-field';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
+import { Badge, Card, Divider, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, type IconName } from '../ui';
 import { lookOf } from './category-look';
+import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  describeEntry, editRecurring, formatDate, formatVnd, stopRecurring, toDateString, type Every, type FinanceData, type Recurring,
+  describeEntry, editRecurring, formatDate, formatVnd, stopRecurring, toDateString, walletsOf, type Every, type FinanceData, type Recurring,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 
 const EVERY_NAME: Record<Every, string> = { week: 'Mỗi tuần', month: 'Mỗi tháng', year: 'Mỗi năm' };
+
+const EVERY = [
+  { value: 'week', label: 'Tuần' },
+  { value: 'month', label: 'Tháng' },
+  { value: 'year', label: 'Năm' },
+] as const;
 
 /** Các khoản app tự ghi theo kỳ, chạm để sửa hoặc dừng. Thêm mới bằng ô Lặp lại trong màn hình Ghi khoản. */
 export function RecurringCard({ data }: { data: FinanceData }) {
@@ -60,6 +67,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
       {editing && (
         <RecurringSheet
           item={editing}
+          data={data}
           title={describeEntry(data, { ...editing, date: editing.next }).title}
           onClose={() => setEditing(null)}
         />
@@ -68,28 +76,68 @@ export function RecurringCard({ data }: { data: FinanceData }) {
   );
 }
 
-function RecurringSheet({ item, title, onClose }: { item: Recurring; title: string; onClose: () => void }) {
+function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data: FinanceData; title: string; onClose: () => void }) {
   const c = useColors();
   const { update } = useFinance();
   const [amount, setAmount] = useState(item.amount);
   const [note, setNote] = useState(item.note);
   const [next, setNext] = useState(item.next);
+  const [wallet, setWallet] = useState(item.wallet);
+  const [categoryId, setCategoryId] = useState(item.categoryId);
+  const [every, setEvery] = useState<Every>(item.every ?? 'month');
+  const [open, setOpen] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
-      update((d) => editRecurring(d, item.id, { amount, note, next }, toDateString(new Date())));
+      update((d) => editRecurring(d, item.id, { amount, note, next, wallet, categoryId, every }, toDateString(new Date())));
       onClose();
     } catch (e) {
       setError((e as Error).message);
     }
   };
 
+  const picker = (
+    label: string, value: string | null, options: { id: string; name: string; icon: IconName; color: string }[], pick: (id: string) => void,
+  ) => {
+    const chosen = options.find((o) => o.id === value);
+    return (
+      <>
+        <Row
+          label={label}
+          icon={chosen?.icon ?? 'shape'}
+          color={chosen?.color ?? '#4F6470'}
+          value={chosen?.name ?? 'Chưa chọn'}
+          expanded={open === label}
+          onPress={() => setOpen(open === label ? null : label)}
+        />
+        {open === label && (
+          <View accessibilityRole="radiogroup" style={{ paddingLeft: 20 }}>
+            {options.map((o) => (
+              <OptionRow
+                key={o.id}
+                label={o.name}
+                icon={o.icon}
+                color={o.color}
+                selected={o.id === value}
+                onPress={() => {
+                  pick(o.id);
+                  setOpen(null);
+                }}
+              />
+            ))}
+          </View>
+        )}
+      </>
+    );
+  };
+  const income = item.kind === 'income';
+
   return (
     <Sheet title={title} closeLabel="Huỷ" onClose={onClose} onSave={save}>
       <ErrorText>{error}</ErrorText>
       <Card>
-        <Text style={[styles.hint, { color: c.muted }]}>Số tiền {EVERY_NAME[item.every ?? 'month'].toLowerCase()}</Text>
+        <Text style={[styles.hint, { color: c.muted }]}>Số tiền {EVERY_NAME[every].toLowerCase()}</Text>
         <View style={styles.row}>
           <MoneyInput
             label="Số tiền mỗi lần"
@@ -100,7 +148,24 @@ function RecurringSheet({ item, title, onClose }: { item: Recurring; title: stri
           <Text style={[styles.amount, { color: c.text }]}>đ</Text>
         </View>
       </Card>
+      <Segmented options={EVERY} value={every} onChange={setEvery} />
       <Card>
+        {picker(
+          income ? 'Mục thu' : 'Khoản nhỏ',
+          categoryId,
+          data.categories
+            .filter((x) => !!x.income === income && (!x.deleted || x.id === item.categoryId))
+            .map((x) => ({ id: x.id, name: x.name, ...lookOf(x) })),
+          setCategoryId,
+        )}
+        <Divider />
+        {picker(
+          'Ví',
+          wallet,
+          walletsOf(data).map((w) => ({ id: w.id, name: w.name, icon: walletIcon(w.id), color: '#A65A00' })),
+          setWallet,
+        )}
+        <Divider />
         <View style={styles.row}>
           <Badge icon="calendar-month" color="#1B6CB0" size={36} />
           <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Lần tới</Text>

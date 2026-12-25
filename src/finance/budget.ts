@@ -4,10 +4,10 @@ import { formatVnd, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
 
-/** Ngân sách của tháng chứa `today`. Chỉ tính chi của các khoản nhỏ có đặt ngân sách. */
+/** Ngân sách của tháng chứa `today`. Có đặt ngân sách cả tháng thì tính mọi khoản chi; không thì chỉ cộng các khoản nhỏ có đặt. */
 export function monthBudget(data: FinanceData, today: Date) {
   const period = periodOf('month', today);
-  const spends = summarize(data.transactions, period).categories;
+  const { categories: spends, expense } = summarize(data.transactions, period);
   const lines: BudgetLine[] = data.categories
     .filter((category) => category.budget && !category.deleted)
     .map((category) => ({
@@ -17,20 +17,25 @@ export function monthBudget(data: FinanceData, today: Date) {
     }));
   const sum = (key: 'budget' | 'spent') => lines.reduce((total, line) => total + line[key], 0);
   const daysLeft = fromDateString(period.to).getDate() - today.getDate();
-  const budget = sum('budget');
-  const spent = sum('spent');
+  const budget = data.budget || sum('budget');
+  const spent = data.budget ? expense : sum('spent');
   // Mức nên chi mỗi ngày, tính cả hôm nay.
   return { lines, budget, spent, daysLeft, perDay: Math.max(0, Math.floor((budget - spent) / (daysLeft + 1))) };
 }
 
-/** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Chưa đặt ngân sách thì null. */
+/** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Xét khoản nhỏ và cả tháng. Chưa đặt ngân sách thì null. */
 export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
-  const line = monthBudget(data, fromDateString(date)).lines.find((l) => l.category.id === categoryId);
-  if (!line) return null;
-  const { category, budget } = line;
-  const left = budget - line.spent - amount;
+  const { lines, budget, spent } = monthBudget(data, fromDateString(date));
+  const line = lines.find((l) => l.category.id === categoryId);
   const month = `tháng ${Number(date.slice(5, 7))}`;
-  if (left < 0) return { over: true, text: `Vượt ngân sách ${category.name} ${month}: ${formatVnd(-left)}.` };
-  const text = `Ngân sách ${category.name} ${month} còn ${formatVnd(left)}.`;
-  return { over: false, text: left <= budget * 0.2 ? `Sắp hết. ${text}` : text };
+  const notice = (name: string, budget: number, spent: number) => {
+    const left = budget - spent - amount;
+    if (left < 0) return { over: true, text: `Vượt ngân sách ${name}${month}: ${formatVnd(-left)}.` };
+    const text = `Ngân sách ${name}${month} còn ${formatVnd(left)}.`;
+    return { over: false, text: left <= budget * 0.2 ? `Sắp hết. ${text}` : text };
+  };
+  const one = line ? notice(`${line.category.name} `, line.budget, line.spent) : null;
+  const all = data.budget ? notice('', budget, spent) : null;
+  // Chỉ báo một câu: vượt thì ưu tiên, còn lại thì báo khoản nhỏ trước.
+  return one?.over || !all?.over ? (one ?? all) : all;
 }

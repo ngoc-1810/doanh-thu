@@ -3,20 +3,23 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, Icon, SectionTitle, Sheet, TextButton } from '../ui';
+import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  adjustBalance, CASH, entriesOf, formatVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
+  adjustBalance, CASH, entriesOf, formatVnd, searchEntries, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 import { WalletsSheet } from './WalletsSheet';
 
-/** Số dư từng ví, chạm một ví để chỉnh số dư; sửa hoặc thêm ví. */
+const LIMIT = 100;
+
+/** Số dư từng ví, chạm một ví để xem các khoản và chỉnh số dư; sửa hoặc thêm ví. */
 export function WalletsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
-  const [adjusting, setAdjusting] = useState<Bank | null>(null);
+  const [opened, setOpened] = useState<Bank | null>(null);
   const [showBanks, setShowBanks] = useState(false);
   const balances = walletBalances(data);
   const isNew =
@@ -37,8 +40,8 @@ export function WalletsCard({ data }: { data: FinanceData }) {
       <Divider />
       <Press
         accessibilityRole="button"
-        accessibilityHint="Chỉnh số dư"
-        onPress={() => setAdjusting({ id: CASH, name: 'Tiền mặt' })}
+        accessibilityHint="Xem các khoản của ví"
+        onPress={() => setOpened({ id: CASH, name: 'Tiền mặt' })}
         style={styles.wallet}
       >
         <Badge icon="cash" color="#A65A00" />
@@ -64,8 +67,8 @@ export function WalletsCard({ data }: { data: FinanceData }) {
           <Press
             key={b.id}
             accessibilityRole="button"
-            accessibilityHint="Chỉnh số dư"
-            onPress={() => setAdjusting(b)}
+            accessibilityHint="Xem các khoản của ví"
+            onPress={() => setOpened(b)}
             style={styles.bank}
           >
             <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
@@ -79,10 +82,38 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         </View>
       )}
       {editing && <WalletsSheet data={data} onClose={() => setEditing(false)} />}
-      {adjusting && (
-        <BalanceSheet wallet={adjusting} balance={balances[adjusting.id]} onClose={() => setAdjusting(null)} />
-      )}
+      {opened && <WalletSheet wallet={opened} data={data} balance={balances[opened.id]} onClose={() => setOpened(null)} />}
     </Card>
+  );
+}
+
+/** Số dư và các khoản của một ví. */
+function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; onClose: () => void }) {
+  const c = useColors();
+  const { wallet, data, balance } = props;
+  const [adjusting, setAdjusting] = useState(false);
+  const entries = searchEntries(data, '', { wallet: wallet.id });
+  return (
+    <Sheet title={wallet.name} closeLabel="Đóng" onClose={props.onClose}>
+      <Card>
+        <Text style={[styles.hint, { color: c.muted }]}>Số dư</Text>
+        <Text style={[styles.actual, { color: balance < 0 ? c.danger : c.text }]} adjustsFontSizeToFit numberOfLines={1}>
+          {formatVnd(balance)}
+        </Text>
+      </Card>
+      <Button soft icon="pencil" label="Chỉnh số dư" onPress={() => setAdjusting(true)} />
+      <SectionTitle title={entries.length > LIMIT ? `${LIMIT} khoản mới nhất` : 'Các khoản của ví'} />
+      <Card>
+        {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
+        {entries.slice(0, LIMIT).map((t, i) => (
+          <View key={t.id}>
+            {i > 0 && <Divider />}
+            <EntryRow entry={t} data={data} />
+          </View>
+        ))}
+      </Card>
+      {adjusting && <BalanceSheet wallet={wallet} balance={balance} onClose={() => setAdjusting(false)} />}
+    </Sheet>
   );
 }
 
@@ -134,5 +165,6 @@ const styles = StyleSheet.create({
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 14, marginTop: 8 },
   actual: { fontSize: 32, fontWeight: '700', minHeight: 52 },
+  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
   action: { paddingVertical: 10 },
 });

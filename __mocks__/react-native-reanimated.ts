@@ -1,1 +1,2 @@
-export { default, useReducedMotion } from '../src/testing/reanimated';
+export * from '../src/testing/reanimated';
+export { default } from '../src/testing/reanimated';

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { DateField } from '../schedule/date-field';
+import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import { Button, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
-import { CASH, newId, removeWallet, setWallets, walletsOf, type Bank, type FinanceData } from './model';
+import { CASH, newId, removeWallet, setWallets, toDateString, walletsOf, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 
 export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: () => void }) {
@@ -84,6 +86,23 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
           <Divider />
           {money('Mục tiêu tiết kiệm', `Mục tiêu tiết kiệm ${i + 1}`, b.goal ?? 0, (goal) => setBank(b.id, { goal }))}
           <Divider />
+          {!!b.goal && (
+            <>
+              <View style={styles.row}>
+                <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Hạn đạt mục tiêu</Text>
+                {b.goalDate && (
+                  <DateField mode="date" day={b.goalDate} time="00:00" onDay={(goalDate) => setBank(b.id, { goalDate })} onTime={() => {}} />
+                )}
+                <Switch
+                  accessibilityLabel={`Đặt hạn mục tiêu ${i + 1}`}
+                  value={!!b.goalDate}
+                  onValueChange={(on) => setBank(b.id, { goalDate: on ? addDays(toDateString(new Date()), 180) : undefined })}
+                  trackColor={{ true: c.accent }}
+                />
+              </View>
+              <Divider />
+            </>
+          )}
           <View style={styles.row}>
             <TextButton danger label="Xoá ví" onPress={() => remove(b.id)} />
           </View>

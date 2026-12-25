@@ -1,6 +1,6 @@
 import {
   addDebt, addRecurring, balanceAt, editRecurring, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeCategory, removeEntry, removeEvent, removeWallet, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
+  removeCategory, removeEntry, removeEvent, removeWallet, savingPerMonth, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type EntryFilter, type FinanceData, type Transaction,
 } from './model';
 
@@ -182,19 +182,29 @@ test('sửa khoản lặp lại: chỉ đổi các lần sau, giữ ngày cuối
   );
   const { id, next } = data.recurring![0];
   expect(next).toBe('2026-02-28');
-  const edited = editRecurring(data, id, { amount: 120_000, note: ' mới ', next }, '2026-02-01');
+  const edited = editRecurring(data, id, { ...data.recurring![0], amount: 120_000, note: ' mới ', next }, '2026-02-01');
   expect(edited.transactions).toBe(data.transactions);
   expect(applyRecurring(edited, '2026-03-31').transactions.map((t) => [t.date, t.amount, t.note])).toEqual([
     ['2026-03-31', 120_000, 'mới'], ['2026-02-28', 120_000, 'mới'], ['2026-01-31', 100_000, ''],
   ]);
-  const moved = editRecurring(data, id, { amount: 100_000, note: '', next: '2026-03-05' }, '2026-02-01');
+  const moved = editRecurring(data, id, { ...data.recurring![0], next: '2026-03-05' }, '2026-02-01');
   expect(applyRecurring(moved, '2026-04-05').transactions.map((t) => t.date)).toEqual(['2026-04-05', '2026-03-05', '2026-01-31']);
   expect(parseSaved(JSON.stringify(moved))).toEqual(moved);
 
-  const bad = (over: object) => () => editRecurring(data, id, { amount: 1, note: '', next, ...over }, '2026-02-01');
+  const bad = (over: object) => () => editRecurring(data, id, { ...data.recurring![0], ...over }, '2026-02-01');
   expect(bad({ next: '2026-02-01' })).toThrow('ngày mai');
   expect(bad({ next: '2026-02-30' })).toThrow('Ngày');
   expect(bad({ amount: 0 })).toThrow('Số tiền');
+  expect(bad({ wallet: 'la' })).toThrow('ví');
+
+  // Khoản theo tuần đổi sang tháng: lấy ngày của lần tới, không lấy ngày ghi đầu tiên.
+  const weekly = addRecurring(start, { kind: 'expense', amount: 1, wallet: 'cash', categoryId: 'khac', note: '', date: '2026-01-03' }, 'week', '2026-01-25');
+  const item = weekly.recurring![0];
+  expect(item.next).toBe('2026-01-31');
+  const monthly = editRecurring(weekly, item.id, { ...item, every: 'month', wallet: 'account', categoryId: 'sua' }, '2026-01-25');
+  expect(applyRecurring(monthly, '2026-03-31').transactions.slice(0, 3).map((t) => [t.date, t.wallet, t.categoryId])).toEqual([
+    ['2026-03-31', 'account', 'sua'], ['2026-02-28', 'account', 'sua'], ['2026-01-31', 'account', 'sua'],
+  ]);
 });
 
 test('vay nợ đổi số dư ví, không thành thu chi, gộp theo người', () => {
@@ -337,4 +347,16 @@ test('đưa khoản nhỏ lên đầu, không mất khoản nào', () => {
   const { categories } = moveCategoryFirst(EMPTY_DATA, 'khac');
   expect(categories[0].id).toBe('khac');
   expect(categories).toHaveLength(EMPTY_DATA.categories.length);
+});
+
+test('hạn của mục tiêu: chia đều số còn thiếu theo tháng, làm tròn lên nghìn', () => {
+  const wallet = { id: 'account', name: 'Quỹ', goal: 10_000_000, goalDate: '2027-06-30' };
+  expect(savingPerMonth(wallet, 4_000_000, '2026-12-25')).toBe(1_000_000);
+  expect(savingPerMonth(wallet, 3_999_999, '2026-12-25')).toBe(1_001_000);
+  expect(savingPerMonth(wallet, 0, '2027-06-29')).toBe(10_000_000); // còn trong tháng cuối
+  expect(savingPerMonth(wallet, 0, '2027-06-30')).toBeNull();
+  expect(savingPerMonth(wallet, 10_000_000, '2026-12-25')).toBeNull();
+  const data = setWallets(start, [wallet], start.openingBalances);
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+  expect(() => setWallets(start, [{ ...wallet, goalDate: '2027-02-30' }], start.openingBalances)).toThrow('Hạn');
 });

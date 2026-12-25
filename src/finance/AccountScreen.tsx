@@ -3,9 +3,9 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ReminderCard } from '../summary/ReminderCard';
-import { ACCENTS, useAccent, type Accent } from '../theme';
+import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
 import {
-  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, Title, type IconName,
+  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
 } from '../ui';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
@@ -15,7 +15,8 @@ import { EventsCard } from './EventsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
 import { GoalsCard } from './GoalsCard';
-import { debtsByPerson, formatVnd, totalBalance, type FinanceData } from './model';
+import { debtsByPerson, formatVnd, setMonthBudget, totalBalance, type FinanceData } from './model';
+import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { UpdateCard } from './UpdateCard';
 import { WalletsCard } from './WalletsCard';
@@ -122,12 +123,27 @@ export function AccountScreen() {
 }
 
 function CategoryList({ data, income }: { data: FinanceData; income: boolean }) {
-  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, hoặc 'new'
+  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, 'new', hoặc 'month' là ngân sách cả tháng
   const stop = () => setEditing(null);
   return (
     <View style={styles.list}>
       {editing === 'new' && <CategoryEditor income={income} onSaved={stop} onCancel={stop} />}
       {!editing && <Button soft icon="plus" label="Thêm khoản" onPress={() => setEditing('new')} />}
+      {!income && (
+        <Card>
+          {editing === 'month' ? (
+            <MonthBudgetEditor budget={data.budget ?? 0} onDone={stop} />
+          ) : (
+            <Row
+              label="Ngân sách cả tháng"
+              icon="chart-pie"
+              color="#1B6CB0"
+              value={data.budget ? formatVnd(data.budget) : 'Chưa đặt'}
+              onPress={() => !editing && setEditing('month')}
+            />
+          )}
+        </Card>
+      )}
       <Card>
         {data.categories.filter((x) => !x.deleted && !!x.income === income).map((category, i) => (
           <View key={category.id}>
@@ -148,6 +164,37 @@ function CategoryList({ data, income }: { data: FinanceData; income: boolean }) 
           </View>
         ))}
       </Card>
+    </View>
+  );
+}
+
+function MonthBudgetEditor({ budget, onDone }: { budget: number; onDone: () => void }) {
+  const c = useColors();
+  const { update } = useFinance();
+  const [amount, setAmount] = useState(budget);
+  return (
+    <View style={styles.month}>
+      <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách cả tháng, tính mọi khoản chi (để trống nếu không đặt)</Text>
+      <View style={styles.money}>
+        <MoneyInput
+          label="Ngân sách cả tháng"
+          style={[styles.input, { color: c.text, backgroundColor: c.background }]}
+          value={amount}
+          onChange={setAmount}
+          autoFocus
+        />
+        <Text style={{ fontSize: 17, color: c.text }}>đ</Text>
+      </View>
+      <Button
+        label="Lưu ngân sách"
+        onPress={() => {
+          update((d) => setMonthBudget(d, amount));
+          onDone();
+        }}
+      />
+      <View style={{ alignItems: 'center' }}>
+        <TextButton label="Huỷ" onPress={onDone} />
+      </View>
     </View>
   );
 }
@@ -185,5 +232,8 @@ const styles = StyleSheet.create({
   accentName: { fontSize: 12, textAlign: 'center' },
   dot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   list: { gap: 12 },
+  month: { paddingTop: 12, gap: 12 },
+  money: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 17 },
   editor: { marginHorizontal: -16 },
 });

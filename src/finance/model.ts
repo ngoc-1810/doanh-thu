@@ -3,8 +3,9 @@ export type WalletId = string; // CASH hoặc id của một ngân hàng
 export type TransactionKind = 'income' | 'expense';
 
 // goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
+// goalDate là ngày muốn đạt mục tiêu.
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên ví.
-export type Bank = { id: WalletId; name: string; goal?: number; deleted?: boolean };
+export type Bank = { id: WalletId; name: string; goal?: number; goalDate?: string; deleted?: boolean };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
@@ -75,6 +76,7 @@ export type FinanceData = {
   debts?: Debt[];
   recurring?: Recurring[];
   events?: Event[];
+  budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
   hasIncomePresets?: boolean; // như trên, với mục thu
 };
@@ -211,10 +213,18 @@ export function setWallets(
   if (banks.some((b) => !isMoney(b.goal ?? 0))) {
     throw new Error('Mục tiêu phải là số nguyên từ 0 trở lên.');
   }
+  if (banks.some((b) => b.goalDate !== undefined && !isDate(b.goalDate))) throw new Error('Hạn của mục tiêu không hợp lệ.');
   if (wallets.some((w) => !isMoney(openingBalances[w.id]))) {
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');
   }
   return next;
+}
+
+/** Mỗi tháng cần để dành bao nhiêu để kịp hạn, làm tròn lên nghìn đồng. Đã đủ tiền hoặc quá hạn thì null. */
+export function savingPerMonth({ goal = 0, goalDate }: Bank, saved: number, today: string): number | null {
+  if (!goalDate || goalDate <= today || saved >= goal) return null;
+  const months = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  return Math.ceil((goal - saved) / Math.max(1, months(goalDate) - months(today)) / 1000) * 1000;
 }
 
 /** Xoá ví đã hết tiền. Các khoản đã ghi và tổng tiền không đổi. */
@@ -289,20 +299,21 @@ export function addRecurring(data: FinanceData, input: NewTransaction, every: Ev
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
 }
 
-/** Sửa số tiền, ghi chú hoặc ngày của các lần ghi sau. Khoản đã ghi giữ nguyên. */
+/** Sửa các lần ghi sau. Khoản đã ghi giữ nguyên. */
 export function editRecurring(
-  data: FinanceData, id: string, input: Pick<Recurring, 'amount' | 'note' | 'next'>, today: string,
+  data: FinanceData, id: string, input: Omit<Recurring, 'id' | 'kind' | 'day'>, today: string,
 ): FinanceData {
   checkEntry({ amount: input.amount, date: input.next });
   if (input.next <= today) throw new Error('Lần tới phải từ ngày mai trở đi.');
+  if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
   return {
     ...data,
     recurring: data.recurring?.map((r) =>
       r.id === id
         ? {
             ...r, ...input, note: input.note.trim(),
-            // Không đổi ngày thì giữ day, vì khoản ngày 31 có lần tới là 28/02.
-            day: input.next === r.next ? r.day : Number(input.next.slice(8)),
+            // Không đổi ngày thì giữ day, vì khoản ngày 31 có lần tới là 28/02. Khoản theo tuần không dùng day nên day đã cũ.
+            day: input.next === r.next && r.every !== 'week' ? r.day : Number(input.next.slice(8)),
           }
         : r,
     ),
@@ -408,6 +419,12 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
   return { ...data, categories };
 }
 
+/** Đặt ngân sách cả tháng. 0 là bỏ. */
+export function setMonthBudget(data: FinanceData, budget: number): FinanceData {
+  if (!isMoney(budget)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
+  return { ...data, budget };
+}
+
 /** Đưa một khoản nhỏ lên đầu danh sách chọn. */
 export function moveCategoryFirst(data: FinanceData, id: string): FinanceData {
   const isIt = (c: Category) => c.id === id;
@@ -501,7 +518,8 @@ export function parseSaved(json: string | null): FinanceData {
         Array.isArray(list) &&
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
     ) &&
-    allWallets(data).every((w) => hasWallet(data, w.id)) &&
+    allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate))) &&
+    isMoney(data.budget ?? 0) &&
     [data.transactions, data.transfers, data.debts ?? []].every(
       (list) =>
         Array.isArray(list) &&
