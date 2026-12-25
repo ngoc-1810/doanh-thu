@@ -11,17 +11,22 @@ import { Badge, Button, Card, Divider, ErrorText, IconButton, Screen, SectionTit
 import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
 import { REMINDER_HOUR } from './reminders';
 import { syncReminders } from './schedule';
-import { summarize, type CategorySpend } from './summary';
+import { SpendingChart } from './SpendingChart';
+import { spendingBars, summarize, type CategorySpend } from './summary';
 
-const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng' };
-const KINDS = [{ value: 'week', label: 'Theo tuần' }, { value: 'month', label: 'Theo tháng' }] as const;
+const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', year: 'năm' };
+const KINDS = [
+  { value: 'week', label: 'Theo tuần' },
+  { value: 'month', label: 'Theo tháng' },
+  { value: 'year', label: 'Theo năm' },
+] as const;
 
 export function SummaryScreen() {
   const c = useColors();
   const { data, error } = useFinance();
   // Thông báo mở /tong-ket?kind=month&date=2026-12-01, nên kỳ đang xem nằm trên đường dẫn.
   const params = useLocalSearchParams<{ kind?: string; date?: string }>();
-  const kind: PeriodKind = params.kind === 'month' ? 'month' : 'week';
+  const kind: PeriodKind = params.kind === 'month' || params.kind === 'year' ? params.kind : 'week';
   const today = toDateString(new Date());
   const date = isDateString(params.date) ? params.date : today;
 
@@ -85,6 +90,15 @@ export function SummaryScreen() {
           <Divider />
           <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} kind={kind} />
         </Card>
+
+        {summary.expense > 0 && (
+          <View>
+            <SectionTitle title={kind === 'year' ? 'Chi theo tháng' : 'Chi theo ngày'} />
+            <Card>
+              <SpendingChart key={period.from} bars={spendingBars(data.transactions, period)} kind={kind} />
+            </Card>
+          </View>
+        )}
 
         <View>
           <SectionTitle title="Chi theo khoản nhỏ" />
@@ -205,6 +219,7 @@ function compare(now: number, before: number, kind: PeriodKind): string {
 
 function periodName({ kind, from, to }: Period): string {
   const [year, month, day] = from.split('-');
+  if (kind === 'year') return `Năm ${year}`;
   if (kind === 'month') return `Tháng ${Number(month)}/${year}`;
   const [toYear, toMonth, toDay] = to.split('-');
   return `${day}/${month} đến ${toDay}/${toMonth}/${toYear}`;

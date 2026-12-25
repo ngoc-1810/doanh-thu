@@ -1,12 +1,12 @@
 import { formatVnd, type Transaction } from '../finance/model';
-import { fromDateString, type Period, type PeriodKind, periodOf } from './period';
+import { fromDateString, type Period, periodOf } from './period';
 import { summarize } from './summary';
 
 // TỰ ĐOÁN: gửi lúc 20 giờ ngày cuối kỳ (Chủ nhật, và ngày cuối tháng).
 export const REMINDER_HOUR = 20;
 
 // iOS chỉ giữ 64 thông báo đặt trước cho cả app, phần còn lại dành cho lịch hằng ngày.
-const AHEAD: Record<PeriodKind, number> = { week: 4, month: 3 };
+const AHEAD = { week: 4, month: 3 };
 
 export const REMINDER_ID_PREFIX = 'summary-';
 
