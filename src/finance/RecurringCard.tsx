@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
 import { lookOf } from './category-look';
@@ -34,7 +35,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
           return (
             <View key={r.id}>
               {i > 0 && <Divider />}
-              <Pressable
+              <Press
                 accessibilityRole="button"
                 accessibilityHint="Sửa hoặc dừng lặp lại"
                 onPress={() => setEditing(r)}
@@ -51,7 +52,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
                   {income ? '+' : '-'}
                   {formatVnd(r.amount)}
                 </Text>
-              </Pressable>
+              </Press>
             </View>
           );
         })}

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { lookOf } from '../finance/category-look';
 import { EntryRow } from '../finance/EntryRow';
@@ -8,8 +8,9 @@ import { useFinance } from '../finance/FinanceContext';
 import {
   balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
 } from '../finance/model';
+import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, Hero, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
+import { Badge, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, Title } from '../ui';
 import { fromDateString, isDateString, isMonthly, type Period, type PeriodKind, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
 import { isPartial, spendingBars, summarize, type CategorySpend, type Summary } from './summary';
@@ -155,7 +156,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
         {spends.map((spend, i) => (
           <View key={spend.categoryId}>
             {i > 0 && <Divider />}
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityHint="Xem các khoản"
               onPress={() => setPicked(spend.categoryId)}
@@ -167,7 +168,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
                 total={income ? summary.income : summary.expense}
                 totalName={income ? 'tổng thu' : 'tổng chi'}
               />
-            </Pressable>
+            </Press>
           </View>
         ))}
       </Card>
@@ -218,9 +219,7 @@ function CategoryRow(props: {
           </Text>
           <Text style={[styles.amount, { color: c.text }]}>{formatVnd(amount)}</Text>
         </View>
-        <View style={[styles.track, { backgroundColor: c.field }]}>
-          <View style={[styles.bar, { width: `${percent}%`, backgroundColor: look.color }]} />
-        </View>
+        <Progress ratio={percent / 100} color={look.color} />
         <Text style={[styles.small, { color: c.muted }]}>
           {percent}% {props.totalName} · {change(amount, previous)}
         </Text>
@@ -248,7 +247,7 @@ function periodName({ kind, from, to }: Period): string {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
+  content: { paddingHorizontal: 16, paddingBottom: 40 + TAB_SPACE, gap: 12 },
   period: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
   periodName: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   middle: { fontSize: 14, textAlign: 'center' },
@@ -262,6 +261,4 @@ const styles = StyleSheet.create({
   empty: { fontSize: 15, textAlign: 'center', paddingVertical: 16 },
   category: { paddingVertical: 12 },
   categoryBody: { gap: 6 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  bar: { height: 8, borderRadius: 4 },
 });

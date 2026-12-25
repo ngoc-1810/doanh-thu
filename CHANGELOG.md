@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Mượt hơn, kính lỏng, 25/12/2026
+
+- Chuyển tab, chạm nút, đổi lựa chọn, thanh ngân sách và biểu đồ có chuyển động nhẹ, trên cả iPhone và Android. Máy bật Giảm chuyển động thì tắt.
+- iPhone từ iOS 26: thanh tab bằng kính lỏng, nổi trên nội dung.
+
 ## So sánh đúng hơn, 25/12/2026
 
 - Tổng kết của kỳ đang diễn ra được so với cùng lúc kỳ trước, ví dụ 25 ngày đầu tháng này với 25 ngày đầu tháng trước.

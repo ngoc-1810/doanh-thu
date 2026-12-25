@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, SectionTitle, TextButton } from '../ui';
 import { EntrySheet } from './EntrySheet';
@@ -27,7 +28,7 @@ export function DebtsCard({ data }: { data: FinanceData }) {
         {people.map(({ person, owed, due }, i) => (
           <View key={person}>
             {i > 0 && <Divider />}
-            <Pressable
+            <Press
               accessibilityRole="button"
               accessibilityHint={owed > 0 ? 'Ghi thu nợ' : 'Ghi trả nợ'}
               onPress={() => setSettling({ person, owed })}
@@ -43,7 +44,7 @@ export function DebtsCard({ data }: { data: FinanceData }) {
               <Text style={[styles.text, { color: owed > 0 ? c.income : c.danger }]}>
                 {formatVnd(Math.abs(owed))}
               </Text>
-            </Pressable>
+            </Press>
           </View>
         ))}
       </Card>

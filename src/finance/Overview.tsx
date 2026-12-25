@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Press } from '../motion';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { Hero, Icon } from '../ui';
@@ -22,13 +23,12 @@ export function Overview({ data }: { data: FinanceData }) {
     </View>
   );
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityHint="Xem tổng kết tháng này"
       onPress={() =>
         router.navigate({ pathname: '/tong-ket', params: { kind: 'month', date: toDateString(new Date()) } })
       }
-      style={({ pressed }) => pressed && { transform: [{ scale: 0.98 }] }}
     >
       <Hero>
         <View style={styles.block}>
@@ -47,7 +47,7 @@ export function Overview({ data }: { data: FinanceData }) {
           {figure('Thu tháng này', month.income, 'arrow-down')}
         </View>
       </Hero>
-    </Pressable>
+    </Press>
   );
 }
 
