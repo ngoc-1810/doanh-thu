@@ -1,6 +1,8 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
-import { Text, useColorScheme } from 'react-native';
+import { Platform, Text, useColorScheme } from 'react-native';
+
+import { NotificationHandler } from '@/notifications';
 
 const icon = (emoji: string) =>
   function TabIcon({ size }: { size: number }) {
@@ -11,6 +13,7 @@ export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+      {Platform.OS !== 'web' && <NotificationHandler />}
       <Tabs>
         <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
         <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />

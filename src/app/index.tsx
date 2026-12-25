@@ -1,6 +1,6 @@
 import { useTheme } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { onReminderDone } from '@/reminders';
 import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
@@ -29,9 +29,16 @@ export default function LichScreen() {
       return;
     }
     try {
-      await syncReminders();
+      const allowed = await syncReminders();
+      if (!allowed) {
+        setError(
+          Platform.OS === 'web'
+            ? 'Trình duyệt không gửi được lời nhắc. Hãy mở app trên điện thoại.'
+            : 'App chưa được phép gửi thông báo nên chưa nhắc được. Hãy bật thông báo trong Cài đặt.',
+        );
+      }
     } catch {
-      setError('Chưa đặt được lời nhắc. Hãy kiểm tra quyền thông báo của app.');
+      setError('Chưa đặt được lời nhắc. Hãy đóng app rồi mở lại.');
     }
   }, []);
 
@@ -42,7 +49,12 @@ export default function LichScreen() {
     const stopDone = onReminderDone(async (key) => {
       const hit = parseReminderKey(key);
       if (!hit) return;
-      await saveDone(hit.id, hit.day, true);
+      try {
+        await saveDone(hit.id, hit.day, true);
+      } catch {
+        setError('Chưa lưu được. Hãy thử lại.');
+        return;
+      }
       await refresh();
     });
     return () => {
