@@ -1,4 +1,4 @@
-import { router, useTheme } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -7,12 +7,15 @@ import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type T
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
+import { MonthCalendar } from '@/schedule/month-calendar';
 import { TaskForm } from '@/schedule/task-form';
+import { useColors } from '@/theme';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, Icon, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
 export default function LichScreen() {
-  const { colors } = useTheme();
+  const c = useColors();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
@@ -90,68 +93,74 @@ export default function LichScreen() {
     refresh();
   };
 
-  const row = (o: Occurrence) => {
+  const row = (o: Occurrence, i: number) => {
     const isLate = !o.done && o.at <= now;
     return (
-      <View key={`${o.task.id}-${o.day}`} style={[styles.row, { backgroundColor: colors.card }]}>
-        <Pressable
-          accessibilityRole="checkbox"
-          aria-checked={o.done}
-          accessibilityLabel={`Hoàn thành: ${o.task.title}`}
-          style={styles.check}
-          onPress={() => toggle(o)}>
-          <View style={[styles.circle, { borderColor: o.done ? '#248a3d' : '#8a8a8e' }, o.done && styles.circleDone]}>
-            {o.done && <Text style={styles.tick}>✓</Text>}
-          </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={() => setEditing(o.task)}>
-          <Text style={[{ color: colors.text, fontSize: 16 }, o.done && styles.done]}>{o.task.title}</Text>
-          <Text style={{ color: isLate ? '#d70015' : '#6e6e73' }}>
-            {o.task.time}
-            {o.day !== day && `, ${o.day.split('-').reverse().slice(0, 2).join('/')}`}
-            {o.task.repeat === 'daily' && ' · Hằng ngày'}
-            {isLate && ' · Đã đến giờ'}
-          </Text>
-        </Pressable>
+      <View key={`${o.task.id}-${o.day}`}>
+        {i > 0 && <Divider />}
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="checkbox"
+            aria-checked={o.done}
+            accessibilityLabel={`Hoàn thành: ${o.task.title}`}
+            style={styles.check}
+            onPress={() => toggle(o)}>
+            <View style={[styles.circle, o.done ? { backgroundColor: c.accent, borderColor: c.accent } : { borderColor: c.muted }]}>
+              {o.done && <Icon name="check" color={c.onAccent} size={20} />}
+            </View>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={() => setEditing(o.task)}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.taskTitle, { color: o.done ? c.muted : c.text }, o.done && styles.done]}>{o.task.title}</Text>
+              {(isLate || o.task.repeat === 'daily') && (
+                <Text style={{ fontSize: 13, color: isLate ? c.danger : c.muted }}>
+                  {[o.task.repeat === 'daily' && 'Hằng ngày', isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+                </Text>
+              )}
+            </View>
+            <Text style={[styles.time, { color: isLate ? c.danger : c.text }]}>
+              {o.day !== day && `${o.day.split('-').reverse().slice(0, 2).join('/')} · `}
+              {o.task.time}
+            </Text>
+          </Pressable>
+        </View>
       </View>
     );
   };
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ngày trước" style={styles.arrow} onPress={() => go(addDays(day, -1))}>
-          <Text style={[styles.arrowText, { color: colors.primary }]}>‹</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityHint="Về hôm nay" style={styles.day} onPress={() => setPicked(null)}>
-          <Text style={[styles.dayText, { color: colors.text }]}>{relative ?? WEEKDAYS[date.getDay()]}</Text>
-          <Text style={{ color: '#6e6e73' }}>
-            {relative && `${WEEKDAYS[date.getDay()]}, `}
-            {day.split('-').reverse().join('/')}
-          </Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Ngày sau" style={styles.arrow} onPress={() => go(addDays(day, 1))}>
-          <Text style={[styles.arrowText, { color: colors.primary }]}>›</Text>
-        </Pressable>
-      </View>
-      {error && (
-        <Text accessibilityRole="alert" style={styles.error}>
-          {error}
-        </Text>
-      )}
-      <ScrollView contentContainerStyle={styles.list}>
-        {late.length > 0 && <Text style={styles.section}>Chưa hoàn thành</Text>}
-        {late.map(row)}
-        {late.length > 0 && list.length > 0 && <Text style={styles.section}>Trong ngày</Text>}
-        {list.map(row)}
-        {tasks && list.length === 0 && <Text style={styles.empty}>Ngày này chưa có việc nào.</Text>}
+    <Screen>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Title>Lịch</Title>
+        <ErrorText>{error}</ErrorText>
+        <MonthCalendar tasks={tasks ?? []} day={day} today={today} onPick={go} />
+        {late.length > 0 && (
+          <View>
+            <SectionTitle title="Chưa hoàn thành" />
+            <Card>{late.map(row)}</Card>
+          </View>
+        )}
+        <View>
+          <View style={styles.dayHeader}>
+            <View>
+              <Text accessibilityRole="header" style={[styles.dayText, { color: c.text }]}>
+                {relative ?? WEEKDAYS[date.getDay()]}
+              </Text>
+              <Text style={{ fontSize: 14, color: c.muted }}>
+                {relative && `${WEEKDAYS[date.getDay()]}, `}
+                {day.split('-').reverse().join('/')}
+                {list.length > 0 && ` · Xong ${list.filter((o) => o.done).length}/${list.length}`}
+              </Text>
+            </View>
+            {day !== today && <TextButton label="Về hôm nay" onPress={() => setPicked(null)} />}
+          </View>
+          <Card>
+            {list.map(row)}
+            {tasks && list.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Ngày này chưa có việc nào.</Text>}
+          </Card>
+        </View>
       </ScrollView>
-      <Pressable
-        accessibilityRole="button"
-        style={[styles.add, { backgroundColor: colors.primary }]}
-        onPress={() => setEditing('new')}>
-        <Text style={styles.addText}>+ Thêm việc</Text>
-      </Pressable>
+      <Fab label="Thêm việc" onPress={() => setEditing('new')} />
       {editing && (
         <TaskForm
           initial={editing === 'new' ? { title: '', day, time: nextHour(now), repeat: 'none' } : editing}
@@ -170,7 +179,7 @@ export default function LichScreen() {
           }
         />
       )}
-    </View>
+    </Screen>
   );
 }
 
@@ -179,22 +188,18 @@ const nextHour = (now: Date) =>
   now.getHours() === 23 ? '23:59' : `${String(now.getHours() + 1).padStart(2, '0')}:00`;
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', padding: 8 },
-  arrow: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  arrowText: { fontSize: 32, lineHeight: 36 },
-  day: { flex: 1, alignItems: 'center' },
-  dayText: { fontSize: 20, fontWeight: '600' },
-  list: { paddingHorizontal: 16, paddingBottom: 96, gap: 8 },
-  section: { color: '#6e6e73', fontWeight: '600', marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', borderRadius: 12 },
-  check: { width: 52, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  circleDone: { backgroundColor: '#248a3d' },
-  tick: { color: '#fff', fontWeight: '700' },
-  body: { flex: 1, paddingVertical: 10, paddingRight: 12, gap: 2 },
-  done: { textDecorationLine: 'line-through', opacity: 0.5 },
-  empty: { color: '#6e6e73', textAlign: 'center', marginTop: 48, fontSize: 16 },
-  error: { color: '#d70015', paddingHorizontal: 16, paddingBottom: 8 },
-  add: { position: 'absolute', right: 16, bottom: 16, borderRadius: 24, paddingHorizontal: 20, height: 48, justifyContent: 'center' },
-  addText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE, gap: 8 },
+  dayHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56,
+    paddingHorizontal: 4, marginTop: 4,
+  },
+  dayText: { fontSize: 18, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', marginLeft: -8 },
+  check: { width: 48, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
+  circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
+  taskTitle: { fontSize: 16, fontWeight: '600' },
+  done: { textDecorationLine: 'line-through' },
+  time: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  empty: { fontSize: 15, textAlign: 'center', paddingVertical: 20 },
 });

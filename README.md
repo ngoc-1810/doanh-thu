@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-Đây là bản đầu, có ba tab: **Lịch**, **Thu chi** và **Tổng kết**.
+Đây là bản đầu, có ba tab: **Lịch**, **Thu chi** và **Tổng kết**. Đổi màu app và biểu tượng của khoản nhỏ bằng nút bảng màu ở góc trên của tab Thu chi.
 
 ## Vài khái niệm
 
@@ -37,7 +37,7 @@ App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc 
 1. Cài **Expo Go** từ App Store.
 2. Cho iPhone và máy tính dùng chung một mạng Wi-Fi.
 3. Chạy `npm start`, mở Camera của iPhone, quét mã QR.
-4. Vào tab **Lịch**, bấm **+ Thêm việc**, đặt giờ sau vài phút nữa, cho phép thông báo.
+4. Vào tab **Lịch**, bấm **Thêm việc**, đặt giờ sau vài phút nữa, cho phép thông báo.
 5. Khóa màn hình và chờ. Kiểm tra lần lượt:
    - [ ] Thông báo hiện đúng giờ, rồi hiện lại mỗi 5 phút.
    - [ ] Vuốt bỏ một thông báo thì 5 phút sau vẫn bị nhắc tiếp.

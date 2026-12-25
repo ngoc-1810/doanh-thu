@@ -1,4 +1,4 @@
-import { addDays, occurrencesOn, overdue, setDone, upcoming, validateTask, type Task } from './model';
+import { addDays, monthGrid, occurrencesOn, overdue, setDone, upcoming, validateTask, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -48,4 +48,14 @@ test('việc hằng ngày chỉ nhắc lần gần nhất', () => {
 test('lần sắp tới bỏ qua giờ đã qua và lần đã tích', () => {
   expect(keys(upcoming([once, daily], at(25, 8), 2))).toEqual(['1 2026-12-25', '2 2026-12-26']);
   expect(keys(upcoming([setDone(daily, '2026-12-26', true)], at(25, 8), 3))).toEqual(['2 2026-12-27']);
+});
+
+test('lưới tháng gồm trọn tuần từ thứ hai, kể cả tháng 4 tuần và tháng 6 tuần', () => {
+  const ends = (day: string) => {
+    const cells = monthGrid(day);
+    return [cells[0], cells.at(-1), cells.length];
+  };
+  expect(ends('2026-12-25')).toEqual(['2026-11-30', '2027-01-03', 35]);
+  expect(ends('2027-02-10')).toEqual(['2027-02-01', '2027-02-28', 28]);
+  expect(ends('2026-08-31')).toEqual(['2026-07-27', '2026-09-06', 42]);
 });

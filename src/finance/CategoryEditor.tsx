@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { useColors } from '../theme';
+import { Badge, Button, Card, ErrorText, Icon, TextButton } from '../ui';
+import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
+import { useFinance } from './FinanceContext';
+import { newId, saveCategory, type Category } from './model';
+
+/** Thêm khoản nhỏ mới, hoặc sửa tên, biểu tượng, màu của khoản đang có. */
+export function CategoryEditor(props: {
+  category?: Category;
+  onSaved: (id: string) => void;
+  onCancel: () => void;
+}) {
+  const c = useColors();
+  const { update } = useFinance();
+  const [name, setName] = useState(props.category?.name ?? '');
+  const [look, setLook] = useState(() => lookOf(props.category));
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    const id = props.category?.id ?? newId();
+    try {
+      update((d) => saveCategory(d, { id, name, ...look }));
+      props.onSaved(id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <Card>
+      <View style={styles.content}>
+        <View style={styles.name}>
+          <Badge icon={look.icon} color={look.color} size={48} />
+          <TextInput
+            style={[styles.input, { backgroundColor: c.background, color: c.text }]}
+            accessibilityLabel="Tên khoản nhỏ"
+            placeholder="Tên khoản, ví dụ Cà phê"
+            placeholderTextColor={c.muted}
+            value={name}
+            onChangeText={setName}
+            onSubmitEditing={save}
+            maxLength={30}
+            autoFocus={!props.category}
+          />
+        </View>
+        <Text style={{ fontSize: 14, color: c.muted }}>Biểu tượng</Text>
+        <View accessibilityRole="radiogroup" style={styles.grid}>
+          {(Object.keys(CATEGORY_ICONS) as CategoryIcon[]).map((icon) => (
+            <Pressable
+              key={icon}
+              accessibilityRole="radio"
+              accessibilityLabel={CATEGORY_ICONS[icon]}
+              accessibilityState={{ checked: icon === look.icon }}
+              onPress={() => setLook({ ...look, icon })}
+              style={[
+                styles.icon,
+                { backgroundColor: c.background, borderColor: icon === look.icon ? c.accent : c.background },
+              ]}
+            >
+              <Icon name={icon} color={icon === look.icon ? c.text : c.muted} />
+            </Pressable>
+          ))}
+        </View>
+        <Text style={{ fontSize: 14, color: c.muted }}>Màu</Text>
+        <View accessibilityRole="radiogroup" style={styles.colors}>
+          {Object.entries(CATEGORY_COLORS).map(([color, label]) => (
+            <Pressable
+              key={color}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ checked: color === look.color }}
+              onPress={() => setLook({ ...look, color })}
+              style={styles.color}
+            >
+              <View style={[styles.dot, { backgroundColor: color }]}>
+                {color === look.color && <Icon name="check" color="#fff" size={20} />}
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        <ErrorText>{error}</ErrorText>
+        <Button label="Lưu khoản nhỏ" onPress={save} />
+        <View style={{ alignItems: 'center' }}>
+          <TextButton label="Huỷ khoản nhỏ" onPress={props.onCancel} />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingTop: 12, gap: 12 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 17 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  icon: {
+    width: 46, height: 46, borderRadius: 12, borderWidth: 2, alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colors: { flexDirection: 'row' },
+  color: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+});

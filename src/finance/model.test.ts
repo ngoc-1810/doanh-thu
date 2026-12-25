@@ -1,6 +1,6 @@
 import {
-  addCategory, addTransaction, addTransfer, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeEntry, setWallets, spentByCategory, totalBalance, walletBalances,
+  addTransaction, addTransfer, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  removeEntry, saveCategory, setWallets, totalBalance, walletBalances,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -38,11 +38,8 @@ test('không làm thay đổi dữ liệu gốc', () => {
   expect(JSON.stringify(start)).toBe(before);
 });
 
-test('cộng khoản chi theo khoản nhỏ, bỏ qua khoản thu', () => {
-  const data = add(add(add(start), { categoryId: 'the-thao', amount: 200_000 }), { amount: 30_000 });
-  const withIncome = add(data, { kind: 'income' });
-  expect(withIncome.transactions[0].categoryId).toBe(null);
-  expect(spentByCategory(withIncome.transactions)).toEqual({ sua: 80_000, 'the-thao': 200_000 });
+test('khoản thu không giữ khoản nhỏ', () => {
+  expect(add(start, { kind: 'income' }).transactions[0].categoryId).toBe(null);
 });
 
 test('từ chối số tiền, ngày và khoản nhỏ không hợp lệ', () => {
@@ -53,10 +50,18 @@ test('từ chối số tiền, ngày và khoản nhỏ không hợp lệ', () =>
 });
 
 test('tự thêm khoản nhỏ, không cho trống hoặc trùng tên', () => {
-  const data = addCategory(start, '  Cà phê ');
-  expect(data.categories.at(-1)?.name).toBe('Cà phê');
-  expect(() => addCategory(data, 'cà phê')).toThrow();
-  expect(() => addCategory(data, '  ')).toThrow();
+  const data = saveCategory(start, { id: 'a', name: '  Cà phê ' });
+  expect(data.categories.at(-1)).toEqual({ id: 'a', name: 'Cà phê' });
+  expect(() => saveCategory(data, { id: 'b', name: 'cà phê' })).toThrow();
+  expect(() => saveCategory(data, { id: 'b', name: '  ' })).toThrow();
+});
+
+test('sửa khoản nhỏ giữ nguyên vị trí và các khoản đã ghi', () => {
+  const sua = { id: 'sua', name: 'Sữa tươi', icon: 'coffee', color: '#6A4BB0' };
+  const data = saveCategory(add(start), sua);
+  expect(data.categories).toEqual([sua, ...start.categories.slice(1)]);
+  expect(data.transactions[0].categoryId).toBe('sua');
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
 });
 
 test('đọc và hiện tiền VND', () => {
