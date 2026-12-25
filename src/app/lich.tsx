@@ -1,8 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { onReminderDone } from '@/reminders';
+import { festivalsOn, lunarOf, lunarText, nextFestivals } from '@/schedule/lunar';
 import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, saveDone, updateTask, type TaskInput } from '@/schedule/store';
@@ -11,7 +12,7 @@ import { MonthCalendar } from '@/schedule/month-calendar';
 import { TaskForm } from '@/schedule/task-form';
 import { TaskRow } from '@/schedule/TaskRow';
 import { useColors } from '@/theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, Screen, SectionTitle, TextButton, Title } from '@/ui';
+import { Badge, Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -22,6 +23,7 @@ export default function LichScreen() {
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
   const [editing, setEditing] = useState<Task | 'new' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -80,14 +82,30 @@ export default function LichScreen() {
   const relative = { [addDays(today, -1)]: 'Hôm qua', [today]: 'Hôm nay', [addDays(today, 1)]: 'Ngày mai' }[day];
   const go = (target: string) => setPicked(target === today ? null : target);
 
-  // Chấm dưới ngày là số việc, nhiều nhất ba chấm.
+  const festivals = festivalsOn(day);
+
+  // Dưới ngày dương là ngày âm, có lễ thì đậm màu; chấm là số việc, nhiều nhất ba chấm.
   const mark = (d: string) => {
     const count = occurrencesOn(tasks ?? [], d).length;
-    if (!count) return null;
+    const lunar = lunarOf(d);
+    const names = festivalsOn(d);
     const dots = Array.from({ length: Math.min(count, 3) }, (_, i) => (
       <View key={i} style={[styles.dot, { backgroundColor: c.accent }]} />
     ));
-    return { label: `${count} việc`, view: <View style={styles.dots}>{dots}</View> };
+    return {
+      label: [`âm lịch ${lunar.day}/${lunar.month}`, ...names, count > 0 && `${count} việc`].filter(Boolean).join(', '),
+      view: (
+        <>
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={[styles.lunar, names.length > 0 ? { color: c.accent, fontWeight: '700' } : { color: c.muted }]}
+          >
+            {lunar.day === 1 ? `1/${lunar.month}` : lunar.day}
+          </Text>
+          <View style={styles.dots}>{dots}</View>
+        </>
+      ),
+    };
   };
 
   const toggle = async (o: Occurrence) => {
@@ -114,7 +132,7 @@ export default function LichScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <Title>Lịch</Title>
         <ErrorText>{error}</ErrorText>
         <MonthCalendar mark={mark} day={day} today={today} onPick={go} />
@@ -135,12 +153,43 @@ export default function LichScreen() {
                 {day.split('-').reverse().join('/')}
                 {list.length > 0 && ` · Xong ${list.filter((o) => o.done).length}/${list.length}`}
               </Text>
+              <Text style={{ fontSize: 14, color: c.muted }}>{lunarText(lunarOf(day))}</Text>
             </View>
-            {day !== today && <TextButton label="Về hôm nay" onPress={() => setPicked(null)} />}
+            {day !== today && <TextButton label="Hôm nay" onPress={() => setPicked(null)} />}
           </View>
           <Card>
+            {festivals.map((name, i) => (
+              <View key={name}>
+                {i > 0 && <Divider />}
+                <View style={styles.festival}>
+                  <Badge icon="party-popper" color="#B0306A" size={36} />
+                  <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: c.text }}>{name}</Text>
+                </View>
+              </View>
+            ))}
+            {festivals.length > 0 && list.length > 0 && <Divider />}
             {list.map(row)}
-            {tasks && list.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Ngày này chưa có việc nào.</Text>}
+            {tasks && list.length + festivals.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Ngày này chưa có việc nào.</Text>}
+          </Card>
+        </View>
+        <View>
+          <SectionTitle title="Ngày lễ sắp tới" />
+          <Card>
+            {nextFestivals(today, 4).map((f, i) => (
+              <View key={f.day}>
+                {i > 0 && <Divider />}
+                <Row
+                  label={f.names.join(', ')}
+                  icon="party-popper"
+                  color="#B0306A"
+                  value={f.day.slice(5).split('-').reverse().join('/')}
+                  onPress={() => {
+                    go(f.day);
+                    scroll.current?.scrollTo({ y: 0 });
+                  }}
+                />
+              </View>
+            ))}
           </Card>
         </View>
       </ScrollView>
@@ -174,11 +223,12 @@ const nextHour = (now: Date) =>
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE, gap: 8 },
   dayHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56,
-    paddingHorizontal: 4, marginTop: 4,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8,
   },
   dayText: { fontSize: 18, fontWeight: '700' },
-  dots: { flexDirection: 'row', gap: 3 },
+  lunar: { fontSize: 12, lineHeight: 14, marginTop: -2 },
+  festival: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
+  dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  empty: { fontSize: 15, textAlign: 'center', paddingVertical: 20 },
+  empty: { fontSize: 14, textAlign: 'center', paddingVertical: 20 },
 });

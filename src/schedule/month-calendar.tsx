@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
   cell: { width: `${100 / 7}%` },
-  weekday: { textAlign: 'center', fontSize: 13, paddingBottom: 4 },
+  weekday: { textAlign: 'center', fontSize: 14, paddingBottom: 4 },
   day: { minHeight: 46, alignItems: 'center', gap: 3 },
   number: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

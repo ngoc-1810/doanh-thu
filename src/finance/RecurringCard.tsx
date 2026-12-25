@@ -51,7 +51,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
                 <Badge {...(income && !category ? { icon: 'cash-plus', color: '#1E7A3C' } : lookOf(category))} />
                 <View style={styles.flex}>
                   <Text style={[styles.text, { color: c.text }]}>{title}</Text>
-                  <Text style={{ fontSize: 13, color: c.muted }}>
+                  <Text style={{ fontSize: 14, color: c.muted }}>
                     {[`${EVERY_NAME[r.every ?? 'month']}, lần tới ${formatDate(r.next)}`, wallet, r.note].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
@@ -185,7 +185,7 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
           />
         </View>
       </Card>
-      <Text style={{ fontSize: 15, color: c.muted }}>Chỉ áp dụng từ lần tới. Các khoản đã ghi giữ nguyên.</Text>
+      <Text style={{ fontSize: 14, color: c.muted }}>Chỉ áp dụng từ lần tới. Các khoản đã ghi giữ nguyên.</Text>
       <View style={styles.stop}>
         {stopping ? (
           <>
@@ -210,11 +210,11 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
+  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
   hint: { fontSize: 14, marginTop: 8 },
-  amount: { fontSize: 32, fontWeight: '700', minHeight: 52 },
+  amount: { fontSize: 34, fontWeight: '700', minHeight: 52 },
   note: { fontSize: 16, minHeight: 44 },
   stop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
 });

@@ -53,11 +53,11 @@ export function Overview({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  total: { fontSize: 36, fontWeight: '800', letterSpacing: -0.5, color: '#fff' },
+  total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: '#fff' },
   block: { paddingVertical: 12, gap: 2 },
   month: { flexDirection: 'row', gap: 16 },
   figureLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   heroText: { fontSize: 14, color: '#fff' },
   heroLine: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.2)' },
-  figure: { fontSize: 19, fontWeight: '700', color: '#fff' },
+  figure: { fontSize: 18, fontWeight: '700', color: '#fff' },
 });

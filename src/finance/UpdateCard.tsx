@@ -28,7 +28,7 @@ export function UpdateCard() {
   return (
     <Card>
       <View style={{ paddingVertical: 12, gap: 12 }}>
-        <Text style={{ fontSize: 15, color: c.muted }}>
+        <Text style={{ fontSize: 14, color: c.muted }}>
           {!isEnabled
             ? 'Chỉ app cài từ file APK hoặc IPA mới tự cập nhật được.'
             : isUpdatePending
@@ -41,7 +41,7 @@ export function UpdateCard() {
           isEnabled && <Button soft icon="refresh" label={busy ? 'Đang tìm' : 'Tìm bản mới'} onPress={check} disabled={busy} />
         )}
         {message && !isUpdatePending && (
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: 15, color: c.text }}>{message}</Text>
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>{message}</Text>
         )}
       </View>
     </Card>

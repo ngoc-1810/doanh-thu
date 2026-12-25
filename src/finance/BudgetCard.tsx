@@ -70,7 +70,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   block: { paddingVertical: 12, gap: 8 },
-  total: { fontSize: 22, fontWeight: '700' },
+  total: { fontSize: 26, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   line: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }, // không đủ chỗ thì số tiền xuống dòng
   name: { flexGrow: 1, flexShrink: 1 },

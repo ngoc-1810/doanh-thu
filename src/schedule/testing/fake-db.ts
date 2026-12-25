@@ -4,7 +4,7 @@ const db = new DatabaseSync(':memory:');
 
 const conn = {
   execAsync: async (sql: string) => db.exec(sql),
-  runAsync: async (sql: string, args: (string | number)[]) => db.prepare(sql).run(...args),
+  runAsync: async (sql: string, args: (string | number)[]) => ({ lastInsertRowId: Number(db.prepare(sql).run(...args).lastInsertRowid) }),
   withTransactionAsync: async (work: () => Promise<void>) => {
     db.exec('BEGIN');
     try {

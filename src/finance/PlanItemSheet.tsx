@@ -1,0 +1,186 @@
+import { useState } from 'react';
+import { Linking, Platform, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { DateField } from '../schedule/date-field';
+import { toDate, validateTask } from '../schedule/model';
+import { addTask, deleteTask } from '../schedule/store';
+import { syncReminders } from '../schedule/sync';
+import { useColors } from '../theme';
+import { Badge, Button, Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
+import { useFinance } from './FinanceContext';
+import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
+import { MoneyInput } from './MoneyInput';
+import { mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem } from './trip';
+
+const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
+
+/** Mở app bản đồ. Máy không có app thì mở trên trình duyệt. */
+export const openMap = (item: PlanItem, trip: string, app: 'google' | 'other' = 'google') =>
+  Linking.openURL(mapUrls(item, trip, Platform.OS)[app]);
+
+/** Gỡ các việc đã thêm vào Lịch. */
+export async function forgetTasks(items: PlanItem[]) {
+  const ids = items.flatMap((x) => x.taskId ?? []);
+  for (const id of ids) await deleteTask(id);
+  if (ids.length > 0) await syncReminders();
+}
+
+/** Thêm hoặc sửa một chỗ trong kế hoạch: loại, tên, địa chỉ, ngày giờ, chi phí, nhắc trong Lịch. */
+export function PlanItemSheet({ event, initial, isNew, onClose }: {
+  event: Event; initial: PlanItem; isNew: boolean; onClose: () => void;
+}) {
+  const c = useColors();
+  const { update } = useFinance();
+  const [item, setItem] = useState(initial);
+  // shortcut: việc bị xoá bên tab Lịch thì ở đây vẫn hiện bật, tắt rồi bật lại là có; đọc lại Lịch khi có người gặp.
+  const [remind, setRemind] = useState(initial.taskId !== undefined);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const edit = (change: Partial<PlanItem>) => {
+    setItem({ ...item, ...change });
+    setError(null);
+  };
+  const people = event.people ?? 1;
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const save = () =>
+    run(async () => {
+      const task = { title: `${event.name}: ${item.name.trim()}`, day: item.date, time: item.time, repeat: 'none' as const };
+      const same = initial.name === item.name && initial.date === item.date && initial.time === item.time;
+      const keep = remind && same && initial.taskId !== undefined;
+      const next = { ...item, taskId: keep ? initial.taskId : undefined };
+      const wrong = validateTask(task);
+      if (wrong) throw new Error(wrong);
+      if (remind && !keep && toDate(item.date, item.time) <= new Date()) {
+        throw new Error('Giờ này đã qua nên không nhắc được. Hãy đổi giờ hoặc tắt nhắc.');
+      }
+      update((d) => savePlanItem(d, event.id, next));
+      if (keep) return;
+      if (remind) {
+        const taskId = await addTask(task);
+        update((d) => savePlanItem(d, event.id, { ...next, taskId }));
+      }
+      await forgetTasks([initial]);
+      if (remind) await syncReminders();
+    });
+
+  const map = (app: 'google' | 'other') =>
+    openMap(item, event.name, app).catch(() => setError('Máy chưa mở được app bản đồ.'));
+  const input = [styles.input, { color: c.text }];
+
+  return (
+    <Sheet title={isNew ? 'Thêm vào kế hoạch' : 'Sửa kế hoạch'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
+      <ErrorText>{error}</ErrorText>
+      <Segmented options={TYPES} value={item.type} onChange={(type) => edit({ type })} />
+      <Card>
+        <View style={styles.row}>
+          <Badge icon={PLAN_LOOK[item.type].icon} color={PLAN_LOOK[item.type].color} size={36} />
+          <TextInput
+            style={input}
+            accessibilityLabel="Tên chỗ hoặc việc"
+            placeholder="Tên chỗ, ví dụ Khách sạn Mai"
+            placeholderTextColor={c.muted}
+            value={item.name}
+            onChangeText={(name) => edit({ name })}
+            maxLength={60}
+            autoFocus={isNew}
+          />
+        </View>
+        <Divider />
+        <View style={styles.row}>
+          <Badge icon="map-marker" color="#A8432F" size={36} />
+          <TextInput
+            style={input}
+            accessibilityLabel="Địa chỉ hoặc link bản đồ"
+            placeholder="Địa chỉ hoặc dán link bản đồ"
+            placeholderTextColor={c.muted}
+            value={item.place}
+            onChangeText={(place) => edit({ place })}
+            maxLength={500}
+          />
+        </View>
+        {!!(item.name.trim() || item.place.trim()) && (
+          <View style={styles.maps}>
+            <TextButton label="Google Maps" onPress={() => map('google')} />
+            <TextButton label={Platform.OS === 'android' ? 'App bản đồ khác' : 'Bản đồ Apple'} onPress={() => map('other')} />
+          </View>
+        )}
+      </Card>
+      <Card>
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: c.text }]}>Ngày</Text>
+          <DateField mode="date" day={item.date} time={item.time} onDay={(date) => edit({ date })} onTime={() => {}} />
+        </View>
+        <Divider />
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: c.text }]}>Giờ</Text>
+          <DateField mode="time" day={item.date} time={item.time} onDay={() => {}} onTime={(time) => edit({ time })} />
+        </View>
+        <Divider />
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: c.text }]}>Nhắc trong Lịch</Text>
+          <Switch accessibilityLabel="Nhắc trong Lịch" value={remind} onValueChange={setRemind} trackColor={{ true: c.accent }} />
+        </View>
+      </Card>
+      <Card>
+        <View style={styles.row}>
+          <Text style={[styles.label, { color: c.text }]}>Chi phí cả nhóm</Text>
+          <MoneyInput
+            label="Chi phí cả nhóm"
+            style={[styles.input, styles.money, { color: c.text }]}
+            value={item.cost}
+            onChange={(cost) => edit({ cost })}
+          />
+          <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
+        </View>
+        {people > 1 && item.cost > 0 && (
+          <Text style={{ fontSize: 14, color: c.muted, paddingBottom: 12 }}>
+            {people} người, mỗi người {formatVnd(perPerson(item.cost, people))}
+          </Text>
+        )}
+      </Card>
+      <Button label="Lưu vào kế hoạch" onPress={save} disabled={busy} />
+      {!isNew && (
+        <View style={styles.maps}>
+          {confirming ? (
+            <>
+              <TextButton
+                danger
+                label="Xoá hẳn"
+                disabled={busy}
+                onPress={() =>
+                  run(async () => {
+                    update((d) => removePlanItem(d, event.id, item.id));
+                    await forgetTasks([initial]);
+                  })
+                }
+              />
+              <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
+            </>
+          ) : (
+            <TextButton danger label="Xoá khỏi kế hoạch" onPress={() => setConfirming(true)} />
+          )}
+        </View>
+      )}
+    </Sheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
+  label: { flex: 1, fontSize: 16 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 16 },
+  money: { fontSize: 16, fontWeight: '600', textAlign: 'right' },
+  maps: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 24 },
+});

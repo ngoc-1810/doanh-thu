@@ -52,7 +52,7 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
   return (
     <Sheet title="Thu chi theo lịch" closeLabel="Đóng" onClose={onClose}>
       <MonthCalendar mark={mark} day={day} today={today} onPick={setDay} />
-      <Text style={{ fontSize: 15, color: c.muted }}>
+      <Text style={{ fontSize: 14, color: c.muted }}>
         Cả tháng {Number(day.slice(5, 7))}: {sums(month)}.
       </Text>
       <View>
@@ -75,6 +75,6 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
 
 const styles = StyleSheet.create({
   amounts: { width: '100%', paddingHorizontal: 1, paddingBottom: 4 },
-  amount: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  day: { fontSize: 15, paddingVertical: 12 },
+  amount: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  day: { fontSize: 14, paddingVertical: 12 },
 });

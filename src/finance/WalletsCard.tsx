@@ -146,7 +146,7 @@ function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: num
           <Text style={[styles.actual, { color: c.text }]}>đ</Text>
         </View>
       </Card>
-      <Text style={{ fontSize: 15, color: c.muted }}>
+      <Text style={{ fontSize: 14, color: c.muted }}>
         App đang tính {formatVnd(balance)}. Phần chênh lệch được ghi thành một khoản thu hoặc chi hôm nay.
       </Text>
     </Sheet>
@@ -156,7 +156,7 @@ function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: num
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  heading: { fontSize: 17, fontWeight: '700' },
+  heading: { fontSize: 16, fontWeight: '700' },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
   bank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingLeft: 20 },
   accounts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: 16, fontWeight: '600' },
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 14, marginTop: 8 },
-  actual: { fontSize: 32, fontWeight: '700', minHeight: 52 },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
+  actual: { fontSize: 34, fontWeight: '700', minHeight: 52 },
+  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   action: { paddingVertical: 10 },
 });

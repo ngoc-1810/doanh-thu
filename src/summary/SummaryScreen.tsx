@@ -256,9 +256,9 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, fontWeight: '600' },
   small: { fontSize: 14 },
   amount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  total: { fontSize: 36, fontWeight: '800', letterSpacing: -0.5 },
+  total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
   heroText: { color: '#fff' },
-  empty: { fontSize: 15, textAlign: 'center', paddingVertical: 16 },
+  empty: { fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   category: { paddingVertical: 12 },
   categoryBody: { gap: 6 },
 });

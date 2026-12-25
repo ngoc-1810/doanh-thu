@@ -45,6 +45,7 @@ export function FinanceScreen() {
       <FlatList
         data={entries}
         keyExtractor={(t) => t.id}
+        windowSize={9}
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>
@@ -111,8 +112,8 @@ const styles = StyleSheet.create({
   gap: { gap: 12 },
   actions: { flexDirection: 'row' },
   day: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 6 },
-  dayText: { fontSize: 15, fontWeight: '600' },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
+  dayText: { fontSize: 14, fontWeight: '600' },
+  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   entry: { paddingHorizontal: 16 },
   first: { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 4 },
   last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, paddingBottom: 4 },

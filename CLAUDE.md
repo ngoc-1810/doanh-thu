@@ -22,6 +22,7 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 ## Giao diện
 
 - Mỗi màn hình chỉ có một nút chính. Phần ít dùng để thành một dòng trong tab Tài khoản, chạm vào mới mở.
+- Cỡ chữ chỉ dùng 12 (nhãn nhỏ), 14 (chữ phụ), 16 (chữ chính), 18 (đầu mục), 26 và 34 (số tiền lớn), 30 (tên tab).
 - Không hiện khung trống hay đoạn hướng dẫn dài.
 - Mỗi tab có nhiều nhất một thẻ `Hero` (nền dải màu, chữ trắng) cho con số quan trọng nhất. Bóng, dải màu lấy từ `useColors`, không tự đặt.
 - Đỏ chỉ dành cho tiền chi và cảnh báo, xanh lá cho tiền thu.

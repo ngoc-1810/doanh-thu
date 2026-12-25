@@ -88,8 +88,8 @@ export function Row(props: {
       style={styles.option}
     >
       <Badge icon={props.icon} color={props.color} size={36} />
-      <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>{props.label}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
+      <Text numberOfLines={2} style={[styles.flex, { fontSize: 16, color: c.text }]}>{props.label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
       <Icon name={arrow[`${props.expanded}`]} color={c.muted} />
     </Press>
   );
@@ -209,7 +209,7 @@ export function Segmented<T extends string>(props: {
             onPress={() => props.onChange(o.value)}
             style={styles.segment}
           >
-            <Text style={{ fontSize: 15, fontWeight: checked ? '700' : '500', color: c.text }}>
+            <Text style={{ fontSize: 14, fontWeight: checked ? '700' : '500', color: c.text }}>
               {o.label}
             </Text>
           </Pressable>
@@ -244,7 +244,7 @@ export function ErrorText({ children }: { children: string | null }) {
   const c = useColors();
   if (!children) return null;
   return (
-    <Text accessibilityRole="alert" style={{ fontSize: 15, color: c.danger }}>
+    <Text accessibilityRole="alert" style={{ fontSize: 14, color: c.danger }}>
       {children}
     </Text>
   );
