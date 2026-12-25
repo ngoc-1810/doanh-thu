@@ -1,0 +1,29 @@
+# Đưa bản mới tới app đã cài, không cần cài lại file. Cần khóa EXPO_TOKEN trong Settings > Secrets and variables > Actions.
+name: Cập nhật app
+
+on:
+  push:
+    branches: [main]
+    paths: [src/**, assets/**, app.json, package-lock.json, metro.config.js]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: cap-nhat
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' # Bấm chạy tay trên nhánh khác thì không đưa mã chưa gộp tới app.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx --yes eas-cli@28.5.0 update --channel production --environment production --message "$(git log -1 --format=%s)" --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

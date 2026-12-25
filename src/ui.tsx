@@ -1,6 +1,7 @@
 import {
   MaterialDesignIcons, type MaterialDesignIconsIconName,
 } from '@react-native-vector-icons/material-design-icons';
+import { reloadAsync, useUpdates } from 'expo-updates';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
@@ -183,10 +184,23 @@ export function ErrorText({ children }: { children: string | null }) {
   );
 }
 
-/** Khung tab: nền, chừa tai thỏ, tên màn hình. */
+/** App tự tải bản mới lúc mở; tải xong mới hiện dòng này. Không bấm thì lần mở sau tự dùng bản mới. */
+function UpdateBanner() {
+  const c = useColors();
+  if (!useUpdates().isUpdatePending) return null;
+  return (
+    <View accessibilityRole="alert" style={[styles.update, { backgroundColor: c.tint }]}>
+      <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Đã có bản mới</Text>
+      <Button label="Cập nhật" onPress={() => reloadAsync()} />
+    </View>
+  );
+}
+
+/** Khung tab: nền, chừa tai thỏ, báo bản mới. */
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: useColors().background }]}>
+      <UpdateBanner />
       {children}
     </SafeAreaView>
   );
@@ -237,6 +251,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 4 },
+  update: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   section: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
     marginTop: 8, paddingHorizontal: 4, gap: 12,
