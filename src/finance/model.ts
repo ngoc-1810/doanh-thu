@@ -32,7 +32,7 @@ export const MAX_AMOUNT = 999_999_999_999;
 export const EMPTY_DATA: FinanceData = {
   version: 1,
   openingBalances: { cash: 0, account: 0 },
-  // TỰ ĐOÁN: khoản nhỏ là nhãn chi tiêu, chưa phải ngân sách đặt trước.
+  // Khoản nhỏ là nhãn chi tiêu (người dùng đã chọn), không phải ngân sách đặt trước.
   categories: [
     { id: 'sua', name: 'Sữa' },
     { id: 'the-thao', name: 'Thể thao' },
