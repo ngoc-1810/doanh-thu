@@ -7,7 +7,7 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 ## Quy tắc riêng
 
 - Chữ trên màn hình, ghi chú trong mã và lời commit viết bằng tiếng Việt. Câu ngắn, từ dễ hiểu.
-- Người dùng chỉ cập nhật bằng nút **Cập nhật** trong app. Không thêm thư viện có phần gốc, quyền điện thoại hay sửa `app.json`, vì như vậy phải cài lại app. Quét hóa đơn và Face ID đã gác lại vì lý do này; mã cũ ở commit `e962038`.
+- Người dùng cập nhật bằng nút **Cập nhật** trong app. Thêm thư viện có phần gốc, quyền điện thoại, hay sửa `app.json`, `modules/` thì phải đóng gói và cài lại app: chỉ làm khi người dùng đồng ý trước. Người dùng không cần Face ID và mã PIN.
 - Mã vào nhánh `main` thì `.github/workflows/cap-nhat.yml` tự kiểm thử rồi gửi bản mới tới app. Chỉ gộp vào `main` khi người dùng đồng ý.
 - Dữ liệu thật nằm trong máy người dùng, không có bản sao lưu. Đổi `FinanceData` thì `parseSaved` phải đọc được dữ liệu cũ; trường mới để không bắt buộc.
 - Repository công khai: không đưa khóa hay dữ liệu thu chi thật lên.
