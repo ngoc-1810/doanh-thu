@@ -12,7 +12,7 @@ import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
-import { entriesOf, formatDate, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { entriesOf, formatDate, formatVnd, shortVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { SearchSheet } from './SearchSheet';
 import { upcoming } from './upcoming';
 import { WalletsCard } from './WalletsCard';
@@ -123,7 +123,7 @@ function UpcomingCard({ data, today }: { data: FinanceData; today: string }) {
               label={x.title}
               icon={x.date < today ? 'alert' : 'calendar-clock'}
               color={x.date < today ? '#A8432F' : '#1B6CB0'}
-              value={`${x.date < today ? 'Quá hẹn' : formatDate(x.date).slice(0, 5)} · ${x.income ? '+' : '-'}${formatVnd(x.amount)}`}
+              value={`${x.date < today ? 'Quá hẹn' : formatDate(x.date).slice(0, 5)} · ${x.income ? '+' : '-'}${shortVnd(x.amount)}`}
               onPress={() => router.navigate('/tai-khoan')}
             />
           </View>

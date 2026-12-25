@@ -1,4 +1,5 @@
 import { addDays } from '../schedule/model';
+import { readReceipt } from './receipt';
 import { MAX_AMOUNT, toPlain, type FinanceData, type TransactionKind } from './model';
 
 export type Quick = { amount: number; kind?: TransactionKind; categoryId: string | null; note: string; date: string };
@@ -25,8 +26,18 @@ const KEYWORDS: Record<string, string[]> = {
   'duoc-tang': ['lì xì'],
 };
 
-/** Đọc câu như "cà phê 35k hôm qua". Không chắc số tiền hay mục nào thì để trống cho người dùng tự chọn. */
+export const isReceipt = (text: string) => text.trim().includes('\n');
+
+/** Đọc câu như "cà phê 35k hôm qua". Nhiều dòng là chữ chép từ hóa đơn. Không chắc số tiền hay mục nào thì để trống cho người dùng tự chọn. */
 export function readQuick(data: FinanceData, text: string, today: string): Quick {
+  if (isReceipt(text)) {
+    const { amount, date, store } = readReceipt(text, today);
+    const category = findCategory(data, store);
+    return {
+      amount: amount ?? 0, kind: 'expense', note: store, date: date ?? today,
+      categoryId: category && !category.income ? category.id : null,
+    };
+  }
   const words = text.normalize('NFC').split(/\s+/).filter(Boolean);
   let date = today;
   const day = words.findIndex((_, i) => toPlain(words.slice(i, i + 2).join(' ')) in DAYS);
