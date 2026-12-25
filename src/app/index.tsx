@@ -171,7 +171,9 @@ export default function LichScreen() {
   );
 }
 
-const nextHour = (now: Date) => `${String(Math.min(now.getHours() + 1, 23)).padStart(2, '0')}:00`;
+// Sau 23 giờ thì không còn giờ chẵn nào trong ngày, nên gợi ý phút cuối ngày.
+const nextHour = (now: Date) =>
+  now.getHours() === 23 ? '23:59' : `${String(now.getHours() + 1).padStart(2, '0')}:00`;
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', padding: 8 },

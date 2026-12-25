@@ -23,12 +23,16 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const text = { color: colors.text, fontSize: 16 };
 
+  const edit = (change: Partial<TaskInput>) => {
+    setTask({ ...task, ...change });
+    setError(null);
+  };
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     try {
       await action();
     } catch {
-      setError('Chưa lưu được. Hãy thử lại.');
+      setError('Chưa thực hiện được. Hãy thử lại.');
       setBusy(false);
     }
   };
@@ -58,7 +62,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
               placeholderTextColor="#8a8a8e"
               autoFocus={!onDelete}
               value={task.title}
-              onChangeText={(title) => setTask({ ...task, title })}
+              onChangeText={(title) => edit({ title })}
               style={[text, styles.input, { borderColor: colors.border }]}
             />
             {(['date', 'time'] as const).map((mode) => (
@@ -68,8 +72,8 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
                   mode={mode}
                   day={task.day}
                   time={task.time}
-                  onDay={(day) => setTask({ ...task, day })}
-                  onTime={(time) => setTask({ ...task, time })}
+                  onDay={(day) => edit({ day })}
+                  onTime={(time) => edit({ time })}
                 />
               </View>
             ))}
@@ -78,7 +82,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
               <Switch
                 accessibilityLabel="Lặp lại hằng ngày"
                 value={task.repeat === 'daily'}
-                onValueChange={(on) => setTask({ ...task, repeat: on ? 'daily' : 'none' })}
+                onValueChange={(on) => edit({ repeat: on ? 'daily' : 'none' })}
               />
             </View>
             {error && (

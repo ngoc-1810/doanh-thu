@@ -7,7 +7,7 @@ let ready: Promise<unknown> | undefined;
 async function db() {
   const conn = await openDb();
   // AUTOINCREMENT để mã việc đã xóa không bị dùng lại: khóa lời nhắc dựa vào mã này.
-  await (ready ??= conn.execAsync(`
+  ready ??= conn.execAsync(`
     CREATE TABLE IF NOT EXISTS schedule_tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -26,7 +26,13 @@ async function db() {
       startAt INTEGER NOT NULL,
       count INTEGER NOT NULL
     );
-  `));
+  `);
+  try {
+    await ready;
+  } catch (error) {
+    ready = undefined; // để lần gọi sau thử tạo bảng lại
+    throw error;
+  }
   return conn;
 }
 
