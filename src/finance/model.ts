@@ -5,7 +5,8 @@ export type TransactionKind = 'income' | 'expense';
 export type Bank = { id: WalletId; name: string };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
-export type Category = { id: string; name: string; icon?: string; color?: string };
+// budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
+export type Category = { id: string; name: string; icon?: string; color?: string; budget?: number };
 
 export type Transaction = {
   id: string;
@@ -46,7 +47,7 @@ export const EMPTY_DATA: FinanceData = {
   // 'account' là ví Tài khoản của bản 1, giữ id để khoản cũ vẫn thuộc đúng ví.
   banks: [{ id: 'account', name: 'Tài khoản' }],
   openingBalances: { cash: 0, account: 0 },
-  // Khoản nhỏ là nhãn chi tiêu (người dùng đã chọn), không phải ngân sách đặt trước.
+  // Khoản nhỏ là nhãn chi tiêu; ngân sách tháng là phần đặt thêm, không bắt buộc.
   categories: [
     { id: 'sua', name: 'Sữa' },
     { id: 'the-thao', name: 'Thể thao' },
@@ -145,6 +146,7 @@ export function removeEntry(data: FinanceData, id: string): FinanceData {
 export function saveCategory(data: FinanceData, input: Category): FinanceData {
   const category = { ...input, name: input.name.trim().normalize('NFC') };
   if (!category.name) throw new Error('Hãy nhập tên khoản nhỏ.');
+  if (!isMoney(category.budget ?? 0)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
   const same = (c: Category) => c.name.toLowerCase() === category.name.toLowerCase();
   if (data.categories.some((c) => c.id !== category.id && same(c))) {
     throw new Error(`Khoản "${category.name}" đã có rồi.`);

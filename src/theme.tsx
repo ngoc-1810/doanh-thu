@@ -5,7 +5,7 @@ import { useColorScheme } from 'react-native';
 
 const STORAGE_KEY = 'accent';
 
-/** Màu chủ đạo để chọn trong Tuỳ chỉnh. Nền tối cần bản sáng hơn để chữ dễ đọc. */
+/** Màu chủ đạo để chọn trong tab Tài khoản. Nền tối cần bản sáng hơn để chữ dễ đọc. */
 export const ACCENTS = {
   blue: { name: 'Xanh da trời', light: '#0A79B8', dark: '#6CC0F0' },
   orange: { name: 'Cam', light: '#C2410C', dark: '#FFB077' },
