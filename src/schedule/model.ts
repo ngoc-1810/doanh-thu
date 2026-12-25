@@ -1,13 +1,15 @@
 // Mô hình "việc" trong lịch và cách tính việc lặp lại. File này chỉ tính toán,
 // không đụng tới màn hình, cơ sở dữ liệu hay thông báo, nên kiểm thử được mà không cần điện thoại.
 
+import { lunarOf } from './lunar';
+
 /** Ngày theo giờ của máy, dạng "2026-12-25". So sánh chuỗi cũng là so sánh ngày. */
 export type Day = string;
 /** Giờ trong ngày, dạng "07:30". */
 export type Time = string;
 
-/** Lặp hằng tuần kèm các thứ, 0 là chủ nhật, ví dụ "weekly:1,3,5". Hằng tháng thì theo số ngày của ngày bắt đầu. */
-export type Repeat = 'none' | 'daily' | 'monthly' | `weekly:${string}`;
+/** Lặp hằng tuần kèm các thứ, 0 là chủ nhật, ví dụ "weekly:1,3,5". Hằng tháng, hằng năm thì theo ngày bắt đầu; `lunar-` là theo ngày âm của nó. */
+export type Repeat = 'none' | 'daily' | 'monthly' | 'yearly' | 'lunar-monthly' | 'lunar-yearly' | `weekly:${string}`;
 
 export type Task = {
   id: number;
@@ -48,17 +50,22 @@ export function validateTask(input: Pick<Task, 'title' | 'day' | 'time' | 'repea
     return 'Ngày không hợp lệ.';
   }
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return 'Giờ không hợp lệ.';
-  if (!/^(none|daily|monthly|weekly:[0-6](,[0-6])*)$/.test(input.repeat)) return 'Hãy chọn ít nhất một thứ trong tuần.';
+  if (!/^(none|daily|(lunar-)?(monthly|yearly)|weekly:[0-6](,[0-6])*)$/.test(input.repeat)) return 'Hãy chọn ít nhất một thứ trong tuần.';
   return null;
 }
 
 export const weekdaysOf = (repeat: Repeat) =>
   repeat.startsWith('weekly:') ? repeat.slice(7).split(',').filter(Boolean).map(Number) : [];
 
+const REPEAT_NAME: Partial<Record<Repeat, string>> = {
+  daily: 'Hằng ngày', monthly: 'Hằng tháng', yearly: 'Hằng năm',
+  'lunar-monthly': 'Hằng tháng, âm lịch', 'lunar-yearly': 'Hằng năm, âm lịch',
+};
+
 /** "Hằng ngày", "T2, T4, CN", "Hằng tháng"; việc một lần thì rỗng. */
 export function repeatName(repeat: Repeat): string {
-  if (repeat === 'daily') return 'Hằng ngày';
-  if (repeat === 'monthly') return 'Hằng tháng';
+  const name = REPEAT_NAME[repeat];
+  if (name) return name;
   return weekdaysOf(repeat)
     .sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)) // thứ hai đứng đầu
     .map((d) => (d === 0 ? 'CN' : `T${d + 1}`))
@@ -69,8 +76,16 @@ function happensOn(task: Task, day: Day): boolean {
   if (task.repeat === 'none') return task.day === day;
   if (day < task.day) return false;
   if (task.repeat === 'daily') return true;
+  if (task.repeat.startsWith('lunar-')) {
+    const start = lunarOf(task.day);
+    const now = lunarOf(day);
+    // Năm có tháng nhuận thì chỉ làm ở tháng chính. Tháng thiếu không có ngày 30 thì làm ngày 29.
+    if (task.repeat === 'lunar-yearly' && (now.leap || now.month !== start.month)) return false;
+    return now.day === start.day || (start.day === 30 && now.day === 29 && lunarOf(addDays(day, 1)).day === 1);
+  }
   const date = toDate(day);
-  if (task.repeat === 'monthly') {
+  if (task.repeat === 'monthly' || task.repeat === 'yearly') {
+    if (task.repeat === 'yearly' && day.slice(5, 7) !== task.day.slice(5, 7)) return false;
     // Tháng ngắn hơn thì làm vào ngày cuối tháng.
     const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
     return date.getDate() === Math.min(Number(task.day.slice(8)), lastDay);
@@ -101,6 +116,7 @@ export function setDone(task: Task, day: Day, done: boolean): Task {
  * Các việc đã đến giờ mà chưa tích, tức là đang cần nhắc.
  * Việc một lần: nhắc mãi đến khi tích. Việc lặp lại: chỉ tính lần gần nhất,
  * vì đến lần mới thì lần cũ được thay thế (nếu không, nghỉ một tuần sẽ dồn 7 lời nhắc).
+ * Việc hằng năm thì nhắc tối đa một tháng.
  */
 export function overdue(tasks: Task[], now: Date): Occurrence[] {
   const today = toDay(now);
@@ -126,10 +142,11 @@ export function upcoming(tasks: Task[], now: Date, days: number): Occurrence[] {
     .filter((o) => o.at > now && !o.done);
 }
 
-/** Lần chưa tích gần nhất sau `now` của một việc. Việc lặp chỉ tìm trong hai tháng tới. */
+/** Lần chưa tích gần nhất sau `now` của một việc. Việc lặp chỉ tìm trong hai tháng tới, hằng năm thì trong 400 ngày. */
 export function nextOccurrence(task: Task, now: Date): Occurrence | undefined {
-  const today = toDay(now);
-  const days = task.repeat === 'none' ? [task.day] : Array.from({ length: 62 }, (_, i) => addDays(today, i));
+  const from = task.day > toDay(now) ? task.day : toDay(now);
+  const length = task.repeat.endsWith('yearly') ? 400 : 62;
+  const days = task.repeat === 'none' ? [task.day] : Array.from({ length }, (_, i) => addDays(from, i));
   return days
     .filter((day) => happensOn(task, day))
     .map((day) => occurrence(task, day))

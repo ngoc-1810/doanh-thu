@@ -192,7 +192,7 @@ export function Segmented<T extends string>(props: {
           style={[
             styles.thumb,
             {
-              backgroundColor: c.card, width: `${100 / props.options.length}%`,
+              backgroundColor: c.raised, width: `${100 / props.options.length}%`,
               left: `${(props.options.findIndex((o) => o.value === props.value) * 100) / props.options.length}%`,
               transitionProperty: 'left', transitionDuration: useDuration(220),
             },

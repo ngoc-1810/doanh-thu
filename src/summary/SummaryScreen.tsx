@@ -11,6 +11,7 @@ import {
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, Title } from '../ui';
+import { Donut } from './Donut';
 import { fromDateString, isDateString, isMonthly, type Period, type PeriodKind, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
 import { isPartial, spendingBars, summarize, type CategorySpend, type Summary } from './summary';
@@ -153,6 +154,16 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
       <SectionTitle title={props.title} />
       <Card>
         {spends.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản chi nào.</Text>}
+        {spends.length > 1 && (
+          <>
+            <Donut
+              key={period.from}
+              title={income ? 'Tổng thu' : 'Tổng chi'}
+              items={spends.map((x) => ({ name: nameOf(x.categoryId), amount: x.amount, color: lookOf(find(x.categoryId)).color }))}
+            />
+            <Divider />
+          </>
+        )}
         {spends.map((spend, i) => (
           <View key={spend.categoryId}>
             {i > 0 && <Divider />}

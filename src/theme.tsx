@@ -17,11 +17,11 @@ export type Accent = keyof typeof ACCENTS;
 
 const light = {
   dark: false, background: '#F0F3F6', card: '#FFFFFF', text: '#1D1D21', muted: '#5F5F68',
-  line: '#E8E8EC', field: '#E2E5EA', danger: '#C2352A', income: '#1E7A3C', onAccent: '#FFFFFF',
+  line: '#E8E8EC', field: '#E2E5EA', raised: '#FFFFFF', danger: '#C2352A', income: '#1E7A3C', onAccent: '#FFFFFF',
 };
 const dark: typeof light = {
   dark: true, background: '#101316', card: '#1C2126', text: '#ECEEF1', muted: '#A6ACB5',
-  line: '#2E343B', field: '#2B3138', danger: '#FFB4AB', income: '#7FD19A', onAccent: '#101316',
+  line: '#2E343B', field: '#2B3138', raised: '#4A5561', danger: '#FFB4AB', income: '#7FD19A', onAccent: '#101316',
 };
 export type Colors = typeof light & {
   accent: string;

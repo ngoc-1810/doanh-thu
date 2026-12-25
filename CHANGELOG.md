@@ -2,6 +2,13 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Đủ chức năng hơn, 25/12/2026
+
+- Tổng kết có biểu đồ vòng cho chi và thu, thấy ngay khoản nào chiếm nhiều nhất.
+- Việc trong Lịch lặp được hằng năm và lặp theo âm lịch, dùng cho sinh nhật, giỗ, rằm.
+- Xem thu chi theo lịch thì ghi được khoản cho đúng ngày đang chọn.
+- Từ một chỗ trong kế hoạch chuyến đi, ghi được khoản chi thật với số tiền điền sẵn.
+
 ## Gọn và mượt hơn, 25/12/2026
 
 - Lưu một khoản không còn bị khựng khi đã ghi hàng nghìn khoản; cuộn danh sách nhẹ hơn.

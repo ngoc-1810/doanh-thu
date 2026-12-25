@@ -7,12 +7,15 @@ import { addTask, deleteTask } from '../schedule/store';
 import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
+import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
 import { MoneyInput } from './MoneyInput';
 import { mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem } from './trip';
 
 const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
+
+const CATEGORY: Partial<Record<PlanItem['type'], string>> = { go: 'di-lai', eat: 'an-uong' };
 
 /** Mở app bản đồ. Máy không có app thì mở trên trình duyệt. */
 export const openMap = (item: PlanItem, trip: string, app: 'google' | 'other' = 'google') =>
@@ -30,7 +33,8 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
   event: Event; initial: PlanItem; isNew: boolean; onClose: () => void;
 }) {
   const c = useColors();
-  const { update } = useFinance();
+  const { data, update } = useFinance();
+  const [paying, setPaying] = useState(false);
   const [item, setItem] = useState(initial);
   // shortcut: việc bị xoá bên tab Lịch thì ở đây vẫn hiện bật, tắt rồi bật lại là có; đọc lại Lịch khi có người gặp.
   const [remind, setRemind] = useState(initial.taskId !== undefined);
@@ -151,6 +155,17 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
         )}
       </Card>
       <Button label="Lưu vào kế hoạch" onPress={save} disabled={busy} />
+      {!isNew && <Button soft icon="cash-minus" label="Ghi khoản chi thật" onPress={() => setPaying(true)} />}
+      {paying && data && (
+        <EntrySheet
+          data={data}
+          prefill={{
+            amount: item.cost, note: item.name.trim(), eventId: event.id,
+            categoryId: data.categories.find((x) => x.id === CATEGORY[item.type] && !x.deleted)?.id,
+          }}
+          onClose={() => setPaying(false)}
+        />
+      )}
       {!isNew && (
         <View style={styles.maps}>
           {confirming ? (

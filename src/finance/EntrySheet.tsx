@@ -43,11 +43,12 @@ const SCAN_HELP =
     : 'Quét hóa đơn: chụp bằng Google Ống kính, chọn hết chữ, sao chép rồi dán vào ô Ghi nhanh.';
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
-/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. */
+/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `prefill`: điền sẵn một phần khoản chi. */
 export function EntrySheet(props: {
-  data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt; onClose: () => void;
+  data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt;
+  prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId'>>; onClose: () => void;
 }) {
-  const { data, entry: source, settle } = props;
+  const { data, entry: source, settle, prefill } = props;
   const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
   const entry = copied ? undefined : source;
   const transfer = source && 'from' in source ? source : undefined;
@@ -59,21 +60,21 @@ export function EntrySheet(props: {
   const [kind, setKind] = useState<EntryKind>(
     transfer ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
   );
-  const [typed, setTyped] = useState(source?.amount ?? Math.abs(settle?.owed ?? 0));
+  const [typed, setTyped] = useState(source?.amount ?? prefill?.amount ?? Math.abs(settle?.owed ?? 0));
   const [pending, setPending] = useState<Pending>(null);
   const amount = calculate(pending, typed);
   const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
   const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
-  const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
+  const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? prefill?.categoryId ?? null);
   const [debtType, setDebtType] = useState<DebtType>(
     debt?.type ?? (settle ? (settle.owed > 0 ? 'collect' : 'repay') : 'lend'),
   );
   const [person, setPerson] = useState(debt?.person ?? settle?.person ?? '');
   const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
-  const [note, setNote] = useState(source?.note ?? '');
-  const [date, setDate] = useState(() => source?.date ?? toDateString(today));
-  const [eventId, setEventId] = useState(transaction?.eventId);
+  const [note, setNote] = useState(source?.note ?? prefill?.note ?? '');
+  const [date, setDate] = useState(() => source?.date ?? prefill?.date ?? toDateString(today));
+  const [eventId, setEventId] = useState(transaction?.eventId ?? prefill?.eventId);
   const [quick, setQuick] = useState('');
   const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
   const [message, setMessage] = useState<string | null>(null);
