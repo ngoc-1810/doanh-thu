@@ -32,7 +32,8 @@ export async function scheduleReminder({
   await cancelReminder(key);
   doneKeys.delete(key);
 
-  const pending = await Notifications.getAllScheduledNotificationsAsync();
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const pending = scheduled.filter((r) => r.content.data?.reminderKey);
   const times = Array.from({ length: count }, (_, i) => startAt.getTime() + i * everyMinutes * 60_000)
     .filter((time) => time > Date.now())
     .slice(0, Math.max(0, MAX_PENDING - pending.length));
