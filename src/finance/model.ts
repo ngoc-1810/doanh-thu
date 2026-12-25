@@ -1,6 +1,8 @@
 // Mọi số tiền là VND, số nguyên.
-export type WalletId = 'cash' | 'account';
+export type WalletId = string; // CASH hoặc id của một ngân hàng
 export type TransactionKind = 'income' | 'expense';
+
+export type Bank = { id: WalletId; name: string };
 
 export type Category = { id: string; name: string };
 
@@ -14,23 +16,34 @@ export type Transaction = {
   date: string; // YYYY-MM-DD theo giờ trên máy
 };
 
+/** Chuyển tiền giữa hai ví. Để riêng khỏi transactions vì không phải thu hay chi. */
+export type Transfer = {
+  id: string;
+  from: WalletId;
+  to: WalletId;
+  amount: number;
+  note: string;
+  date: string;
+};
+
 export type FinanceData = {
-  version: 1;
+  version: 2;
+  banks: Bank[];
   openingBalances: Record<WalletId, number>;
   categories: Category[];
   transactions: Transaction[];
+  transfers: Transfer[];
 };
 
-export const WALLETS: { id: WalletId; name: string }[] = [
-  { id: 'cash', name: 'Tiền mặt' },
-  { id: 'account', name: 'Tài khoản' },
-];
+export const CASH = 'cash';
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
 export const MAX_AMOUNT = 999_999_999_999;
 
 export const EMPTY_DATA: FinanceData = {
-  version: 1,
+  version: 2,
+  // 'account' là ví Tài khoản của bản 1, giữ id để khoản cũ vẫn thuộc đúng ví.
+  banks: [{ id: 'account', name: 'Tài khoản' }],
   openingBalances: { cash: 0, account: 0 },
   // Khoản nhỏ là nhãn chi tiêu (người dùng đã chọn), không phải ngân sách đặt trước.
   categories: [
@@ -39,20 +52,28 @@ export const EMPTY_DATA: FinanceData = {
     { id: 'khac', name: 'Khác' },
   ],
   transactions: [],
+  transfers: [],
 };
 
-/** Số dư từng ví = số dư ban đầu + tổng thu - tổng chi. Có thể âm nếu chi quá số đang có. */
+export function walletsOf(data: FinanceData): Bank[] {
+  return [{ id: CASH, name: 'Tiền mặt' }, ...data.banks];
+}
+
+/** Số dư từng ví = số dư ban đầu + tổng thu - tổng chi + tiền chuyển đến - tiền chuyển đi. Có thể âm nếu chi quá số đang có. */
 export function walletBalances(data: FinanceData): Record<WalletId, number> {
   const balances = { ...data.openingBalances };
   for (const t of data.transactions) {
     balances[t.wallet] += t.kind === 'income' ? t.amount : -t.amount;
   }
+  for (const t of data.transfers) {
+    balances[t.from] -= t.amount;
+    balances[t.to] += t.amount;
+  }
   return balances;
 }
 
 export function totalBalance(data: FinanceData): number {
-  const { cash, account } = walletBalances(data);
-  return cash + account;
+  return Object.values(walletBalances(data)).reduce((sum, balance) => sum + balance, 0);
 }
 
 /** Tổng đã chi theo id khoản nhỏ. */
@@ -66,21 +87,34 @@ export function spentByCategory(transactions: Transaction[]): Record<string, num
   return spent;
 }
 
-export function setOpeningBalances(
+/** Lưu tên ngân hàng và số dư ban đầu của mọi ví. Ngân hàng đang có không được bỏ. */
+export function setWallets(
   data: FinanceData,
+  banks: Bank[],
   openingBalances: Record<WalletId, number>,
 ): FinanceData {
-  if (!isMoney(openingBalances.cash) || !isMoney(openingBalances.account)) {
+  const next = {
+    ...data,
+    banks: banks.map((b) => ({ id: b.id, name: b.name.trim().normalize('NFC') })),
+    openingBalances,
+  };
+  if (data.banks.some((old) => !banks.some((b) => b.id === old.id))) {
+    throw new Error('Không thể bỏ ngân hàng đang có.');
+  }
+  const wallets = walletsOf(next);
+  if (wallets.some((w) => !w.name)) throw new Error('Hãy nhập tên ngân hàng.');
+  if (new Set(wallets.map((w) => w.name.toLowerCase())).size < wallets.length) {
+    throw new Error('Tên ngân hàng bị trùng.');
+  }
+  if (wallets.some((w) => !isMoney(openingBalances[w.id]))) {
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');
   }
-  return { ...data, openingBalances };
+  return next;
 }
 
 export function addTransaction(data: FinanceData, input: Omit<Transaction, 'id'>): FinanceData {
-  if (!isMoney(input.amount) || input.amount === 0) {
-    throw new Error('Số tiền phải là số nguyên lớn hơn 0.');
-  }
-  if (!isDate(input.date)) throw new Error('Ngày không hợp lệ.');
+  checkEntry(input);
+  if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
   if (input.kind === 'expense' && !data.categories.some((c) => c.id === input.categoryId)) {
     throw new Error('Hãy chọn khoản nhỏ cho khoản chi.');
   }
@@ -93,8 +127,28 @@ export function addTransaction(data: FinanceData, input: Omit<Transaction, 'id'>
   return { ...data, transactions: [transaction, ...data.transactions] };
 }
 
-export function removeTransaction(data: FinanceData, id: string): FinanceData {
-  return { ...data, transactions: data.transactions.filter((t) => t.id !== id) };
+export function addTransfer(data: FinanceData, input: Omit<Transfer, 'id'>): FinanceData {
+  checkEntry(input);
+  if (!hasWallet(data, input.from) || !hasWallet(data, input.to) || input.from === input.to) {
+    throw new Error('Hãy chọn ví nhận khác ví chuyển.');
+  }
+  const transfer: Transfer = { ...input, id: newId(), note: input.note.trim() };
+  return { ...data, transfers: [transfer, ...data.transfers] };
+}
+
+/** Mọi khoản đã ghi, ngày mới nhất trước; cùng ngày thì khoản ghi sau đứng trước. */
+export function entriesOf(data: FinanceData): (Transaction | Transfer)[] {
+  // id bắt đầu bằng thời điểm ghi, nên so theo chữ là so theo thời gian.
+  const key = (t: Transaction | Transfer) => `${t.date} ${t.id}`;
+  return [...data.transactions, ...data.transfers].sort((a, b) => (key(a) < key(b) ? 1 : -1));
+}
+
+export function removeEntry(data: FinanceData, id: string): FinanceData {
+  return {
+    ...data,
+    transactions: data.transactions.filter((t) => t.id !== id),
+    transfers: data.transfers.filter((t) => t.id !== id),
+  };
 }
 
 export function addCategory(data: FinanceData, rawName: string): FinanceData {
@@ -124,24 +178,41 @@ export function toDateString(date: Date): string {
 /** Đọc dữ liệu đã lưu. Báo lỗi khi hỏng, để màn hình không ghi đè mất dữ liệu cũ. */
 export function parseSaved(json: string | null): FinanceData {
   if (json === null) return EMPTY_DATA;
-  const data = JSON.parse(json) as FinanceData;
+  const saved = JSON.parse(json);
+  const data: FinanceData =
+    saved?.version === 1
+      ? { ...saved, version: 2, banks: EMPTY_DATA.banks, transfers: [] }
+      : saved;
   const valid =
-    data?.version === 1 &&
-    isMoney(data.openingBalances?.cash) &&
-    isMoney(data.openingBalances?.account) &&
-    Array.isArray(data.categories) &&
-    data.categories.every((c) => typeof c?.id === 'string' && typeof c.name === 'string') &&
-    Array.isArray(data.transactions) &&
+    data?.version === 2 &&
+    [data.banks, data.categories].every(
+      (list) =>
+        Array.isArray(list) &&
+        list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
+    ) &&
+    walletsOf(data).every((w) => hasWallet(data, w.id)) &&
+    [data.transactions, data.transfers].every(
+      (list) =>
+        Array.isArray(list) &&
+        list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
+    ) &&
     data.transactions.every(
-      (t) =>
-        typeof t?.id === 'string' &&
-        isMoney(t.amount) &&
-        isDate(t.date) &&
-        (t.kind === 'income' || t.kind === 'expense') &&
-        (t.wallet === 'cash' || t.wallet === 'account'),
-    );
+      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet),
+    ) &&
+    data.transfers.every((t) => hasWallet(data, t.from) && hasWallet(data, t.to));
   if (!valid) throw new Error('Dữ liệu thu chi đã lưu không đọc được.');
   return data;
+}
+
+function checkEntry(input: { amount: number; date: string }) {
+  if (!isMoney(input.amount) || input.amount === 0) {
+    throw new Error('Số tiền phải là số nguyên lớn hơn 0.');
+  }
+  if (!isDate(input.date)) throw new Error('Ngày không hợp lệ.');
+}
+
+function hasWallet(data: FinanceData, id: WalletId): boolean {
+  return isMoney(data.openingBalances?.[id]);
 }
 
 function isMoney(value: unknown): value is number {
@@ -154,6 +225,6 @@ function isDate(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-function newId(): string {
+export function newId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }

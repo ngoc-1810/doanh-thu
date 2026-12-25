@@ -5,9 +5,9 @@ import {
 
 import { useFinance } from './FinanceContext';
 import {
-  addCategory, addTransaction, formatVnd, parseVnd, removeTransaction, setOpeningBalances,
-  spentByCategory, toDateString, totalBalance, walletBalances, WALLETS,
-  type FinanceData, type Transaction, type TransactionKind, type WalletId,
+  addCategory, addTransaction, addTransfer, CASH, entriesOf, formatVnd, newId, parseVnd,
+  removeEntry, setWallets, spentByCategory, toDateString, totalBalance, walletBalances, walletsOf,
+  type FinanceData, type Transaction, type TransactionKind, type Transfer, type WalletId,
 } from './model';
 
 export function FinanceScreen() {
@@ -26,7 +26,7 @@ export function FinanceScreen() {
     <FlatList
       style={styles.screen}
       automaticallyAdjustKeyboardInsets
-      data={data.transactions}
+      data={entriesOf(data)}
       keyExtractor={(t) => t.id}
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
@@ -40,78 +40,135 @@ export function FinanceScreen() {
         </View>
       }
       ListEmptyComponent={<Text style={styles.muted}>Chưa có khoản nào.</Text>}
-      renderItem={({ item }) => <TransactionRow transaction={item} data={data} />}
+      renderItem={({ item }) => <EntryRow entry={item} data={data} />}
     />
   );
 }
 
 function Balances({ data }: { data: FinanceData }) {
   const styles = useStyles();
-  const { update } = useFinance();
   const isNew =
-    data.transactions.length === 0 &&
-    data.openingBalances.cash === 0 &&
-    data.openingBalances.account === 0;
+    entriesOf(data).length === 0 && Object.values(data.openingBalances).every((v) => v === 0);
   const [editing, setEditing] = useState(isNew);
-  const [draft, setDraft] = useState(data.openingBalances);
+  const [showBanks, setShowBanks] = useState(false);
   const balances = walletBalances(data);
+  const total = totalBalance(data);
+
+  const amount = (value: number, style: object) => (
+    <Text style={[style, value < 0 && styles.negative]}>{formatVnd(value)}</Text>
+  );
 
   return (
     <View style={styles.card}>
       <Text style={styles.muted}>Tổng tiền</Text>
-      <Text style={[styles.total, totalBalance(data) < 0 && styles.negative]}>
-        {formatVnd(totalBalance(data))}
-      </Text>
+      {amount(total, styles.total)}
       <View style={styles.row}>
-        {WALLETS.map((w) => (
-          <View key={w.id} style={styles.flex}>
-            <Text style={styles.muted}>{w.name}</Text>
-            <Text style={[styles.balance, balances[w.id] < 0 && styles.negative]}>
-              {formatVnd(balances[w.id])}
-            </Text>
+        <View style={styles.flex}>
+          <Text style={styles.muted}>Tiền mặt</Text>
+          {amount(balances[CASH], styles.balance)}
+        </View>
+        <Pressable
+          style={styles.flex}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showBanks }}
+          onPress={() => setShowBanks(!showBanks)}
+        >
+          <Text style={styles.link}>Tiền tài khoản {showBanks ? '▴' : '▾'}</Text>
+          {amount(total - balances[CASH], styles.balance)}
+        </Pressable>
+      </View>
+      {showBanks &&
+        data.banks.map((b) => (
+          <View key={b.id} style={styles.row}>
+            <Text style={[styles.text, styles.flex]}>{b.name}</Text>
+            {amount(balances[b.id], styles.text)}
           </View>
         ))}
-      </View>
       {editing ? (
-        <>
-          <Text style={styles.muted}>
-            Số tiền bạn có trước khoản thu chi đầu tiên ghi trong app.
-          </Text>
-          {WALLETS.map((w) => (
-            <MoneyInput
-              key={w.id}
-              label={`${w.name} ban đầu`}
-              value={draft[w.id]}
-              onChange={(value) => setDraft({ ...draft, [w.id]: value })}
-            />
-          ))}
-          <Button
-            label="Lưu số dư ban đầu"
-            onPress={() => {
-              update((d) => setOpeningBalances(d, draft));
-              setEditing(false);
-            }}
-          />
-        </>
+        <WalletsForm data={data} onClose={() => setEditing(false)} />
       ) : (
-        <TextButton
-          label="Sửa số dư ban đầu"
-          onPress={() => {
-            setDraft(data.openingBalances);
-            setEditing(true);
-          }}
-        />
+        <TextButton label="Sửa ví, thêm ngân hàng" onPress={() => setEditing(true)} />
       )}
     </View>
   );
 }
 
+function WalletsForm({ data, onClose }: { data: FinanceData; onClose: () => void }) {
+  const styles = useStyles();
+  const { update } = useFinance();
+  const [banks, setBanks] = useState(data.banks);
+  const [opening, setOpening] = useState(data.openingBalances);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    try {
+      update((d) => setWallets(d, banks, opening));
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <>
+      <Text style={styles.muted}>
+        Số dư ban đầu là số tiền trong ví trước khoản đầu tiên bạn ghi cho ví đó.
+      </Text>
+      <MoneyInput
+        label="Tiền mặt ban đầu"
+        value={opening[CASH]}
+        onChange={(value) => setOpening({ ...opening, [CASH]: value })}
+      />
+      {banks.map((b, i) => (
+        <View key={b.id}>
+          <Text style={styles.label}>Tên ngân hàng {i + 1}</Text>
+          <TextInput
+            style={styles.input}
+            accessibilityLabel={`Tên ngân hàng ${i + 1}`}
+            placeholder="Ví dụ Vietcombank"
+            placeholderTextColor={styles.muted.color}
+            value={b.name}
+            onChangeText={(name) => setBanks(banks.map((x) => (x.id === b.id ? { ...x, name } : x)))}
+            maxLength={30}
+          />
+          <MoneyInput
+            label={`Số dư ban đầu ngân hàng ${i + 1}`}
+            value={opening[b.id]}
+            onChange={(value) => setOpening({ ...opening, [b.id]: value })}
+          />
+        </View>
+      ))}
+      <TextButton
+        label="+ Thêm ngân hàng"
+        onPress={() => {
+          const id = newId();
+          setBanks([...banks, { id, name: '' }]);
+          setOpening({ ...opening, [id]: 0 });
+        }}
+      />
+      {error && (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
+      <Button label="Lưu ví" onPress={save} />
+      <TextButton label="Huỷ" onPress={onClose} />
+    </>
+  );
+}
+
+const WALLET_LABEL = { expense: 'Trả bằng', income: 'Nhận vào', transfer: 'Từ' };
+const SAVE_LABEL = {
+  expense: 'Lưu khoản chi', income: 'Lưu khoản thu', transfer: 'Lưu chuyển tiền',
+};
+
 function TransactionForm({ data }: { data: FinanceData }) {
   const styles = useStyles();
   const { update } = useFinance();
-  const [kind, setKind] = useState<TransactionKind>('expense');
+  const [kind, setKind] = useState<TransactionKind | 'transfer'>('expense');
   const [amount, setAmount] = useState(0);
-  const [wallet, setWallet] = useState<WalletId>('cash');
+  const [wallet, setWallet] = useState<WalletId>(CASH);
+  const [toWallet, setToWallet] = useState<WalletId | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [daysAgo, setDaysAgo] = useState(0);
@@ -145,7 +202,10 @@ function TransactionForm({ data }: { data: FinanceData }) {
 
   const save = () =>
     attempt(
-      (d) => addTransaction(d, { kind, amount, wallet, categoryId, note, date }),
+      (d) =>
+        kind === 'transfer'
+          ? addTransfer(d, { from: wallet, to: toWallet ?? '', amount, note, date })
+          : addTransaction(d, { kind, amount, wallet, categoryId, note, date }),
       () => {
         setAmount(0);
         setNote('');
@@ -158,11 +218,16 @@ function TransactionForm({ data }: { data: FinanceData }) {
       <View style={styles.chips}>
         <Chip label="Chi" selected={kind === 'expense'} onPress={() => setKind('expense')} />
         <Chip label="Thu" selected={kind === 'income'} onPress={() => setKind('income')} />
+        <Chip
+          label="Chuyển tiền"
+          selected={kind === 'transfer'}
+          onPress={() => setKind('transfer')}
+        />
       </View>
       <MoneyInput label="Số tiền" value={amount} onChange={setAmount} />
-      <Text style={styles.label}>{kind === 'expense' ? 'Trả bằng' : 'Nhận vào'}</Text>
+      <Text style={styles.label}>{WALLET_LABEL[kind]}</Text>
       <View style={styles.chips}>
-        {WALLETS.map((w) => (
+        {walletsOf(data).map((w) => (
           <Chip
             key={w.id}
             label={w.name}
@@ -171,6 +236,23 @@ function TransactionForm({ data }: { data: FinanceData }) {
           />
         ))}
       </View>
+      {kind === 'transfer' && (
+        <>
+          <Text style={styles.label}>Đến</Text>
+          <View style={styles.chips}>
+            {walletsOf(data)
+              .filter((w) => w.id !== wallet)
+              .map((w) => (
+                <Chip
+                  key={w.id}
+                  label={w.name}
+                  selected={toWallet === w.id}
+                  onPress={() => setToWallet(w.id)}
+                />
+              ))}
+          </View>
+        </>
+      )}
       {kind === 'expense' && (
         <>
           <Text style={styles.label}>Khoản nhỏ</Text>
@@ -225,7 +307,7 @@ function TransactionForm({ data }: { data: FinanceData }) {
           {error}
         </Text>
       )}
-      <Button label={kind === 'expense' ? 'Lưu khoản chi' : 'Lưu khoản thu'} onPress={save} />
+      <Button label={SAVE_LABEL[kind]} onPress={save} />
     </View>
   );
 }
@@ -252,15 +334,24 @@ function CategorySpending({ data }: { data: FinanceData }) {
   );
 }
 
-function TransactionRow({ transaction: t, data }: { transaction: Transaction; data: FinanceData }) {
+function EntryRow({ entry: t, data }: { entry: Transaction | Transfer; data: FinanceData }) {
   const styles = useStyles();
   const { update } = useFinance();
   const [confirming, setConfirming] = useState(false);
-  const title =
-    t.kind === 'income'
-      ? 'Khoản thu'
-      : (data.categories.find((c) => c.id === t.categoryId)?.name ?? 'Khoản chi');
-  const wallet = WALLETS.find((w) => w.id === t.wallet)?.name;
+  const walletName = (id: WalletId) => walletsOf(data).find((w) => w.id === id)?.name;
+  let title = 'Chuyển tiền';
+  let sign = '';
+  let wallet: string | undefined;
+  if ('from' in t) {
+    wallet = `${walletName(t.from)} → ${walletName(t.to)}`;
+  } else {
+    wallet = walletName(t.wallet);
+    sign = t.kind === 'income' ? '+' : '-';
+    title =
+      t.kind === 'income'
+        ? 'Khoản thu'
+        : (data.categories.find((c) => c.id === t.categoryId)?.name ?? 'Khoản chi');
+  }
 
   return (
     <View style={styles.transaction}>
@@ -271,8 +362,8 @@ function TransactionRow({ transaction: t, data }: { transaction: Transaction; da
             {[showDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
           </Text>
         </View>
-        <Text style={[styles.text, t.kind === 'income' && styles.income]}>
-          {t.kind === 'income' ? '+' : '-'}
+        <Text style={[styles.text, sign === '+' && styles.income]}>
+          {sign}
           {formatVnd(t.amount)}
         </Text>
         {!confirming && (
@@ -286,7 +377,7 @@ function TransactionRow({ transaction: t, data }: { transaction: Transaction; da
       {confirming && (
         <View style={styles.row}>
           <Text style={[styles.text, styles.flex]}>Xoá hẳn khoản này?</Text>
-          <TextButton label="Xoá hẳn" onPress={() => update((d) => removeTransaction(d, t.id))} />
+          <TextButton label="Xoá hẳn" onPress={() => update((d) => removeEntry(d, t.id))} />
           <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
         </View>
       )}
