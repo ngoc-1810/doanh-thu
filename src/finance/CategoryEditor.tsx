@@ -5,7 +5,7 @@ import { useColors } from '../theme';
 import { Badge, Button, Card, ErrorText, Icon, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
-import { newId, removeCategory, saveCategory, type Category } from './model';
+import { moveCategoryFirst, newId, removeCategory, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
 
 /** Thêm khoản nhỏ mới (`income`: mục thu), hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
@@ -105,6 +105,15 @@ export function CategoryEditor(props: {
         <Button label="Lưu khoản nhỏ" onPress={save} />
         <View style={styles.actions}>
           <TextButton label="Huỷ khoản nhỏ" onPress={props.onCancel} />
+          {props.category && !confirming && (
+            <TextButton
+              label="Đưa lên đầu"
+              onPress={() => {
+                update((d) => moveCategoryFirst(d, props.category!.id));
+                props.onCancel();
+              }}
+            />
+          )}
           {props.category && !confirming && (
             <TextButton danger label="Xoá khoản nhỏ" onPress={() => setConfirming(true)} />
           )}

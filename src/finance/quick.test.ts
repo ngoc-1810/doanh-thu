@@ -1,0 +1,42 @@
+import { addTransaction, adjustBalance, EMPTY_DATA, walletBalances } from './model';
+import { readQuick } from './quick';
+
+const TODAY = '2026-12-25';
+const read = (text: string, data = EMPTY_DATA) => readQuick(data, text, TODAY);
+
+test('đọc số tiền, mục, ghi chú và ngày từ một câu', () => {
+  expect(read('cà phê 35k hôm qua')).toEqual({
+    amount: 35_000, kind: 'expense', categoryId: 'an-uong', note: 'cà phê', date: '2026-12-24',
+  });
+  expect(read('Lương 9 triệu')).toMatchObject({ amount: 9_000_000, kind: 'income', categoryId: 'luong' });
+});
+
+test.each([
+  ['1tr2', 1_200_000], ['1tr250', 1_250_000], ['1,5tr', 1_500_000], ['2k5', 2_500], ['45.000', 45_000],
+  ['45.000 đ', 45_000], ['45000đ', 45_000], ['1.500k', 1_500_000], ['2 tỷ', 2_000_000_000], ['2 ly nước 50k', 50_000],
+  ['4g 100k', 100_000], ['mua 2 cái', 0], ['1.2.3', 0], ['99999999 tỷ', 0], ['', 0],
+])('số tiền trong "%s"', (text, amount) => expect(read(text).amount).toBe(amount));
+
+test('chọn mục: từ dài hơn thắng, phân biệt dấu, gõ không dấu vẫn ra, không chắc thì để trống', () => {
+  expect(read('trà sữa 30k').categoryId).toBe('an-uong');
+  expect(read('sữa 30k').categoryId).toBe('sua');
+  expect(read('sửa máy 30k').categoryId).toBeNull();
+  expect(read('do xang 50k').categoryId).toBe('di-lai');
+  expect(read('abc 50k')).toMatchObject({ categoryId: null, kind: undefined, note: 'abc' });
+});
+
+test('theo mục của lần ghi trước cùng ghi chú', () => {
+  const data = addTransaction(EMPTY_DATA, {
+    kind: 'expense', amount: 1, wallet: 'cash', categoryId: 'giao-luu', note: 'Cà phê', date: TODAY,
+  });
+  expect(read('cà phê 35k', data).categoryId).toBe('giao-luu');
+});
+
+test('chỉnh số dư ghi đúng phần chênh lệch, khớp rồi thì không ghi gì', () => {
+  const up = adjustBalance(EMPTY_DATA, 'cash', 50_000, TODAY);
+  expect(up.transactions[0]).toMatchObject({ kind: 'income', amount: 50_000 });
+  const down = adjustBalance(up, 'cash', 20_000, TODAY);
+  expect(down.transactions[0]).toMatchObject({ kind: 'expense', amount: 30_000 });
+  expect(walletBalances(down).cash).toBe(20_000);
+  expect(adjustBalance(down, 'cash', 20_000, TODAY)).toBe(down);
+});

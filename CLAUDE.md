@@ -1,0 +1,35 @@
+@AGENTS.md
+
+# Quản lý
+
+App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu chi. Làm theo hai app mẫu Money Lover và Sổ thu chi (Komorebi).
+
+## Quy tắc riêng
+
+- Chữ trên màn hình, ghi chú trong mã và lời commit viết bằng tiếng Việt. Câu ngắn, từ dễ hiểu.
+- Người dùng chỉ cập nhật bằng nút **Cập nhật** trong app. Không thêm thư viện có phần gốc, quyền điện thoại hay sửa `app.json`, vì như vậy phải cài lại app. Quét hóa đơn và Face ID đã gác lại vì lý do này; mã cũ ở commit `e962038`.
+- Mã vào nhánh `main` thì `.github/workflows/cap-nhat.yml` tự kiểm thử rồi gửi bản mới tới app. Chỉ gộp vào `main` khi người dùng đồng ý.
+- Dữ liệu thật nằm trong máy người dùng, không có bản sao lưu. Đổi `FinanceData` thì `parseSaved` phải đọc được dữ liệu cũ; trường mới để không bắt buộc.
+- Repository công khai: không đưa khóa hay dữ liệu thu chi thật lên.
+
+## Mã
+
+- `src/finance/model.ts`: mọi phép tính tiền, là hàm thuần nhận và trả về `FinanceData`. Tiền là số nguyên VND. Màn hình chỉ đổi dữ liệu qua `update` của `useFinance`.
+- `src/ui.tsx`: thành phần dùng chung (`Card`, `Row`, `SectionTitle`, `Sheet`, `Button`). Dùng lại, không tự vẽ dòng hay nút riêng.
+- `src/theme.tsx`: màu cho nền sáng và tối. Không viết màu nền hay màu chữ trực tiếp trong màn hình.
+
+## Giao diện
+
+- Mỗi màn hình chỉ có một nút chính. Phần ít dùng để thành một dòng trong tab Tài khoản, chạm vào mới mở.
+- Không hiện khung trống hay đoạn hướng dẫn dài.
+- Đỏ chỉ dành cho tiền chi và cảnh báo, xanh lá cho tiền thu.
+
+## Kiểm tra trước khi xong
+
+Có thay đổi người dùng nhìn thấy thì ghi vào `CHANGELOG.md`.
+
+```bash
+npm run typecheck
+npm test
+npx expo start --web   # xem thử cả nền sáng và nền tối
+```

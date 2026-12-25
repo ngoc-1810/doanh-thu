@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Button, Card, SectionTitle } from '../ui';
+import { Button, Card } from '../ui';
 import { exportCsv } from './export';
 import type { FinanceData } from './model';
 
@@ -21,7 +21,6 @@ export function ExportCard({ data }: { data: FinanceData }) {
 
   return (
     <View>
-      <SectionTitle title="Xuất file" />
       <Card>
         <View style={{ paddingVertical: 12, gap: 12 }}>
           <Text style={{ fontSize: 15, color: c.muted }}>

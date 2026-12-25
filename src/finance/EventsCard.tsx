@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, Icon, SectionTitle, Sheet, TextButton } from '../ui';
+import { Badge, Card, Divider, ErrorText, Icon, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
 import { useFinance } from './FinanceContext';
 import { entriesOf, formatVnd, removeEvent, saveEvent, type Event, type FinanceData } from './model';
@@ -24,7 +24,6 @@ export function EventsCard({ data }: { data: FinanceData }) {
 
   return (
     <View>
-      <SectionTitle title="Chuyến đi, sự kiện" />
       <Card>
         {events.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>

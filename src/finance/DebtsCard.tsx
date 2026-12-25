@@ -1,22 +1,23 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { Card, Divider, SectionTitle, TextButton } from '../ui';
 import { EntrySheet } from './EntrySheet';
-import { debtsByPerson, formatDate, formatVnd, toDateString, type FinanceData } from './model';
+import { debtsByPerson, formatDate, formatVnd, toDateString, type FinanceData, type PersonDebt } from './model';
 
 /** Ai đang nợ mình và mình đang nợ ai. */
 export function DebtsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [adding, setAdding] = useState(false);
+  const [settling, setSettling] = useState<PersonDebt | null>(null);
   const people = debtsByPerson(data);
   const today = toDateString(new Date());
 
   return (
     <View>
       <SectionTitle
-        title="Vay nợ"
+        title="Chạm vào tên để ghi trả nợ"
         right={<TextButton label="Ghi vay nợ" onPress={() => setAdding(true)} />}
       />
       <Card>
@@ -26,7 +27,12 @@ export function DebtsCard({ data }: { data: FinanceData }) {
         {people.map(({ person, owed, due }, i) => (
           <View key={person}>
             {i > 0 && <Divider />}
-            <View style={styles.row}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint={owed > 0 ? 'Ghi thu nợ' : 'Ghi trả nợ'}
+              onPress={() => setSettling({ person, owed })}
+              style={styles.row}
+            >
               <View style={styles.flex}>
                 <Text style={[styles.text, { color: c.text }]}>{person}</Text>
                 <Text style={{ fontSize: 13, color: due && due < today ? c.danger : c.muted }}>
@@ -37,10 +43,11 @@ export function DebtsCard({ data }: { data: FinanceData }) {
               <Text style={[styles.text, { color: owed > 0 ? c.income : c.danger }]}>
                 {formatVnd(Math.abs(owed))}
               </Text>
-            </View>
+            </Pressable>
           </View>
         ))}
       </Card>
+      {settling && <EntrySheet data={data} settle={settling} onClose={() => setSettling(null)} />}
       {adding && <EntrySheet data={data} initialKind="debt" onClose={() => setAdding(false)} />}
     </View>
   );

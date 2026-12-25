@@ -9,8 +9,8 @@ import {
   describeEntry, formatDate, formatVnd, moneyIn, type Entry, type FinanceData,
 } from './model';
 
-/** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. */
-export function EntryRow({ entry: t, data }: { entry: Entry; data: FinanceData }) {
+/** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. hideDate: danh sách đã gom theo ngày. */
+export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: FinanceData; hideDate?: boolean }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const { title, wallet } = describeEntry(data, t);
@@ -43,8 +43,8 @@ export function EntryRow({ entry: t, data }: { entry: Entry; data: FinanceData }
         <Badge {...look} />
         <View style={styles.flex}>
           <Text style={[styles.text, { color: c.text }]}>{title}</Text>
-          <Text style={{ fontSize: 13, color: c.muted }}>
-            {[formatDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
+          <Text style={{ fontSize: 13, color: c.muted }} numberOfLines={1}>
+            {[!hideDate && formatDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
           </Text>
         </View>
         <Text style={[styles.amount, { color }]}>

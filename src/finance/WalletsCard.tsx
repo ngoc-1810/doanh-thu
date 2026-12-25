@@ -2,16 +2,20 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, Icon, TextButton } from '../ui';
-import { EntrySheet, walletIcon } from './EntrySheet';
-import { CASH, entriesOf, formatVnd, totalBalance, walletBalances, walletsOf, type FinanceData } from './model';
+import { Badge, Button, Card, Divider, ErrorText, Icon, Sheet, TextButton } from '../ui';
+import { walletIcon } from './EntrySheet';
+import { useFinance } from './FinanceContext';
+import {
+  adjustBalance, CASH, entriesOf, formatVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
+} from './model';
+import { MoneyInput } from './MoneyInput';
 import { WalletsSheet } from './WalletsSheet';
 
-/** Số dư từng ví, sửa hoặc thêm ví, chuyển tiền giữa các ví. */
+/** Số dư từng ví, chạm một ví để chỉnh số dư; sửa hoặc thêm ví. */
 export function WalletsCard({ data }: { data: FinanceData }) {
   const c = useColors();
-  const [sheet, setSheet] = useState<'wallets' | 'transfer' | null>(null);
-  const close = () => setSheet(null);
+  const [editing, setEditing] = useState(false);
+  const [adjusting, setAdjusting] = useState<Bank | null>(null);
   const [showBanks, setShowBanks] = useState(false);
   const balances = walletBalances(data);
   const isNew =
@@ -27,14 +31,19 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         <Text accessibilityRole="header" style={[styles.heading, styles.flex, { color: c.text }]}>
           Ví của tôi
         </Text>
-        <TextButton label="Sửa, thêm ví" onPress={() => setSheet('wallets')} />
+        <TextButton label="Sửa, thêm ví" onPress={() => setEditing(true)} />
       </View>
       <Divider />
-      <View style={styles.wallet}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Chỉnh số dư"
+        onPress={() => setAdjusting({ id: CASH, name: 'Tiền mặt' })}
+        style={styles.wallet}
+      >
         <Badge icon="cash" color="#A65A00" />
         <Text style={[styles.name, { color: c.text }]}>Tiền mặt</Text>
         {amount(balances[CASH])}
-      </View>
+      </Pressable>
       <Divider />
       <Pressable
         accessibilityRole="button"
@@ -51,22 +60,64 @@ export function WalletsCard({ data }: { data: FinanceData }) {
       </Pressable>
       {showBanks &&
         walletsOf(data).filter((w) => w.id !== CASH).map((b) => (
-          <View key={b.id} style={styles.bank}>
+          <Pressable
+            key={b.id}
+            accessibilityRole="button"
+            accessibilityHint="Chỉnh số dư"
+            onPress={() => setAdjusting(b)}
+            style={styles.bank}
+          >
             <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
             <Text style={[styles.name, { color: c.text }]}>{b.name}</Text>
             {amount(balances[b.id])}
-          </View>
+          </Pressable>
         ))}
-      <View style={styles.action}>
-        {isNew ? (
-          <Button label="Nhập số tiền đang có" onPress={() => setSheet('wallets')} />
-        ) : (
-          <Button soft icon="swap-horizontal" label="Chuyển tiền giữa các ví" onPress={() => setSheet('transfer')} />
-        )}
-      </View>
-      {sheet === 'wallets' && <WalletsSheet data={data} onClose={close} />}
-      {sheet === 'transfer' && <EntrySheet data={data} initialKind="transfer" onClose={close} />}
+      {isNew && (
+        <View style={styles.action}>
+          <Button label="Nhập số tiền đang có" onPress={() => setEditing(true)} />
+        </View>
+      )}
+      {editing && <WalletsSheet data={data} onClose={() => setEditing(false)} />}
+      {adjusting && (
+        <BalanceSheet wallet={adjusting} balance={balances[adjusting.id]} onClose={() => setAdjusting(null)} />
+      )}
     </Card>
+  );
+}
+
+function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: number; onClose: () => void }) {
+  const c = useColors();
+  const { update } = useFinance();
+  const [actual, setActual] = useState(Math.max(balance, 0));
+  const [error, setError] = useState<string | null>(null);
+  const save = () => {
+    try {
+      update((d) => adjustBalance(d, wallet.id, actual, toDateString(new Date())));
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <Sheet title={wallet.name} closeLabel="Huỷ" onClose={onClose} onSave={save}>
+      <ErrorText>{error}</ErrorText>
+      <Card>
+        <Text style={[styles.hint, { color: c.muted }]}>Số tiền thật đang có</Text>
+        <View style={styles.row}>
+          <MoneyInput
+            label="Số tiền thật đang có"
+            style={[styles.actual, styles.flex, { color: c.text }]}
+            value={actual}
+            onChange={setActual}
+            autoFocus
+          />
+          <Text style={[styles.actual, { color: c.text }]}>đ</Text>
+        </View>
+      </Card>
+      <Text style={{ fontSize: 15, color: c.muted }}>
+        App đang tính {formatVnd(balance)}. Phần chênh lệch được ghi thành một khoản thu hoặc chi hôm nay.
+      </Text>
+    </Sheet>
   );
 }
 
@@ -80,5 +131,7 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   name: { flex: 1, fontSize: 16, fontWeight: '600' },
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  hint: { fontSize: 14, marginTop: 8 },
+  actual: { fontSize: 32, fontWeight: '700', minHeight: 52 },
   action: { paddingVertical: 10 },
 });

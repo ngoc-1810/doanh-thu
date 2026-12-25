@@ -1,5 +1,5 @@
 import {
-  addDebt, addRecurring, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  addDebt, addRecurring, balanceAt, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
   removeCategory, removeEntry, removeEvent, removeWallet, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type EntryFilter, type FinanceData, type Transaction,
 } from './model';
@@ -302,4 +302,18 @@ test('mục thu: dữ liệu cũ được thêm một lần, khoản thu cũ gi�
   expect(add(data, { kind: 'income', categoryId: 'sua' }).transactions[0].categoryId).toBeNull();
   expect(() => add(data, { categoryId: 'luong' })).toThrow('khoản nhỏ');
   expect(saveCategory(data, { id: 'x', name: 'Sữa', income: true }).categories.at(-1)?.id).toBe('x');
+});
+
+test('số dư cuối một ngày chỉ tính các khoản tới ngày đó', () => {
+  let data = add(start, { kind: 'expense', amount: 100_000, date: '2026-01-10' });
+  data = addDebt(data, { type: 'borrow', person: 'Nam', amount: 50_000, wallet: 'cash', note: '', date: '2026-01-20' });
+  expect(balanceAt(data, '2026-01-09')).toBe(2_500_000);
+  expect(balanceAt(data, '2026-01-10')).toBe(2_400_000);
+  expect(balanceAt(data, '2026-01-31')).toBe(totalBalance(data));
+});
+
+test('đưa khoản nhỏ lên đầu, không mất khoản nào', () => {
+  const { categories } = moveCategoryFirst(EMPTY_DATA, 'khac');
+  expect(categories[0].id).toBe('khac');
+  expect(categories).toHaveLength(EMPTY_DATA.categories.length);
 });

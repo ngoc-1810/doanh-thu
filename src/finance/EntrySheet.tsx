@@ -6,7 +6,7 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Card, Divider, ErrorText, Icon, OptionRow, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Card, Divider, ErrorText, Icon, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -16,9 +16,10 @@ import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
   addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
-  type DebtType, type Entry, type Every, type TransactionKind, type WalletId,
+  type DebtType, type Entry, type Every, type PersonDebt, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
+import { readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -36,11 +37,11 @@ const REPEATS = [
 ] as const;
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
-/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. */
+/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. */
 export function EntrySheet(props: {
-  data: FinanceData; initialKind?: EntryKind; entry?: Entry; onClose: () => void;
+  data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt; onClose: () => void;
 }) {
-  const { data, entry: source } = props;
+  const { data, entry: source, settle } = props;
   const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
   const entry = copied ? undefined : source;
   const transfer = source && 'from' in source ? source : undefined;
@@ -50,23 +51,26 @@ export function EntrySheet(props: {
   const { update } = useFinance();
   const [today] = useState(() => new Date());
   const [kind, setKind] = useState<EntryKind>(
-    transfer ? 'transfer' : debt ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
+    transfer ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
   );
-  const [typed, setTyped] = useState(source?.amount ?? 0);
+  const [typed, setTyped] = useState(source?.amount ?? Math.abs(settle?.owed ?? 0));
   const [pending, setPending] = useState<Pending>(null);
   const amount = calculate(pending, typed);
   const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
   const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? null);
-  const [debtType, setDebtType] = useState<DebtType>(debt?.type ?? 'lend');
-  const [person, setPerson] = useState(debt?.person ?? '');
+  const [debtType, setDebtType] = useState<DebtType>(
+    debt?.type ?? (settle ? (settle.owed > 0 ? 'collect' : 'repay') : 'lend'),
+  );
+  const [person, setPerson] = useState(debt?.person ?? settle?.person ?? '');
   const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
   const [note, setNote] = useState(source?.note ?? '');
   const [date, setDate] = useState(() => source?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(transaction?.eventId);
+  const [quick, setQuick] = useState('');
   const [newEvent, setNewEvent] = useState('');
-  const [open, setOpen] = useState<'from' | 'to' | 'event' | null>(null);
+  const [open, setOpen] = useState<'from' | 'to' | 'event' | 'repeat' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,19 +111,14 @@ export function EntrySheet(props: {
     const chosen = allWallets(data).find((w) => w.id === value);
     return (
       <>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open === side }}
+        <Row
+          label={label}
+          icon={walletIcon(chosen?.id ?? '')}
+          color="#A65A00"
+          value={chosen?.name ?? 'Chọn ví'}
+          expanded={open === side}
           onPress={() => setOpen(open === side ? null : side)}
-          style={styles.row}
-        >
-          <Badge icon={walletIcon(chosen?.id ?? '')} color="#A65A00" size={36} />
-          <Text style={[styles.flex, styles.text, { color: c.text }]}>{label}</Text>
-          <Text style={[styles.value, { color: chosen ? c.text : c.muted }]} numberOfLines={1}>
-            {chosen?.name ?? 'Chọn ví'}
-          </Text>
-          <Icon name={open === side ? 'chevron-up' : 'chevron-down'} color={c.muted} />
-        </Pressable>
+        />
         {open === side && (
           <View accessibilityRole="radiogroup" style={styles.wallets}>
             {wallets.map((w) => (
@@ -148,6 +147,19 @@ export function EntrySheet(props: {
     if (next !== kind) setCategoryId(null);
   };
 
+  const fill = (text: string) => {
+    const read = readQuick(data, text, toDateString(today));
+    setQuick(text);
+    setPending(null);
+    setTyped(read.amount);
+    if (read.kind) setKind(read.kind);
+    setCategoryId(read.categoryId);
+    setNote(read.note.slice(0, 100));
+    setDate(read.date);
+    setAddingCategory(false);
+    setError(null);
+  };
+
   const addEvent = () => {
     try {
       const id = newId();
@@ -163,19 +175,14 @@ export function EntrySheet(props: {
   const events = (data.events ?? []).filter((e) => !e.ended || e.id === eventId);
   const eventRow = (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open === 'event' }}
+      <Row
+        label="Chuyến đi, sự kiện"
+        icon="bag-suitcase"
+        color="#B0306A"
+        value={events.find((e) => e.id === eventId)?.name ?? 'Không'}
+        expanded={open === 'event'}
         onPress={() => setOpen(open === 'event' ? null : 'event')}
-        style={styles.row}
-      >
-        <Badge icon="bag-suitcase" color="#B0306A" size={36} />
-        <Text style={[styles.flex, styles.text, { color: c.text }]}>Chuyến đi, sự kiện</Text>
-        <Text style={[styles.value, { color: eventId ? c.text : c.muted }]} numberOfLines={1}>
-          {events.find((e) => e.id === eventId)?.name ?? 'Không'}
-        </Text>
-        <Icon name={open === 'event' ? 'chevron-up' : 'chevron-down'} color={c.muted} />
-      </Pressable>
+      />
       {open === 'event' && (
         <View style={styles.wallets}>
           <View accessibilityRole="radiogroup">
@@ -226,6 +233,7 @@ export function EntrySheet(props: {
     </Pressable>
   );
 
+  const spending = kind === 'expense' || kind === 'income';
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
   const notice =
     kind === 'expense' && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
@@ -239,6 +247,23 @@ export function EntrySheet(props: {
       <Segmented options={KINDS} value={kind} onChange={changeKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
+      {spending && !source && (
+        <Card>
+          <View style={styles.row}>
+            <Badge icon="lightning-bolt" color="#6A4BB0" size={36} />
+            <TextInput
+              style={[styles.flex, styles.text, styles.note, { color: c.text }]}
+              accessibilityLabel="Ghi nhanh bằng một câu"
+              placeholder="Ghi nhanh: cà phê 35k hôm qua"
+              placeholderTextColor={c.muted}
+              value={quick}
+              onChangeText={fill}
+              onSubmitEditing={save}
+              returnKeyType="done"
+            />
+          </View>
+        </Card>
+      )}
       <Card>
         <Text style={[styles.label, { color: c.muted }]}>Số tiền</Text>
         <View style={styles.amountRow}>
@@ -250,7 +275,7 @@ export function EntrySheet(props: {
               setTyped(value);
               setError(null);
             }}
-            autoFocus={!source}
+            autoFocus={!source && !settle}
           />
           <Text style={[styles.amount, { color: amountColor }]}>đ</Text>
         </View>
@@ -272,6 +297,52 @@ export function EntrySheet(props: {
           </Text>
         )}
       </Card>
+      {spending && (
+        <View>
+          <SectionTitle
+            title={kind === 'income' ? 'Mục thu' : 'Khoản nhỏ'}
+            right={!addingCategory && <TextButton label="Thêm khoản" onPress={() => setAddingCategory(true)} />}
+          />
+          {addingCategory ? (
+            <CategoryEditor
+              income={kind === 'income'}
+              onCancel={() => setAddingCategory(false)}
+              onSaved={(id) => {
+                setCategoryId(id);
+                setAddingCategory(false);
+              }}
+            />
+          ) : (
+            <View accessibilityRole="radiogroup" style={styles.grid}>
+              {data.categories
+                .filter((x) => !!x.income === (kind === 'income') && (!x.deleted || x.id === categoryId))
+                .map((category) => {
+                  const selected = category.id === categoryId;
+                  return (
+                    <Pressable
+                      key={category.id}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      onPress={() => {
+                        setCategoryId(category.id);
+                        setError(null);
+                      }}
+                      style={[styles.tile, { backgroundColor: c.card, borderColor: selected ? c.accent : c.card }]}
+                    >
+                      <Badge {...lookOf(category)} size={36} />
+                      <Text
+                        numberOfLines={2}
+                        style={[styles.tileText, { color: c.text, fontWeight: selected ? '700' : '500' }]}
+                      >
+                        {category.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+            </View>
+          )}
+        </View>
+      )}
       <Card>
         {walletRow('from', walletLabel, wallet, (id) => {
           setWallet(id);
@@ -335,74 +406,32 @@ export function EntrySheet(props: {
             maxLength={100}
           />
         </View>
-        {(kind === 'expense' || kind === 'income') && (
+        {spending && (
           <>
             <Divider />
             {eventRow}
           </>
         )}
-        {!entry && (kind === 'expense' || kind === 'income') && (
+        {!entry && spending && (
           <>
             <Divider />
-            <View style={styles.row}>
-              <Badge icon="calendar-sync" color="#1E7A3C" size={36} />
-              <View style={styles.flex}>
-                <Text style={[styles.text, { color: c.text }]}>Lặp lại</Text>
-                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi lại vào đúng ngày này</Text>
+            <Row
+              label="Lặp lại"
+              icon="calendar-sync"
+              color="#1E7A3C"
+              value={REPEATS.find((r) => r.value === every)!.label}
+              expanded={open === 'repeat'}
+              onPress={() => setOpen(open === 'repeat' ? null : 'repeat')}
+            />
+            {open === 'repeat' && (
+              <View style={styles.repeats}>
+                <Segmented options={REPEATS} value={every} onChange={setEvery} />
+                <Text style={{ fontSize: 13, color: c.muted }}>App tự ghi lại vào đúng ngày này.</Text>
               </View>
-            </View>
-            <View style={styles.repeats}>
-              <Segmented options={REPEATS} value={every} onChange={setEvery} />
-            </View>
+            )}
           </>
         )}
       </Card>
-      {(kind === 'expense' || kind === 'income') && (
-        <View>
-          <SectionTitle
-            title={kind === 'income' ? 'Mục thu' : 'Khoản nhỏ'}
-            right={!addingCategory && <TextButton label="Thêm khoản" onPress={() => setAddingCategory(true)} />}
-          />
-          {addingCategory ? (
-            <CategoryEditor
-              income={kind === 'income'}
-              onCancel={() => setAddingCategory(false)}
-              onSaved={(id) => {
-                setCategoryId(id);
-                setAddingCategory(false);
-              }}
-            />
-          ) : (
-            <View accessibilityRole="radiogroup" style={styles.grid}>
-              {data.categories
-                .filter((x) => !!x.income === (kind === 'income') && (!x.deleted || x.id === categoryId))
-                .map((category) => {
-                  const selected = category.id === categoryId;
-                  return (
-                    <Pressable
-                      key={category.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      onPress={() => {
-                        setCategoryId(category.id);
-                        setError(null);
-                      }}
-                      style={[styles.tile, { backgroundColor: c.card, borderColor: selected ? c.accent : c.card }]}
-                    >
-                      <Badge {...lookOf(category)} size={36} />
-                      <Text
-                        numberOfLines={2}
-                        style={[styles.tileText, { color: c.text, fontWeight: selected ? '700' : '500' }]}
-                      >
-                        {category.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-            </View>
-          )}
-        </View>
-      )}
       {entry && (
         <View style={styles.remove}>
           {confirming ? (
@@ -442,7 +471,6 @@ export const walletIcon = (id: WalletId): IconName => (id === CASH ? 'cash' : 'b
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   text: { fontSize: 16 },
-  value: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   label: { fontSize: 14, marginTop: 8 },
   notice: { fontSize: 15, paddingBottom: 12 },
   keys: { flexDirection: 'row', gap: 6, paddingBottom: 12 },
@@ -451,13 +479,13 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
-  repeats: { paddingBottom: 12 },
+  repeats: { paddingBottom: 12, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
-    width: '31.5%', minHeight: 88, borderRadius: 12, borderWidth: 2, padding: 6, gap: 6,
+    width: '23.3%', minHeight: 80, borderRadius: 12, borderWidth: 2, padding: 4, gap: 4,
     alignItems: 'center', justifyContent: 'center',
   },
-  tileText: { fontSize: 13, textAlign: 'center' },
+  tileText: { fontSize: 12, textAlign: 'center' },
   remove: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
   wallets: { paddingLeft: 20, paddingBottom: 4 },
 });

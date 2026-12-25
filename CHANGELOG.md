@@ -1,0 +1,24 @@
+# Nhật ký thay đổi
+
+Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
+
+## 25/12/2026
+
+### Thêm
+
+- Ghi nhanh bằng một câu: gõ "cà phê 35k hôm qua", app tự điền số tiền, mục, ghi chú và ngày.
+- Chạm vào một ví để chỉnh số dư cho khớp số tiền thật.
+- Chạm vào tên người trong Vay nợ để ghi trả hết nợ.
+- Tổng kết có số dư đầu kỳ, cuối kỳ và biểu đồ riêng của từng khoản nhỏ.
+- Đưa khoản nhỏ hay dùng lên đầu danh sách.
+- Tài khoản > Cập nhật app: tự tìm bản mới mà không cần đóng app.
+
+### Đổi
+
+- Tab Tài khoản thành danh mục ngắn, chạm vào từng dòng mới mở.
+- Tab Thu chi gom các khoản theo ngày, ngân sách chỉ hiện khoản sắp hết hoặc đã vượt.
+- Màn hình Ghi khoản đưa phần chọn mục lên ngay dưới số tiền.
+
+### Bỏ
+
+- Sao lưu và khôi phục. Dữ liệu chỉ nằm trong điện thoại, xoá app là mất.

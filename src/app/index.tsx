@@ -5,7 +5,7 @@ import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, View } fro
 import { onReminderDone } from '@/reminders';
 import { addDays, occurrencesOn, overdue, repeatName, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
 import { parseReminderKey } from '@/schedule/plan';
-import { addTask, deleteTask, listTasks, onTasksReplaced, saveDone, updateTask, type TaskInput } from '@/schedule/store';
+import { addTask, deleteTask, listTasks, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
 import { MonthCalendar } from '@/schedule/month-calendar';
 import { TaskForm } from '@/schedule/task-form';
@@ -49,7 +49,6 @@ export default function LichScreen() {
     refresh();
     const clock = setInterval(() => setNow(new Date()), 30_000);
     const app = AppState.addEventListener('change', (state) => state === 'active' && refresh());
-    const stopReplaced = onTasksReplaced(refresh);
     const stopDone = onReminderDone(async (key) => {
       const hit = parseReminderKey(key);
       if (!hit) return;
@@ -67,7 +66,6 @@ export default function LichScreen() {
     return () => {
       clearInterval(clock);
       app.remove();
-      stopReplaced();
       stopDone();
     };
   }, [refresh]);

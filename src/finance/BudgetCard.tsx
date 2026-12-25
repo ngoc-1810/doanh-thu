@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
@@ -7,10 +8,13 @@ import { monthBudget } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
 
-/** Ngân sách tháng này: tổng còn được chi và từng khoản nhỏ. */
+/** Ngân sách tháng này: tổng còn được chi và các khoản sắp hết; mở ra mới hiện đủ. Chưa đặt thì không hiện gì. */
 export function BudgetCard({ data }: { data: FinanceData }) {
   const c = useColors();
+  const [all, setAll] = useState(false);
   const { lines, budget, spent, daysLeft } = monthBudget(data, new Date());
+  if (lines.length === 0) return null;
+  const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
     spent > budget ? `Vượt ${formatVnd(spent - budget)}` : `Còn ${formatVnd(budget - spent)}`;
   const bar = (budget: number, spent: number, color: string) => (
@@ -22,29 +26,18 @@ export function BudgetCard({ data }: { data: FinanceData }) {
     <>
       <SectionTitle
         title="Ngân sách tháng này"
-        right={
-          <TextButton
-            label={lines.length ? 'Sửa' : 'Đặt ngân sách'}
-            onPress={() => router.navigate('/tai-khoan')}
-          />
-        }
+        right={<TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan')} />}
       />
       <Card>
-        {lines.length === 0 ? (
-          <Text style={[styles.empty, { color: c.muted }]}>
-            Chưa đặt ngân sách. Trong tab Tài khoản, chạm vào một khoản nhỏ để đặt số tiền mỗi tháng.
-          </Text>
-        ) : (
-          <View style={styles.block}>
+        <View style={styles.block}>
             <Text style={[styles.total, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
             {bar(budget, spent, c.accent)}
             <Text style={[styles.small, { color: c.muted }]}>
               Đã chi {formatVnd(spent)} trong {formatVnd(budget)}.{' '}
               {daysLeft ? `Còn ${daysLeft} ngày đến cuối tháng.` : 'Hôm nay là ngày cuối tháng.'}
             </Text>
-          </View>
-        )}
-        {lines.map(({ category, budget, spent }) => {
+        </View>
+        {shown.map(({ category, budget, spent }) => {
           const look = lookOf(category);
           return (
             <View key={category.id}>
@@ -57,14 +50,17 @@ export function BudgetCard({ data }: { data: FinanceData }) {
                     <Text style={[styles.text, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
                   </View>
                   {bar(budget, spent, look.color)}
-                  <Text style={[styles.small, { color: c.muted }]}>
-                    Đã chi {formatVnd(spent)} trong {formatVnd(budget)}
-                  </Text>
                 </View>
               </View>
             </View>
           );
         })}
+        {(all || shown.length < lines.length) && (
+          <>
+            <Divider />
+            <TextButton label={all ? 'Thu gọn' : `Xem cả ${lines.length} khoản`} onPress={() => setAll(!all)} />
+          </>
+        )}
       </Card>
     </>
   );
@@ -72,7 +68,6 @@ export function BudgetCard({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
   block: { paddingVertical: 12, gap: 8 },
   total: { fontSize: 22, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

@@ -54,6 +54,27 @@ export function Progress({ ratio, color }: { ratio: number; color: string }) {
   );
 }
 
+/** Một dòng mở được: biểu tượng, tên, giá trị ngắn, mũi tên. */
+export function Row(props: {
+  label: string; icon: IconName; color: string; onPress: () => void; value?: string; expanded?: boolean;
+}) {
+  const c = useColors();
+  const arrow = { undefined: 'chevron-right', true: 'chevron-up', false: 'chevron-down' } as const;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: props.expanded }}
+      onPress={props.onPress}
+      style={styles.option}
+    >
+      <Badge icon={props.icon} color={props.color} size={36} />
+      <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>{props.label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
+      <Icon name={arrow[`${props.expanded}`]} color={c.muted} />
+    </Pressable>
+  );
+}
+
 export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={styles.section}>

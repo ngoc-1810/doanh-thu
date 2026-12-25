@@ -64,7 +64,7 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
           {entries.map((t) => (
             <View key={t.id}>
               <Divider />
-              <EntryRow entry={t} data={data} />
+              <EntryRow entry={t} data={data} hideDate />
             </View>
           ))}
         </Card>
