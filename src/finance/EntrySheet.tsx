@@ -6,7 +6,7 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Card, Divider, ErrorText, Icon, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -69,6 +69,8 @@ export function EntrySheet(props: {
   const [date, setDate] = useState(() => source?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(transaction?.eventId);
   const [quick, setQuick] = useState('');
+  const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
+  const [message, setMessage] = useState<string | null>(null);
   const [newEvent, setNewEvent] = useState('');
   const [open, setOpen] = useState<'from' | 'to' | 'event' | 'repeat' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
@@ -78,7 +80,7 @@ export function EntrySheet(props: {
   const canDue = kind === 'debt' && (debtType === 'lend' || debtType === 'borrow');
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
-  const save = () => {
+  const save = (done: () => void) => {
     try {
       update((d) => {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
@@ -98,10 +100,23 @@ export function EntrySheet(props: {
       });
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
       if (canDue && due) requestNotificationPermission().catch(console.error);
-      props.onClose();
+      done();
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  // Giữ ví, ngày và sự kiện, vì các khoản ghi liền nhau thường chung những phần này.
+  const next = () => {
+    setTyped(0);
+    setPending(null);
+    setCategoryId(null);
+    setNote('');
+    setQuick('');
+    setEvery('none');
+    setError(null);
+    setRound(round + 1);
+    setMessage('Đã lưu. Ghi khoản tiếp theo.');
   };
 
   const walletRow = (
@@ -148,6 +163,7 @@ export function EntrySheet(props: {
   };
 
   const fill = (text: string) => {
+    setMessage(null);
     const read = readQuick(data, text, toDateString(today));
     setQuick(text);
     setPending(null);
@@ -243,7 +259,7 @@ export function EntrySheet(props: {
       : kind === 'income' || (kind === 'debt' && moneyIn(debtType)) ? 'Nhận vào' : 'Trả bằng';
 
   return (
-    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
+    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={() => save(props.onClose)} round={round}>
       <Segmented options={KINDS} value={kind} onChange={changeKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
@@ -258,10 +274,15 @@ export function EntrySheet(props: {
               placeholderTextColor={c.muted}
               value={quick}
               onChangeText={fill}
-              onSubmitEditing={save}
+              onSubmitEditing={() => save(props.onClose)}
               returnKeyType="done"
             />
           </View>
+          {message && (
+            <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
+              {message}
+            </Text>
+          )}
         </Card>
       )}
       <Card>
@@ -327,7 +348,7 @@ export function EntrySheet(props: {
                         setCategoryId(category.id);
                         setError(null);
                       }}
-                      style={[styles.tile, { backgroundColor: c.card, borderColor: selected ? c.accent : c.card }]}
+                      style={[styles.tile, { backgroundColor: c.card, borderColor: selected ? c.accent : c.card, boxShadow: c.shadow }]}
                     >
                       <Badge {...lookOf(category)} size={36} />
                       <Text
@@ -432,6 +453,7 @@ export function EntrySheet(props: {
           </>
         )}
       </Card>
+      {spending && !source && <Button soft icon="plus" label="Lưu và ghi tiếp" onPress={() => save(next)} />}
       {entry && (
         <View style={styles.remove}>
           {confirming ? (
@@ -482,7 +504,7 @@ const styles = StyleSheet.create({
   repeats: { paddingBottom: 12, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {
-    width: '23.3%', minHeight: 80, borderRadius: 12, borderWidth: 2, padding: 4, gap: 4,
+    width: '23.3%', minHeight: 80, borderRadius: 16, borderWidth: 2, padding: 4, gap: 4,
     alignItems: 'center', justifyContent: 'center',
   },
   tileText: { fontSize: 12, textAlign: 'center' },

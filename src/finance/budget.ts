@@ -16,12 +16,11 @@ export function monthBudget(data: FinanceData, today: Date) {
       spent: spends.find((s) => s.categoryId === category.id)?.amount ?? 0,
     }));
   const sum = (key: 'budget' | 'spent') => lines.reduce((total, line) => total + line[key], 0);
-  return {
-    lines,
-    budget: sum('budget'),
-    spent: sum('spent'),
-    daysLeft: fromDateString(period.to).getDate() - today.getDate(),
-  };
+  const daysLeft = fromDateString(period.to).getDate() - today.getDate();
+  const budget = sum('budget');
+  const spent = sum('spent');
+  // Mức nên chi mỗi ngày, tính cả hôm nay.
+  return { lines, budget, spent, daysLeft, perDay: Math.max(0, Math.floor((budget - spent) / (daysLeft + 1))) };
 }
 
 /** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Chưa đặt ngân sách thì null. */

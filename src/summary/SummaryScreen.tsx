@@ -9,7 +9,7 @@ import {
   balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
 } from '../finance/model';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
+import { Badge, Card, Divider, ErrorText, Hero, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
 import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
 import { spendingBars, summarize, type CategorySpend, type Summary } from './summary';
@@ -79,21 +79,18 @@ export function SummaryScreen() {
           />
         </View>
 
-        <Card>
+        <Hero>
           <View style={styles.block}>
-            <Text style={[styles.small, { color: c.muted }]}>Chênh lệch (thu trừ chi)</Text>
-            <Text
-              style={[styles.total, { color: summary.net < 0 ? c.danger : c.text }]}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-            >
+            <Text style={[styles.small, styles.heroText]}>Chênh lệch (thu trừ chi)</Text>
+            <Text style={[styles.total, styles.heroText]} adjustsFontSizeToFit numberOfLines={1}>
               {formatVnd(summary.net)}
             </Text>
-            <Text style={[styles.small, { color: c.muted }]}>
+            <Text style={[styles.small, styles.heroText]}>
               {capitalize(KIND_NAME[kind])} trước: {formatVnd(previous.net)}
             </Text>
           </View>
-          <Divider />
+        </Hero>
+        <Card>
           <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} kind={kind} />
           <Divider />
           <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} kind={kind} />
@@ -248,7 +245,7 @@ function periodName({ kind, from, to }: Period): string {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
+  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
   period: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
   periodName: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   middle: { fontSize: 14, textAlign: 'center' },
@@ -257,7 +254,8 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, fontWeight: '600' },
   small: { fontSize: 14 },
   amount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  total: { fontSize: 32, fontWeight: '700' },
+  total: { fontSize: 36, fontWeight: '800', letterSpacing: -0.5 },
+  heroText: { color: '#fff' },
   empty: { fontSize: 15, textAlign: 'center', paddingVertical: 16 },
   category: { paddingVertical: 12 },
   categoryBody: { gap: 6 },

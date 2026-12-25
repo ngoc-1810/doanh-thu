@@ -45,10 +45,10 @@ export function SpendingChart({ bars, kind }: { bars: SpendingBar[]; kind: Perio
                   height: b.amount && Math.max(2, (b.amount / highest.amount) * HEIGHT),
                   width: '100%',
                   maxWidth: 24,
-                  borderTopLeftRadius: 4,
-                  borderTopRightRadius: 4,
+                  borderTopLeftRadius: 6,
+                  borderTopRightRadius: 6,
                   backgroundColor: c.accent,
-                  opacity: b === chosen ? 1 : 0.5,
+                  opacity: b === chosen ? 1 : 0.4,
                 }}
               />
             </View>

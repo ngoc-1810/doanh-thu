@@ -2,6 +2,13 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Giao diện mới, 25/12/2026
+
+- Thẻ tổng tiền nền dải màu theo màu chủ đạo, các thẻ và nút có chiều sâu, bấm vào có phản hồi.
+- Thu chi có mục Sắp tới: khoản lặp lại và nợ tới hạn trong 7 ngày.
+- Ngân sách cho biết nên chi tối đa bao nhiêu mỗi ngày.
+- Nút Lưu và ghi tiếp để ghi nhiều khoản liền nhau.
+
 ## 25/12/2026
 
 ### Thêm
