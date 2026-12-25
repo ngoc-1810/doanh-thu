@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { parseSaved, type FinanceData } from './model';
@@ -21,7 +21,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const saving = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
+    Storage.getItem(STORAGE_KEY)
       .then((json) => {
         latest.current = parseSaved(json);
         setData(latest.current);
@@ -38,7 +38,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     setData(next);
     // Lưu lần lượt để bản cũ không ghi đè bản mới.
     saving.current = saving.current
-      .then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)))
+      .then(() => Storage.setItem(STORAGE_KEY, JSON.stringify(next)))
       .then(() => setError(null))
       .catch(() => setError('Chưa lưu được thay đổi vào máy. Hãy kiểm tra bộ nhớ còn trống.'));
   };

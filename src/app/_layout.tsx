@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { Text, useColorScheme } from 'react-native';
 
+import { FinanceProvider } from '@/finance/FinanceContext';
+
 const icon = (emoji: string) =>
   function TabIcon({ size }: { size: number }) {
     return <Text style={{ fontSize: size - 4 }}>{emoji}</Text>;
@@ -11,11 +13,13 @@ export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
-      <Tabs>
-        <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
-        <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
-        <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
-      </Tabs>
+      <FinanceProvider>
+        <Tabs>
+          <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
+          <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
+          <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
+        </Tabs>
+      </FinanceProvider>
     </ThemeProvider>
   );
 }

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text,
-  TextInput, View,
+  ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, useColorScheme, View,
 } from 'react-native';
 
 import { useFinance } from './FinanceContext';
@@ -12,6 +11,7 @@ import {
 } from './model';
 
 export function FinanceScreen() {
+  const styles = useStyles();
   const { data, error } = useFinance();
 
   if (!data) {
@@ -23,32 +23,30 @@ export function FinanceScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
+    <FlatList
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <FlatList
-        data={data.transactions}
-        keyExtractor={(t) => t.id}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.sections}>
-            {error && <Text style={styles.error}>{error}</Text>}
-            <Balances data={data} />
-            <TransactionForm data={data} />
-            <CategorySpending data={data} />
-            <Text style={styles.heading}>Đã ghi</Text>
-          </View>
-        }
-        ListEmptyComponent={<Text style={styles.muted}>Chưa có khoản nào.</Text>}
-        renderItem={({ item }) => <TransactionRow transaction={item} data={data} />}
-      />
-    </KeyboardAvoidingView>
+      automaticallyAdjustKeyboardInsets
+      data={data.transactions}
+      keyExtractor={(t) => t.id}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.content}
+      ListHeaderComponent={
+        <View style={styles.sections}>
+          {error && <Text style={styles.error}>{error}</Text>}
+          <Balances data={data} />
+          <TransactionForm data={data} />
+          <CategorySpending data={data} />
+          <Text style={styles.heading}>Đã ghi</Text>
+        </View>
+      }
+      ListEmptyComponent={<Text style={styles.muted}>Chưa có khoản nào.</Text>}
+      renderItem={({ item }) => <TransactionRow transaction={item} data={data} />}
+    />
   );
 }
 
 function Balances({ data }: { data: FinanceData }) {
+  const styles = useStyles();
   const { update } = useFinance();
   const isNew =
     data.transactions.length === 0 &&
@@ -109,6 +107,7 @@ function Balances({ data }: { data: FinanceData }) {
 }
 
 function TransactionForm({ data }: { data: FinanceData }) {
+  const styles = useStyles();
   const { update } = useFinance();
   const [kind, setKind] = useState<TransactionKind>('expense');
   const [amount, setAmount] = useState(0);
@@ -194,7 +193,7 @@ function TransactionForm({ data }: { data: FinanceData }) {
                 style={[styles.input, styles.flex]}
                 accessibilityLabel="Tên khoản nhỏ mới"
                 placeholder="Tên khoản, ví dụ Cà phê"
-                placeholderTextColor={MUTED}
+                placeholderTextColor={styles.muted.color}
                 value={newCategory}
                 onChangeText={setNewCategory}
                 onSubmitEditing={saveCategory}
@@ -232,6 +231,7 @@ function TransactionForm({ data }: { data: FinanceData }) {
 }
 
 function CategorySpending({ data }: { data: FinanceData }) {
+  const styles = useStyles();
   const month = toDateString(new Date()).slice(0, 7);
   const spent = spentByCategory(data.transactions.filter((t) => t.date.startsWith(month)));
   const rows = data.categories.filter((c) => spent[c.id]);
@@ -253,6 +253,7 @@ function CategorySpending({ data }: { data: FinanceData }) {
 }
 
 function TransactionRow({ transaction: t, data }: { transaction: Transaction; data: FinanceData }) {
+  const styles = useStyles();
   const { update } = useFinance();
   const [confirming, setConfirming] = useState(false);
   const title =
@@ -294,6 +295,7 @@ function TransactionRow({ transaction: t, data }: { transaction: Transaction; da
 }
 
 function MoneyInput(props: { label: string; value: number; onChange: (value: number) => void }) {
+  const styles = useStyles();
   return (
     <View>
       <Text style={styles.label}>{props.label}</Text>
@@ -302,7 +304,7 @@ function MoneyInput(props: { label: string; value: number; onChange: (value: num
         accessibilityLabel={props.label}
         keyboardType="number-pad"
         placeholder="0"
-        placeholderTextColor={MUTED}
+        placeholderTextColor={styles.muted.color}
         value={props.value === 0 ? '' : formatVnd(props.value).replace(' đ', '')}
         onChangeText={(text) => props.onChange(parseVnd(text))}
       />
@@ -311,6 +313,7 @@ function MoneyInput(props: { label: string; value: number; onChange: (value: num
 }
 
 function Chip(props: { label: string; selected: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -324,6 +327,7 @@ function Chip(props: { label: string; selected: boolean; onPress: () => void }) 
 }
 
 function Button(props: { label: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable accessibilityRole="button" onPress={props.onPress} style={styles.button}>
       <Text style={[styles.text, styles.onAccent]}>{props.label}</Text>
@@ -332,6 +336,7 @@ function Button(props: { label: string; onPress: () => void }) {
 }
 
 function TextButton(props: { label: string; onPress: () => void; accessibilityLabel?: string }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -348,43 +353,57 @@ function showDate(date: string): string {
   return date.split('-').reverse().join('/');
 }
 
-const ACCENT = '#17694a';
-const MUTED = '#5d6661';
+const light = {
+  background: '#f3f5f4', card: '#fff', text: '#1b211e', muted: '#5d6661', border: '#8b9590',
+  accent: '#17694a', onAccent: '#fff', danger: '#b3261e',
+};
+const dark: typeof light = {
+  background: '#101412', card: '#1c2320', text: '#e8edea', muted: '#a3aea8', border: '#6f7a74',
+  accent: '#7fd1ac', onAccent: '#0d2a1d', danger: '#ffb4ab',
+};
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f3f5f4' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  content: { padding: 16, paddingBottom: 40 },
-  sections: { gap: 16, marginBottom: 8 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 16, gap: 10 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  flex: { flex: 1 },
-  heading: { fontSize: 18, fontWeight: '600', color: '#1b211e' },
-  text: { fontSize: 16, color: '#1b211e' },
-  label: { fontSize: 14, color: MUTED, marginBottom: 2 },
-  muted: { fontSize: 14, color: MUTED },
-  total: { fontSize: 32, fontWeight: '700', color: '#1b211e' },
-  balance: { fontSize: 18, fontWeight: '600', color: '#1b211e' },
-  negative: { color: '#b3261e' },
-  income: { color: ACCENT },
-  error: { fontSize: 15, color: '#b3261e' },
-  date: { fontSize: 16, color: '#1b211e' },
-  input: {
-    borderWidth: 1, borderColor: '#8b9590', borderRadius: 8, paddingHorizontal: 12,
-    minHeight: 44, fontSize: 16, color: '#1b211e',
-  },
-  chip: {
-    borderWidth: 1, borderColor: '#8b9590', borderRadius: 22, paddingHorizontal: 16,
-    minHeight: 44, justifyContent: 'center',
-  },
-  chipSelected: { backgroundColor: ACCENT, borderColor: ACCENT },
-  onAccent: { color: '#fff', fontWeight: '600' },
-  button: {
-    backgroundColor: ACCENT, borderRadius: 8, minHeight: 48, alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textButton: { minHeight: 44, justifyContent: 'center' },
-  link: { fontSize: 15, fontWeight: '600', color: ACCENT },
-  transaction: { backgroundColor: '#fff', borderRadius: 12, padding: 12, marginTop: 8 },
-});
+const createStyles = (c: typeof light) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.background },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+    content: { padding: 16, paddingBottom: 40 },
+    sections: { gap: 16, marginBottom: 8 },
+    card: { backgroundColor: c.card, borderRadius: 12, padding: 16, gap: 10 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    flex: { flex: 1 },
+    heading: { fontSize: 18, fontWeight: '600', color: c.text },
+    text: { fontSize: 16, color: c.text },
+    label: { fontSize: 14, color: c.muted, marginBottom: 2 },
+    muted: { fontSize: 14, color: c.muted },
+    total: { fontSize: 32, fontWeight: '700', color: c.text },
+    balance: { fontSize: 18, fontWeight: '600', color: c.text },
+    negative: { color: c.danger },
+    income: { color: c.accent },
+    error: { fontSize: 15, color: c.danger },
+    date: { fontSize: 16, color: c.text },
+    input: {
+      borderWidth: 1, borderColor: c.border, borderRadius: 8, paddingHorizontal: 12,
+      minHeight: 44, fontSize: 16, color: c.text,
+    },
+    chip: {
+      borderWidth: 1, borderColor: c.border, borderRadius: 22, paddingHorizontal: 16,
+      minHeight: 44, justifyContent: 'center',
+    },
+    chipSelected: { backgroundColor: c.accent, borderColor: c.accent },
+    onAccent: { color: c.onAccent, fontWeight: '600' },
+    button: {
+      backgroundColor: c.accent, borderRadius: 8, minHeight: 48, alignItems: 'center',
+      justifyContent: 'center',
+    },
+    textButton: { minHeight: 44, justifyContent: 'center' },
+    link: { fontSize: 15, fontWeight: '600', color: c.accent },
+    transaction: { backgroundColor: c.card, borderRadius: 12, padding: 12, marginTop: 8 },
+  });
+
+const lightStyles = createStyles(light);
+const darkStyles = createStyles(dark);
+
+function useStyles() {
+  return useColorScheme() === 'dark' ? darkStyles : lightStyles;
+}
