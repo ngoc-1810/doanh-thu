@@ -72,6 +72,12 @@ Chưa rõ tài khoản Apple miễn phí có được dùng quyền Time Sensiti
 
 Cài **Expo Go** từ Google Play, rồi làm như cách 1 (quét mã QR ngay trong Expo Go). Trên Android, thông báo được đặt ở chế độ không vuốt bỏ được, nhưng một số đời máy mới vẫn cho vuốt.
 
+## Cập nhật ngay trong app
+
+Mỗi khi mã mới vào nhánh `main`, GitHub tự kiểm thử rồi đưa bản mới lên [Expo Update](https://docs.expo.dev/eas-update/introduction/). Lúc mở app có mạng, app tự tải bản mới, xong thì hiện nút **Cập nhật**. Không có mạng thì app vẫn mở bình thường. Dữ liệu trong máy không bị đụng tới.
+
+Chỉ APK và IPA đóng gói từ khi có tính năng này mới tự cập nhật được, Expo Go thì không. Thêm quyền điện thoại, thêm thư viện có phần gốc hoặc nâng SDK thì phải đóng gói và cài file mới: app cũ sẽ không nhận bản cập nhật không hợp với nó.
+
 ## Phần nhắc hoạt động thế nào
 
 iPhone không cho app ghim một thông báo đến khi hoàn thành. Vì vậy app **đặt sẵn một chuỗi thông báo** cách đều nhau. Khi bạn bấm Hoàn thành, app hủy các lần còn lại. Điện thoại tự giữ chuỗi này nên app bị tắt vẫn nhắc.
