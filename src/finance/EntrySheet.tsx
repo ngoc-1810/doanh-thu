@@ -12,7 +12,7 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, removeEntry, toDateString, walletsOf, type FinanceData,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, moneyIn, newId, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
@@ -56,7 +56,9 @@ export function EntrySheet(props: {
   const [every, setEvery] = useState<Every | 'none'>('none');
   const [note, setNote] = useState(entry?.note ?? '');
   const [date, setDate] = useState(() => entry?.date ?? toDateString(today));
-  const [open, setOpen] = useState<'from' | 'to' | null>(null);
+  const [eventId, setEventId] = useState(transaction?.eventId);
+  const [newEvent, setNewEvent] = useState('');
+  const [open, setOpen] = useState<'from' | 'to' | 'event' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function EntrySheet(props: {
         if (kind === 'debt') {
           return addDebt(rest, { type: debtType, person, amount, wallet, note, date }, entry?.id);
         }
-        const input = { kind, amount, wallet, categoryId, note, date };
+        const input = { kind, amount, wallet, categoryId, note, date, eventId };
         return every === 'none'
           ? addTransaction(rest, input, entry?.id)
           : addRecurring(rest, input, every, toDateString(new Date()));
@@ -124,6 +126,68 @@ export function EntrySheet(props: {
       </>
     );
   };
+
+  const addEvent = () => {
+    try {
+      const id = newId();
+      update((d) => saveEvent(d, { id, name: newEvent }));
+      setEventId(id);
+      setNewEvent('');
+      setOpen(null);
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const events = (data.events ?? []).filter((e) => !e.ended || e.id === eventId);
+  const eventRow = (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open === 'event' }}
+        onPress={() => setOpen(open === 'event' ? null : 'event')}
+        style={styles.row}
+      >
+        <Badge icon="bag-suitcase" color="#B0306A" size={36} />
+        <Text style={[styles.flex, styles.text, { color: c.text }]}>Chuyến đi, sự kiện</Text>
+        <Text style={[styles.value, { color: eventId ? c.text : c.muted }]} numberOfLines={1}>
+          {events.find((e) => e.id === eventId)?.name ?? 'Không'}
+        </Text>
+        <Icon name={open === 'event' ? 'chevron-up' : 'chevron-down'} color={c.muted} />
+      </Pressable>
+      {open === 'event' && (
+        <View style={styles.wallets}>
+          <View accessibilityRole="radiogroup">
+            {[{ id: undefined, name: 'Không' }, ...events].map((e) => (
+              <OptionRow
+                key={e.id ?? 'none'}
+                label={e.name}
+                icon={e.id ? 'bag-suitcase' : 'close'}
+                color={c.accent}
+                selected={e.id === eventId}
+                onPress={() => {
+                  setEventId(e.id);
+                  setOpen(null);
+                }}
+              />
+            ))}
+          </View>
+          <View style={styles.row}>
+            <TextInput
+              style={[styles.flex, styles.text, styles.note, { color: c.text }]}
+              accessibilityLabel="Tên chuyến đi hoặc sự kiện mới"
+              placeholder="Thêm mới, ví dụ Đà Lạt"
+              placeholderTextColor={c.muted}
+              value={newEvent}
+              onChangeText={setNewEvent}
+              maxLength={30}
+            />
+            <TextButton label="Thêm" onPress={addEvent} disabled={!newEvent.trim()} />
+          </View>
+        </View>
+      )}
+    </>
+  );
 
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
   const notice =
@@ -206,6 +270,12 @@ export function EntrySheet(props: {
             maxLength={100}
           />
         </View>
+        {(kind === 'expense' || kind === 'income') && (
+          <>
+            <Divider />
+            {eventRow}
+          </>
+        )}
         {!entry && (kind === 'expense' || kind === 'income') && (
           <>
             <Divider />

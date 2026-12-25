@@ -21,7 +21,11 @@ export type Transaction = {
   categoryId: string | null; // null với khoản thu
   note: string;
   date: string; // YYYY-MM-DD theo giờ trên máy
+  eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
 };
+
+/** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
+export type Event = { id: string; name: string; ended?: boolean };
 
 /** Chuyển tiền giữa hai ví. Để riêng khỏi transactions vì không phải thu hay chi. */
 export type Transfer = {
@@ -52,7 +56,7 @@ export type Entry = Transaction | Transfer | Debt;
 export type Every = 'week' | 'month' | 'year';
 
 /** Khoản tự ghi mỗi tuần, tháng hoặc năm. */
-export type Recurring = Omit<Transaction, 'date'> & {
+export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
   every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
@@ -68,6 +72,7 @@ export type FinanceData = {
   // Không có ở dữ liệu lưu từ bản cũ.
   debts?: Debt[];
   recurring?: Recurring[];
+  events?: Event[];
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
 };
 
@@ -231,7 +236,7 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
 /** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
 export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string): FinanceData {
   const added = addTransaction(data, input);
-  const { date, ...rest } = added.transactions[0];
+  const { date, eventId: _, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này nữa
   const day = Number(date.slice(8));
   const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
@@ -328,6 +333,31 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
   return { ...data, categories };
 }
 
+/** Lưu một sự kiện: id đã có thì sửa, chưa có thì thêm lên đầu. */
+export function saveEvent(data: FinanceData, input: Event): FinanceData {
+  const event = { ...input, name: input.name.trim().normalize('NFC') };
+  const events = data.events ?? [];
+  if (!event.name) throw new Error('Hãy nhập tên chuyến đi hoặc sự kiện.');
+  if (events.some((e) => e.id !== event.id && e.name.toLowerCase() === event.name.toLowerCase())) {
+    throw new Error(`"${event.name}" đã có rồi.`);
+  }
+  return {
+    ...data,
+    events: events.some((e) => e.id === event.id)
+      ? events.map((e) => (e.id === event.id ? event : e))
+      : [event, ...events],
+  };
+}
+
+/** Xoá sự kiện. Các khoản đã ghi vẫn giữ, chỉ thôi gắn với sự kiện. */
+export function removeEvent(data: FinanceData, id: string): FinanceData {
+  return {
+    ...data,
+    events: data.events?.filter((e) => e.id !== id),
+    transactions: data.transactions.map((t) => (t.eventId === id ? { ...t, eventId: undefined } : t)),
+  };
+}
+
 /** Xoá khoản nhỏ khỏi danh sách chọn. Khoản đã ghi, khoản lặp lại và số dư không đổi. */
 export function removeCategory(data: FinanceData, id: string): FinanceData {
   return { ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, deleted: true } : c)) };
@@ -382,7 +412,7 @@ export function parseSaved(json: string | null): FinanceData {
       : saved;
   const valid =
     data?.version === 2 &&
-    [data.banks, data.categories].every(
+    [data.banks, data.categories, data.events ?? []].every(
       (list) =>
         Array.isArray(list) &&
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
