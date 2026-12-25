@@ -6,11 +6,11 @@ import { Badge, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet } from './EntrySheet';
 import {
-  describeEntry, formatDate, formatVnd, type FinanceData, type Transaction, type Transfer,
+  describeEntry, formatDate, formatVnd, moneyIn, type Entry, type FinanceData,
 } from './model';
 
 /** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. */
-export function EntryRow({ entry: t, data }: { entry: Transaction | Transfer; data: FinanceData }) {
+export function EntryRow({ entry: t, data }: { entry: Entry; data: FinanceData }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const { title, wallet } = describeEntry(data, t);
@@ -18,7 +18,10 @@ export function EntryRow({ entry: t, data }: { entry: Transaction | Transfer; da
   let sign = '';
   let color = c.text;
   let look: { icon: IconName; color: string } = { icon: 'swap-horizontal', color: '#4F6470' };
-  if ('kind' in t && t.kind === 'income') {
+  if ('person' in t) {
+    sign = moneyIn(t.type) ? '+' : '-';
+    look = { icon: 'handshake', color: '#6A4BB0' };
+  } else if ('kind' in t && t.kind === 'income') {
     sign = '+';
     color = c.income;
     look = { icon: 'cash-plus', color: '#1E7A3C' };
