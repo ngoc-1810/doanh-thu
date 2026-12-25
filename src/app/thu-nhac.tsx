@@ -20,12 +20,22 @@ export default function ThuNhacScreen() {
   const [denied, setDenied] = useState(false);
 
   useEffect(() => {
+    let unmounted = false;
+    let stop = () => {};
     Storage.getItem(KEY)
       .then((saved) => saved && setActive(JSON.parse(saved)))
-      .catch(console.error);
-    return onReminderDone((key) => {
-      if (key === KEY) finish();
-    });
+      .catch(console.error)
+      // Nghe sau khi đọc xong, để dữ liệu cũ không ghi đè lần bấm Hoàn thành vừa mở app.
+      .finally(() => {
+        if (unmounted) return;
+        stop = onReminderDone((key) => {
+          if (key === KEY) finish();
+        });
+      });
+    return () => {
+      unmounted = true;
+      stop();
+    };
   }, []);
 
   function finish() {
@@ -54,6 +64,8 @@ export default function ThuNhacScreen() {
       setActive(next);
       setMessage('');
     } catch (error) {
+      // Lưu lỗi thì màn hình không có chỗ để hủy, nên bỏ luôn chuỗi vừa đặt.
+      await cancelReminder(KEY).catch(console.error);
       setMessage(`Không đặt được lời nhắc: ${error}`);
     }
   }
