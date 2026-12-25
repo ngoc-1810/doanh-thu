@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useColors } from '../theme';
+import { Badge, type IconName } from '../ui';
+import { lookOf } from './category-look';
+import { EntrySheet } from './EntrySheet';
+import {
+  describeEntry, formatDate, formatVnd, type FinanceData, type Transaction, type Transfer,
+} from './model';
+
+/** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. */
+export function EntryRow({ entry: t, data }: { entry: Transaction | Transfer; data: FinanceData }) {
+  const c = useColors();
+  const [editing, setEditing] = useState(false);
+  const { title, wallet } = describeEntry(data, t);
+
+  let sign = '';
+  let color = c.text;
+  let look: { icon: IconName; color: string } = { icon: 'swap-horizontal', color: '#4F6470' };
+  if ('kind' in t && t.kind === 'income') {
+    sign = '+';
+    color = c.income;
+    look = { icon: 'cash-plus', color: '#1E7A3C' };
+  } else if ('kind' in t) {
+    sign = '-';
+    color = c.danger;
+    look = lookOf(data.categories.find((x) => x.id === t.categoryId));
+  }
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Sửa hoặc xoá khoản này"
+        onPress={() => setEditing(true)}
+        style={styles.row}
+      >
+        <Badge {...look} />
+        <View style={styles.flex}>
+          <Text style={[styles.text, { color: c.text }]}>{title}</Text>
+          <Text style={{ fontSize: 13, color: c.muted }}>
+            {[formatDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        <Text style={[styles.amount, { color }]}>
+          {sign}
+          {formatVnd(t.amount)}
+        </Text>
+      </Pressable>
+      {editing && <EntrySheet data={data} entry={t} onClose={() => setEditing(false)} />}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
+  text: { fontSize: 16, fontWeight: '600' },
+  amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+});

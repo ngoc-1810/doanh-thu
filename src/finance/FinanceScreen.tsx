@@ -1,26 +1,23 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { useColors } from '../theme';
-import {
-  Badge, Card, Divider, ErrorText, Fab, FAB_SPACE, Screen, SectionTitle, TextButton, type IconName,
-} from '../ui';
-import { lookOf } from './category-look';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, Screen, SectionTitle, TextButton } from '../ui';
 import { BudgetCard } from './BudgetCard';
+import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
-import {
-  entriesOf, formatVnd, removeEntry, toDateString, totalBalance, walletsOf,
-  type FinanceData, type Transaction, type Transfer, type WalletId,
-} from './model';
+import { entriesOf, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { SearchSheet } from './SearchSheet';
 import { WalletsCard } from './WalletsCard';
 
 export function FinanceScreen() {
   const c = useColors();
   const { data, error } = useFinance();
+  const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState(false);
 
   if (!data) {
@@ -61,9 +58,7 @@ export function FinanceScreen() {
             <SectionTitle
               title="Đã ghi"
               right={
-                entries.length > 0 && (
-                  <Text style={{ fontSize: 14, color: c.muted }}>Chạm vào khoản để xoá</Text>
-                )
+                entries.length > 0 && <TextButton label="Tìm" onPress={() => setSearching(true)} />
               }
             />
             {entries.length === 0 && (
@@ -90,6 +85,7 @@ export function FinanceScreen() {
         )}
       />
       <Fab label="Ghi khoản" onPress={() => setAdding(true)} />
+      {searching && <SearchSheet data={data} onClose={() => setSearching(false)} />}
       {adding && <EntrySheet data={data} initialKind="expense" onClose={() => setAdding(false)} />}
     </Screen>
   );
@@ -133,76 +129,12 @@ function ThisMonth({ data }: { data: FinanceData }) {
   );
 }
 
-function EntryRow({ entry: t, data }: { entry: Transaction | Transfer; data: FinanceData }) {
-  const c = useColors();
-  const { update } = useFinance();
-  const [confirming, setConfirming] = useState(false);
-  const walletName = (id: WalletId) => walletsOf(data).find((w) => w.id === id)?.name;
-
-  let title = 'Chuyển tiền';
-  let sign = '';
-  let color = c.text;
-  let look: { icon: IconName; color: string } = { icon: 'swap-horizontal', color: '#4F6470' };
-  let wallet: string | undefined;
-  if ('from' in t) {
-    wallet = `${walletName(t.from)} → ${walletName(t.to)}`;
-  } else if (t.kind === 'income') {
-    wallet = walletName(t.wallet);
-    title = 'Khoản thu';
-    sign = '+';
-    color = c.income;
-    look = { icon: 'cash-plus', color: '#1E7A3C' };
-  } else {
-    const category = data.categories.find((x) => x.id === t.categoryId);
-    wallet = walletName(t.wallet);
-    title = category?.name ?? 'Khoản chi';
-    sign = '-';
-    color = c.danger;
-    look = lookOf(category);
-  }
-
-  return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Mở lựa chọn xoá"
-        accessibilityState={{ expanded: confirming }}
-        onPress={() => setConfirming(!confirming)}
-        style={styles.wallet}
-      >
-        <Badge {...look} />
-        <View style={styles.flex}>
-          <Text style={[styles.text, { color: c.text }]}>{title}</Text>
-          <Text style={{ fontSize: 13, color: c.muted }}>
-            {[t.date.split('-').reverse().join('/'), wallet, t.note].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-        <Text style={[styles.amount, { color }]}>
-          {sign}
-          {formatVnd(t.amount)}
-        </Text>
-      </Pressable>
-      {confirming && (
-        <View style={styles.row}>
-          <Text style={[styles.flex, { fontSize: 15, color: c.text }]}>Xoá hẳn khoản này?</Text>
-          <TextButton danger label="Xoá hẳn" onPress={() => update((d) => removeEntry(d, t.id))} />
-          <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
-        </View>
-      )}
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: FAB_SPACE },
   gap: { paddingVertical: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   total: { fontSize: 36, fontWeight: '700' },
-  wallet: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
-  text: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
   month: { flexDirection: 'row', gap: 8, paddingVertical: 8 },
   figure: { fontSize: 19, fontWeight: '700' },
   empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
