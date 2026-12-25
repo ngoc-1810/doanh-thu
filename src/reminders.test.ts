@@ -48,6 +48,11 @@ test('không vượt giới hạn thông báo chờ và báo đúng số đã đ
   expect(await scheduleReminder({ key: 'c', title: 'C', startAt: at(1) })).toBe(0);
 });
 
+test('thông báo tổng kết không chiếm chỗ của phần nhắc', async () => {
+  os.scheduled = Array.from({ length: 7 }, (_, i) => ({ identifier: `summary-${i}`, content: { data: { url: '/' } } }));
+  expect(await scheduleReminder({ key: 'a', title: 'A', startAt: at(1), count: 60 })).toBe(MAX_PENDING);
+});
+
 test('màn hình đăng ký muộn vẫn nhận nút Hoàn thành, đặt lại nhắc thì không nhận lại', async () => {
   await completeReminder('a');
   const late = jest.fn();
@@ -60,5 +65,39 @@ test('màn hình đăng ký muộn vẫn nhận nút Hoàn thành, đặt lại 
   expect(later).not.toHaveBeenCalledWith('a');
 
   await cancelReminder('a');
+  expect(os.scheduled).toEqual([]);
+});
+
+test('bấm Hoàn thành đúng lúc đang đặt lại thì vẫn dừng nhắc', async () => {
+  await scheduleReminder({ key: 'a', title: 'A', startAt: at(1) });
+  const rescheduling = scheduleReminder({ key: 'a', title: 'A', startAt: at(2) });
+  await Promise.all([rescheduling, completeReminder('a')]);
+  expect(os.scheduled).toEqual([]);
+});
+
+test('hai lời gọi cùng lúc với cùng key chỉ để lại một chuỗi', async () => {
+  const again = () => scheduleReminder({ key: 'a', title: 'A', startAt: at(1), count: 3 });
+  await Promise.all([again(), again()]);
+  expect(os.scheduled).toHaveLength(3);
+});
+
+test('lỗi giữa chừng thì không để lại chuỗi dở dang, lần gọi sau vẫn chạy', async () => {
+  const real = Notifications.scheduleNotificationAsync;
+  const spy = jest.spyOn(Notifications, 'scheduleNotificationAsync');
+  spy.mockImplementationOnce(real).mockRejectedValueOnce(new Error('hỏng'));
+  await expect(scheduleReminder({ key: 'a', title: 'A', startAt: at(1), count: 3 })).rejects.toThrow('hỏng');
+  expect(os.scheduled).toEqual([]);
+  spy.mockRestore();
+  expect(await scheduleReminder({ key: 'a', title: 'A', startAt: at(1), count: 3 })).toBe(3);
+});
+
+test('một listener lỗi vẫn không giữ lời nhắc chạy tiếp', async () => {
+  await scheduleReminder({ key: 'a', title: 'A', startAt: at(1) });
+  const stop = onReminderDone(() => {
+    throw new Error('hỏng');
+  });
+  await completeReminder('a').catch(() => {});
+  stop();
+  await cancelReminder('khác'); // Chờ hàng đợi chạy xong.
   expect(os.scheduled).toEqual([]);
 });

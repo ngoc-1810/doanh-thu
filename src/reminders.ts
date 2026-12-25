@@ -17,22 +17,36 @@ export type Reminder = {
   everyMinutes?: number;
 };
 
+// Đặt và hủy chạy lần lượt: hai lời gọi chồng nhau có thể đặt trùng chuỗi, vượt giới hạn hoặc bỏ sót lần hủy.
+let queue: Promise<unknown> = Promise.resolve();
+function inOrder<T>(task: () => Promise<T>): Promise<T> {
+  const result = queue.then(task);
+  queue = result.catch(() => {});
+  return result;
+}
+
 /**
  * Đặt sẵn một chuỗi thông báo, thay chuỗi cũ cùng key. Trả về số lần nhắc thật sự đã đặt:
  * ít hơn `count` khi gần chạm giới hạn, 0 khi mọi lần nhắc đều đã qua.
- * Khi đặt nhiều việc, await lần lượt từng lời gọi để giới hạn được tính đúng.
+ * Nếu có lỗi giữa chừng thì không còn lần nhắc nào của key này và lỗi được ném ra.
  */
-export async function scheduleReminder({
-  key,
-  title,
-  startAt,
-  count = 10,
-  everyMinutes = 2,
-}: Reminder): Promise<number> {
-  await cancelReminder(key);
-  doneKeys.delete(key);
+export function scheduleReminder(reminder: Reminder): Promise<number> {
+  doneKeys.delete(reminder.key);
+  return inOrder(async () => {
+    try {
+      return await scheduleNow(reminder);
+    } catch (error) {
+      await cancelNow(reminder.key);
+      throw error;
+    }
+  });
+}
 
-  const pending = await Notifications.getAllScheduledNotificationsAsync();
+async function scheduleNow({ key, title, startAt, count = 10, everyMinutes = 2 }: Reminder): Promise<number> {
+  await cancelNow(key);
+
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const pending = scheduled.filter((r) => r.content.data?.reminderKey);
   const times = Array.from({ length: count }, (_, i) => startAt.getTime() + i * everyMinutes * 60_000)
     .filter((time) => time > Date.now())
     .slice(0, Math.max(0, MAX_PENDING - pending.length));
@@ -63,7 +77,11 @@ export async function scheduleReminder({
 }
 
 /** Hủy các lần nhắc còn lại và gỡ các thông báo đã hiện của key này, không đụng tới thông báo khác. */
-export async function cancelReminder(key: string): Promise<void> {
+export function cancelReminder(key: string): Promise<void> {
+  return inOrder(() => cancelNow(key));
+}
+
+async function cancelNow(key: string): Promise<void> {
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const presented = (await Notifications.getPresentedNotificationsAsync()).map((n) => n.request);
   const mine = (r: Notifications.NotificationRequest) => r.content.data?.reminderKey === key;
@@ -80,8 +98,9 @@ const listeners = new Set<(key: string) => void>();
 /** Gọi khi người dùng bấm "Hoàn thành" trên thông báo. */
 export async function completeReminder(key: string): Promise<void> {
   doneKeys.add(key);
+  const cancelled = cancelReminder(key); // Hủy trước, để một listener lỗi không làm lời nhắc chạy tiếp.
   listeners.forEach((listener) => listener(key));
-  await cancelReminder(key);
+  await cancelled;
 }
 
 /**
