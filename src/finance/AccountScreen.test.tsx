@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
 
 import { AccountScreen } from './AccountScreen';
 import { FinanceProvider } from './FinanceContext';
@@ -8,8 +9,21 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}) },
 }));
 
+const openPage = async (initialUrl: string) => {
+  await renderRouter({ 'tai-khoan': AccountScreen }, { initialUrl, wrapper: FinanceProvider });
+  jest.useRealTimers();
+};
+
+test('đường dẫn mở thẳng một mục, bấm Đóng thì về danh mục', async () => {
+  await openPage('/tai-khoan?mo=debts');
+  await fireEvent.press(await screen.findByText('Đóng'));
+  expect(screen.queryByText('Đóng')).toBeNull();
+  await fireEvent.press(screen.getByText('Màu chủ đạo'));
+  expect(await screen.findByText('Đóng')).toBeTruthy();
+});
+
 test('đang sửa dở một khoản nhỏ thì chạm khoản khác không làm mất phần đang nhập', async () => {
-  await render(<AccountScreen />, { wrapper: FinanceProvider });
+  await openPage('/tai-khoan');
   await fireEvent.press(await screen.findByText('Khoản chi và ngân sách'));
   await fireEvent.press(await screen.findByText('Sữa'));
   await fireEvent.changeText(screen.getByLabelText('Tên khoản nhỏ'), 'Sữa tươi');

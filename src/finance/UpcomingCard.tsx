@@ -21,7 +21,7 @@ export function UpcomingCard({ data, today }: { data: FinanceData; today: string
               icon={x.date < today ? 'alert' : 'calendar-clock'}
               color={x.date < today ? '#A8432F' : '#1B6CB0'}
               value={`${x.date < today ? 'Quá hẹn' : formatDate(x.date).slice(0, 5)} · ${x.income ? '+' : '-'}${shortVnd(x.amount)}`}
-              onPress={() => router.navigate('/tai-khoan')}
+              onPress={() => router.navigate({ pathname: '/tai-khoan', params: { mo: x.page } })}
             />
           </View>
         ))}

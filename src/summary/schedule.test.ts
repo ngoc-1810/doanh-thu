@@ -71,7 +71,7 @@ test('nhắc 9 giờ sáng ngày hẹn trả nợ, chỉ 3 người gần hạn 
   const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
   expect(debts.map((r) => r.identifier)).toEqual(['summary-debt-nam', 'summary-debt-lan', 'summary-debt-hoa']);
   expect(debts[0]).toMatchObject({
-    content: { title: 'Hôm nay Nam hẹn trả bạn', body: 'Còn 50.000 đ.', data: { url: '/tai-khoan' } },
+    content: { title: 'Hôm nay Nam hẹn trả bạn', body: 'Còn 50.000 đ.', data: { url: '/tai-khoan?mo=debts' } },
     trigger: { date: new Date(2026, 11, 26, 9) },
   });
 });
