@@ -2,7 +2,9 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, xuất file và màu app.
+App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, nhắc nhở, xuất file, màu app và cập nhật.
+
+Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày.
 
 ## Vài khái niệm
 
@@ -74,7 +76,7 @@ Cài **Expo Go** từ Google Play, rồi làm như cách 1 (quét mã QR ngay tr
 
 ## Cập nhật ngay trong app
 
-Mỗi khi mã mới vào nhánh `main`, GitHub tự kiểm thử rồi đưa bản mới lên [Expo Update](https://docs.expo.dev/eas-update/introduction/). Lúc mở app có mạng, app tự tải bản mới, xong thì hiện nút **Cập nhật**. Không có mạng thì app vẫn mở bình thường. Dữ liệu trong máy không bị đụng tới.
+Mỗi khi mã mới vào nhánh `main`, GitHub tự kiểm thử rồi đưa bản mới lên [Expo Update](https://docs.expo.dev/eas-update/introduction/). Lúc mở app có mạng, app tự tải bản mới, xong thì hiện nút **Cập nhật**. Muốn tìm ngay thì vào **Tài khoản > Cập nhật app**. Không có mạng thì app vẫn mở bình thường. Dữ liệu trong máy không bị đụng tới.
 
 Chỉ APK và IPA đóng gói từ khi có tính năng này mới tự cập nhật được, Expo Go thì không. Thêm quyền điện thoại, thêm thư viện có phần gốc hoặc nâng SDK thì phải đóng gói và cài file mới: app cũ sẽ không nhận bản cập nhật không hợp với nó.
 
@@ -96,7 +98,7 @@ Các lựa chọn của Apple, tra ngày 25/12/2026:
 
 - Nhắc cách nhau 5 phút, tối đa 12 lần mỗi việc.
 - Tên app "Quản lý", mã app `com.quanlycanhan.app`, biểu tượng mặc định của Expo. Mã app cần chốt trước khi đưa lên App Store hoặc Google Play.
-- Dữ liệu chỉ lưu trong điện thoại, chưa sao lưu và chưa đồng bộ giữa các máy.
+- Dữ liệu chỉ lưu trong điện thoại, không sao lưu và chưa đồng bộ giữa các máy. Xoá app là mất dữ liệu; file CSV chỉ để xem, không nạp lại được.
 
 ## Cho người viết mã
 

@@ -10,6 +10,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
 
 test('đang sửa dở một khoản nhỏ thì chạm khoản khác không làm mất phần đang nhập', async () => {
   await render(<AccountScreen />, { wrapper: FinanceProvider });
+  await fireEvent.press(await screen.findByText('Khoản chi và ngân sách'));
   await fireEvent.press(await screen.findByText('Sữa'));
   await fireEvent.changeText(screen.getByLabelText('Tên khoản nhỏ'), 'Sữa tươi');
   await fireEvent.press(screen.getByText('Thể thao'));

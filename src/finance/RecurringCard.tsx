@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Card, Divider, SectionTitle, TextButton } from '../ui';
+import { Card, Divider, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
 import { describeEntry, formatDate, formatVnd, stopRecurring, type Every, type FinanceData } from './model';
 
@@ -17,7 +17,6 @@ export function RecurringCard({ data }: { data: FinanceData }) {
 
   return (
     <View>
-      <SectionTitle title="Khoản lặp lại" />
       <Card>
         {items.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>

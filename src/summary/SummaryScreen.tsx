@@ -6,14 +6,11 @@ import { lookOf } from '../finance/category-look';
 import { EntryRow } from '../finance/EntryRow';
 import { useFinance } from '../finance/FinanceContext';
 import {
-  entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
+  balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
 } from '../finance/model';
-import { requestNotificationPermission } from '../notifications';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
+import { Badge, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
 import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
-import { REMINDER_HOUR } from './reminders';
-import { syncReminders } from './schedule';
 import { SpendingChart } from './SpendingChart';
 import { spendingBars, summarize, type CategorySpend, type Summary } from './summary';
 
@@ -46,6 +43,14 @@ export function SummaryScreen() {
   const period = periodOf(kind, fromDateString(date));
   const summary = summarize(data.transactions, period);
   const { previous } = summary;
+  const balance = (label: string, day: string) => (
+    <View style={styles.flex}>
+      <Text style={[styles.small, { color: c.muted }]}>{label}</Text>
+      <Text style={[styles.text, { color: c.text }]} adjustsFontSizeToFit numberOfLines={1}>
+        {formatVnd(balanceAt(data, day))}
+      </Text>
+    </View>
+  );
   const move = (offset: number) =>
     router.setParams({ kind, date: periodOf(kind, fromDateString(date), offset).from });
 
@@ -92,6 +97,11 @@ export function SummaryScreen() {
           <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} kind={kind} />
           <Divider />
           <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} kind={kind} />
+          <Divider />
+          <View style={[styles.block, styles.row]}>
+            {balance('Số dư đầu kỳ', previous.period.to)}
+            {balance('Số dư cuối kỳ', period.to)}
+          </View>
         </Card>
 
         {summary.expense > 0 && (
@@ -107,8 +117,6 @@ export function SummaryScreen() {
         {summary.sources.length > 0 && (
           <CategoryList title="Thu theo mục" kind="income" data={data} summary={summary} />
         )}
-
-        <ReminderCard />
       </ScrollView>
     </Screen>
   );
@@ -122,7 +130,7 @@ function Figure(props: { label: string; color: string; now: number; before: numb
         <Text style={[styles.text, styles.flex, { color: c.text }]}>{props.label}</Text>
         <Text style={[styles.amount, { color: props.color }]}>{formatVnd(props.now)}</Text>
       </View>
-      <Text style={[styles.small, { color: c.muted }]}>{compare(props.now, props.before, props.kind)}</Text>
+      <Text style={[styles.small, { color: c.muted }]}>{capitalize(change(props.now, props.before))} so với {KIND_NAME[props.kind]} trước</Text>
     </View>
   );
 }
@@ -159,7 +167,6 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
                 category={find(spend.categoryId)}
                 total={income ? summary.income : summary.expense}
                 totalName={income ? 'tổng thu' : 'tổng chi'}
-                kind={period.kind}
               />
             </Pressable>
           </View>
@@ -168,6 +175,14 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
       {picked !== undefined && (
         <Sheet title={nameOf(picked)} closeLabel="Đóng" onClose={() => setPicked(undefined)}>
           <Text style={[styles.middle, { color: c.muted }]}>{periodName(period)}</Text>
+          {!income && entries.length > 0 && (
+            <Card>
+              <SpendingChart
+                bars={spendingBars(data.transactions.filter((t) => t.categoryId === picked), period)}
+                kind={period.kind}
+              />
+            </Card>
+          )}
           <Card>
             {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
             {entries.map((t, i) => (
@@ -189,7 +204,6 @@ function CategoryRow(props: {
   category: Category | undefined;
   total: number;
   totalName: string;
-  kind: PeriodKind;
 }) {
   const c = useColors();
   const { amount, previous } = props.spend;
@@ -209,58 +223,18 @@ function CategoryRow(props: {
           <View style={[styles.bar, { width: `${percent}%`, backgroundColor: look.color }]} />
         </View>
         <Text style={[styles.small, { color: c.muted }]}>
-          {percent}% {props.totalName}. {compare(amount, previous, props.kind)}
+          {percent}% {props.totalName} · {change(amount, previous)}
         </Text>
       </View>
     </View>
   );
 }
 
-function ReminderCard() {
-  const c = useColors();
-  const { data } = useFinance();
-  const [message, setMessage] = useState<string | null>(null);
-
-  const enable = async () => {
-    try {
-      if (!(await requestNotificationPermission())) {
-        setMessage('Thông báo đang tắt. Hãy bật cho app này trong phần Cài đặt của điện thoại.');
-        return;
-      }
-      await syncReminders(data?.transactions ?? [], data?.debts);
-      setMessage('Đã bật thông báo tổng kết.');
-    } catch {
-      setMessage('Chưa bật được thông báo. Hãy thử lại.');
-    }
-  };
-
-  return (
-    <View>
-      <SectionTitle title="Thông báo tổng kết" />
-      <Card>
-        <View style={styles.reminder}>
-          <Text style={[styles.reminderText, { color: c.text }]}>
-            Gửi lúc {REMINDER_HOUR} giờ Chủ nhật và {REMINDER_HOUR} giờ ngày cuối tháng.
-          </Text>
-          <Button soft icon="bell" label="Bật thông báo" onPress={enable} />
-          {message && (
-            <Text accessibilityLiveRegion="polite" style={[styles.reminderText, { color: c.text }]}>
-              {message}
-            </Text>
-          )}
-        </View>
-      </Card>
-    </View>
-  );
-}
-
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-function compare(now: number, before: number, kind: PeriodKind): string {
-  const name = KIND_NAME[kind];
-  if (now === before) return `Bằng ${name} trước.`;
-  const change = formatVnd(Math.abs(now - before));
-  return now > before ? `Nhiều hơn ${name} trước ${change}.` : `Ít hơn ${name} trước ${change}.`;
+function change(now: number, before: number): string {
+  if (now === before) return 'không đổi';
+  return `${now > before ? 'tăng' : 'giảm'} ${formatVnd(Math.abs(now - before))}`;
 }
 
 function periodName({ kind, from, to }: Period): string {
@@ -289,6 +263,4 @@ const styles = StyleSheet.create({
   categoryBody: { gap: 6 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   bar: { height: 8, borderRadius: 4 },
-  reminder: { paddingVertical: 12, gap: 12 },
-  reminderText: { fontSize: 15 },
 });

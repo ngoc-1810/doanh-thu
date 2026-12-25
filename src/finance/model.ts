@@ -174,6 +174,14 @@ export function totalBalance(data: FinanceData): number {
   return Object.values(walletBalances(data)).reduce((sum, balance) => sum + balance, 0);
 }
 
+/** Tổng tiền vào cuối ngày `date`, không tính các khoản ghi sau ngày đó. */
+export function balanceAt(data: FinanceData, date: string): number {
+  const until = <T extends Entry>(list: T[]) => list.filter((t) => t.date <= date);
+  return totalBalance({
+    ...data, transactions: until(data.transactions), transfers: until(data.transfers), debts: until(data.debts ?? []),
+  });
+}
+
 /** Lưu tên ngân hàng và số dư ban đầu của mọi ví. Ngân hàng đang có không được bỏ. */
 export function setWallets(
   data: FinanceData,
@@ -232,6 +240,16 @@ export function addTransaction(data: FinanceData, input: NewTransaction, id = ne
     note: input.note.trim(),
   };
   return { ...data, transactions: [transaction, ...data.transactions] };
+}
+
+/** Sửa số dư ví cho khớp số tiền thật, bằng cách ghi một khoản thu hoặc chi phần chênh lệch. */
+export function adjustBalance(data: FinanceData, wallet: WalletId, actual: number, date: string): FinanceData {
+  if (!isMoney(actual)) throw new Error('Số dư phải là số nguyên từ 0 trở lên.');
+  const change = actual - walletBalances(data)[wallet];
+  if (change === 0) return data;
+  const kind = change > 0 ? 'income' : 'expense';
+  const categoryId = change > 0 ? 'thu-khac' : 'khac';
+  return addTransaction(data, { kind, amount: Math.abs(change), wallet, categoryId, note: 'Điều chỉnh số dư', date });
 }
 
 export function addTransfer(data: FinanceData, input: NewTransfer, id = newId()): FinanceData {
@@ -327,21 +345,23 @@ export function describeEntry(data: FinanceData, t: Entry) {
   };
 }
 
+/** Bỏ dấu và viết thường: "Đổ xăng" -> "do xang". */
+export const toPlain = (text: string) =>
+  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+
 export type EntryFilter = { wallet?: WalletId; categoryId?: string; from?: string; to?: string };
 
 /** Tìm theo tên khoản, ví, ghi chú, ngày hoặc số tiền; gõ không dấu cũng ra. Kèm lọc theo ví, mục, khoảng ngày. */
 export function searchEntries(data: FinanceData, query: string, filter: EntryFilter = {}): Entry[] {
   const { wallet: inWallet, categoryId, from, to } = filter;
-  const plain = (text: string) =>
-    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
-  const words = plain(query).split(/\s+/).filter(Boolean);
+  const words = toPlain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0 && !Object.values(filter).some(Boolean)) return [];
   return entriesOf(data).filter((t) => {
     if ((from && t.date < from) || (to && t.date > to)) return false;
     if (inWallet && !('from' in t ? [t.from, t.to] : [t.wallet]).includes(inWallet)) return false;
     if (categoryId && !('kind' in t && t.categoryId === categoryId)) return false;
     const { title, wallet } = describeEntry(data, t);
-    const text = plain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
+    const text = toPlain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
     return words.every((word) => text.includes(word));
   });
 }
@@ -359,6 +379,12 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
     ? data.categories.map((c) => (c.id === category.id ? category : c))
     : [...data.categories, category];
   return { ...data, categories };
+}
+
+/** Đưa một khoản nhỏ lên đầu danh sách chọn. */
+export function moveCategoryFirst(data: FinanceData, id: string): FinanceData {
+  const isIt = (c: Category) => c.id === id;
+  return { ...data, categories: [...data.categories.filter(isIt), ...data.categories.filter((c) => !isIt(c))] };
 }
 
 /** Lưu một sự kiện: id đã có thì sửa, chưa có thì thêm lên đầu. */

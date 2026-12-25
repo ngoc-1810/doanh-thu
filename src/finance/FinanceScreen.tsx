@@ -1,17 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { addDays } from '../schedule/model';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, Screen, SectionTitle, TextButton } from '../ui';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
 import { BudgetCard } from './BudgetCard';
 import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
-import { entriesOf, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { entriesOf, formatDate, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { SearchSheet } from './SearchSheet';
 import { WalletsCard } from './WalletsCard';
 
@@ -32,8 +33,14 @@ export function FinanceScreen() {
     );
   }
 
-  const total = totalBalance(data);
   const entries = entriesOf(data);
+  const today = toDateString(new Date());
+  const dayName = (day: string) =>
+    ({ [today]: 'Hôm nay', [addDays(today, -1)]: 'Hôm qua' })[day] ?? formatDate(day);
+  const spent = new Map<string, number>(); // tổng chi của từng ngày
+  for (const t of data.transactions) {
+    if (t.kind === 'expense') spent.set(t.date, (spent.get(t.date) ?? 0) + t.amount);
+  }
 
   return (
     <Screen>
@@ -43,27 +50,20 @@ export function FinanceScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <>
-            <Text
-              style={[styles.total, { color: total < 0 ? c.danger : c.text }]}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-            >
-              {formatVnd(total)}
-            </Text>
-            <Text style={{ fontSize: 15, color: c.muted }}>Tổng tiền hiện có</Text>
+            <Title>Thu chi</Title>
+            <ErrorText>{error}</ErrorText>
             <View style={styles.gap}>
-              <ErrorText>{error}</ErrorText>
+              <Overview data={data} />
+              <WalletsCard data={data} />
             </View>
-            <WalletsCard data={data} />
-            <ThisMonth data={data} />
             <BudgetCard data={data} />
             <SectionTitle
               title="Đã ghi"
               right={
                 entries.length > 0 && (
                   <View style={styles.actions}>
-                    <TextButton label="Xem theo lịch" onPress={() => setCalendar(true)} />
-                    <TextButton label="Tìm, lọc" onPress={() => setSearching(true)} />
+                    <IconButton icon="calendar-month" label="Xem theo lịch" onPress={() => setCalendar(true)} />
+                    <IconButton icon="magnify" label="Tìm, lọc" onPress={() => setSearching(true)} />
                   </View>
                 )
               }
@@ -77,19 +77,26 @@ export function FinanceScreen() {
             )}
           </>
         }
-        renderItem={({ item, index }) => (
-          <View
-            style={[
-              styles.entry,
-              { backgroundColor: c.card },
-              index === 0 && styles.first,
-              index === entries.length - 1 && styles.last,
-            ]}
-          >
-            {index > 0 && <Divider />}
-            <EntryRow entry={item} data={data} />
-          </View>
-        )}
+        renderItem={({ item, index }) => {
+          const first = entries[index - 1]?.date !== item.date;
+          const last = entries[index + 1]?.date !== item.date;
+          return (
+            <>
+              {first && (
+                <View style={styles.day}>
+                  <Text accessibilityRole="header" style={[styles.dayText, { color: c.text }]}>{dayName(item.date)}</Text>
+                  {spent.has(item.date) && (
+                    <Text style={{ fontSize: 14, color: c.muted }}>Chi {formatVnd(spent.get(item.date)!)}</Text>
+                  )}
+                </View>
+              )}
+              <View style={[styles.entry, { backgroundColor: c.card }, first && styles.first, last && styles.last]}>
+                {!first && <Divider />}
+                <EntryRow entry={item} data={data} hideDate />
+              </View>
+            </>
+          );
+        }}
       />
       <Fab label="Ghi khoản" onPress={() => setAdding(true)} />
       {searching && <SearchSheet data={data} onClose={() => setSearching(false)} />}
@@ -99,11 +106,13 @@ export function FinanceScreen() {
   );
 }
 
-function ThisMonth({ data }: { data: FinanceData }) {
+/** Tổng tiền và thu chi tháng này. Chạm để sang Tổng kết. */
+function Overview({ data }: { data: FinanceData }) {
   const c = useColors();
+  const total = totalBalance(data);
   const month = summarize(data.transactions, periodOf('month', new Date()));
   const figure = (label: string, value: number, color: string) => (
-    <View style={[styles.flex, { alignItems: 'center' }]}>
+    <View style={styles.flex}>
       <Text style={{ fontSize: 14, color: c.muted }}>{label}</Text>
       <Text style={[styles.figure, { color }]} adjustsFontSizeToFit numberOfLines={1}>
         {formatVnd(value)}
@@ -111,40 +120,45 @@ function ThisMonth({ data }: { data: FinanceData }) {
     </View>
   );
   return (
-    <>
-      <SectionTitle
-        title="Tháng này"
-        right={
-          <TextButton
-            label="Xem tổng kết"
-            onPress={() =>
-              router.navigate({
-                pathname: '/tong-ket',
-                params: { kind: 'month', date: toDateString(new Date()) },
-              })
-            }
-          />
-        }
-      />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint="Xem tổng kết tháng này"
+      onPress={() =>
+        router.navigate({ pathname: '/tong-ket', params: { kind: 'month', date: toDateString(new Date()) } })
+      }
+    >
       <Card>
-        <View style={styles.month}>
-          {figure('Tổng chi', month.expense, c.danger)}
-          <View style={{ width: 1, backgroundColor: c.line }} />
-          {figure('Tổng thu', month.income, c.income)}
+        <View style={styles.block}>
+          <Text style={{ fontSize: 14, color: c.muted }}>Tổng tiền hiện có</Text>
+          <Text
+            style={[styles.total, { color: total < 0 ? c.danger : c.text }]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            {formatVnd(total)}
+          </Text>
+        </View>
+        <Divider />
+        <View style={[styles.block, styles.month]}>
+          {figure('Chi tháng này', month.expense, c.danger)}
+          {figure('Thu tháng này', month.income, c.income)}
         </View>
       </Card>
-    </>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: FAB_SPACE },
-  gap: { paddingVertical: 6 },
-  actions: { flexDirection: 'row', gap: 16 },
-  total: { fontSize: 36, fontWeight: '700' },
-  month: { flexDirection: 'row', gap: 8, paddingVertical: 8 },
+  content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE },
+  gap: { gap: 12 },
+  actions: { flexDirection: 'row' },
+  total: { fontSize: 32, fontWeight: '700' },
+  block: { paddingVertical: 12, gap: 2 },
+  month: { flexDirection: 'row', gap: 16 },
+  day: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 6 },
+  dayText: { fontSize: 15, fontWeight: '600' },
   figure: { fontSize: 19, fontWeight: '700' },
   empty: { fontSize: 15, paddingVertical: 16, textAlign: 'center' },
   entry: { paddingHorizontal: 16 },
