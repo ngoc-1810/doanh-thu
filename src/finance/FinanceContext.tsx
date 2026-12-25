@@ -32,7 +32,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const update: Finance['update'] = (change) => {
-    if (!latest.current) return;
+    // Màn hình chỉ hiện form khi đã có data; báo lỗi rõ nếu có nơi khác gọi quá sớm.
+    if (!latest.current) throw new Error('Dữ liệu thu chi chưa đọc xong, hãy thử lại.');
     const next = change(latest.current);
     latest.current = next;
     setData(next);
