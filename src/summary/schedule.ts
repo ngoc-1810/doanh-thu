@@ -2,9 +2,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { Transaction } from '../finance/model';
+import { SUMMARY_CHANNEL } from '../notifications';
 import { planReminders, REMINDER_ID_PREFIX } from './reminders';
-
-const CHANNEL_ID = 'tong-ket'; // tạo trong src/notifications.ts
 
 let queue: Promise<void> = Promise.resolve();
 
@@ -37,7 +36,7 @@ async function replaceReminders(transactions: readonly Transaction[]) {
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: at,
-        channelId: CHANNEL_ID,
+        channelId: SUMMARY_CHANNEL,
       },
     });
   }
