@@ -136,6 +136,13 @@ export function EntrySheet(props: {
     );
   };
 
+  // Mục thu và mục chi khác nhau, nên đổi loại thì chọn lại mục.
+  const changeKind = (next: EntryKind) => {
+    setKind(next);
+    setAddingCategory(false);
+    if (next !== kind) setCategoryId(null);
+  };
+
   const addEvent = () => {
     try {
       const id = newId();
@@ -208,7 +215,7 @@ export function EntrySheet(props: {
 
   return (
     <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
-      <Segmented options={KINDS} value={kind} onChange={setKind} />
+      <Segmented options={KINDS} value={kind} onChange={changeKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
       <Card>
@@ -317,14 +324,15 @@ export function EntrySheet(props: {
           </>
         )}
       </Card>
-      {kind === 'expense' && (
+      {(kind === 'expense' || kind === 'income') && (
         <View>
           <SectionTitle
-            title="Khoản nhỏ"
+            title={kind === 'income' ? 'Mục thu' : 'Khoản nhỏ'}
             right={!addingCategory && <TextButton label="Thêm khoản" onPress={() => setAddingCategory(true)} />}
           />
           {addingCategory ? (
             <CategoryEditor
+              income={kind === 'income'}
               onCancel={() => setAddingCategory(false)}
               onSaved={(id) => {
                 setCategoryId(id);
@@ -334,7 +342,7 @@ export function EntrySheet(props: {
           ) : (
             <View accessibilityRole="radiogroup" style={styles.grid}>
               {data.categories
-                .filter((x) => !x.deleted || x.id === categoryId)
+                .filter((x) => !!x.income === (kind === 'income') && (!x.deleted || x.id === categoryId))
                 .map((category) => {
                   const selected = category.id === categoryId;
                   return (

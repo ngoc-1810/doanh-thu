@@ -7,7 +7,8 @@ export const CATEGORY_ICONS = {
   bus: 'Đi lại', 'gas-station': 'Xăng', home: 'Nhà ở', 'lightning-bolt': 'Điện', water: 'Nước',
   wifi: 'Internet', phone: 'Điện thoại', school: 'Học tập', 'medical-bag': 'Túi y tế', pill: 'Thuốc', lipstick: 'Mỹ phẩm',
   'spray-bottle': 'Đồ dùng', 'glass-cocktail': 'Giao lưu',
-  'tshirt-crew': 'Quần áo', gift: 'Quà tặng', gamepad: 'Giải trí', shape: 'Khác',
+  'tshirt-crew': 'Quần áo', gift: 'Quà tặng', gamepad: 'Giải trí',
+  briefcase: 'Công việc', trophy: 'Thưởng', store: 'Bán hàng', percent: 'Tiền lãi', shape: 'Khác',
 } satisfies Partial<Record<IconName, string>>;
 export type CategoryIcon = keyof typeof CATEGORY_ICONS;
 

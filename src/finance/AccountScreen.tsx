@@ -20,8 +20,49 @@ import { WalletsCard } from './WalletsCard';
 export function AccountScreen() {
   const { accent, setAccent, colors: c } = useAccent();
   const { data, error } = useFinance();
-  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, hoặc 'new'
+  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, hoặc 'new', 'new-income'
   const stop = () => setEditing(null);
+  const categoryList = (income: boolean) => {
+    const adding = income ? 'new-income' : 'new';
+    return (
+      <View>
+        <SectionTitle
+          title={income ? 'Mục thu' : 'Khoản nhỏ và ngân sách'}
+          right={data && !editing && <TextButton label="Thêm khoản" onPress={() => setEditing(adding)} />}
+        />
+        <View style={styles.list}>
+          {editing === adding && <CategoryEditor income={income} onSaved={stop} onCancel={stop} />}
+          <Card>
+            {data?.categories.filter((x) => !x.deleted && !!x.income === income).map((category, i) => (
+              <View key={category.id}>
+                {i > 0 && <Divider />}
+                {editing === category.id ? (
+                  <View style={styles.editor}>
+                    <CategoryEditor category={category} onSaved={stop} onCancel={stop} />
+                  </View>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityHint="Sửa khoản nhỏ"
+                    disabled={editing !== null} // Đang sửa dở thì phải Lưu hoặc Huỷ trước, để không mất phần đang nhập.
+                    onPress={() => setEditing(category.id)}
+                    style={styles.row}
+                  >
+                    <Badge {...lookOf(category)} size={36} />
+                    <Text style={[styles.name, { color: c.text }]}>{category.name}</Text>
+                    {!!category.budget && (
+                      <Text style={{ fontSize: 14, color: c.muted }}>{formatVnd(category.budget)}/tháng</Text>
+                    )}
+                    <Icon name="chevron-right" color={c.muted} />
+                  </Pressable>
+                )}
+              </View>
+            ))}
+          </Card>
+        </View>
+      </View>
+    );
+  };
 
   return (
     <Screen>
@@ -34,42 +75,8 @@ export function AccountScreen() {
         <ErrorText>{error}</ErrorText>
         {data && <WalletsCard data={data} />}
         {data && <GoalsCard data={data} />}
-        <View>
-          <SectionTitle
-            title="Khoản nhỏ và ngân sách"
-            right={data && !editing && <TextButton label="Thêm khoản" onPress={() => setEditing('new')} />}
-          />
-          <View style={styles.list}>
-            {editing === 'new' && <CategoryEditor onSaved={stop} onCancel={stop} />}
-            <Card>
-              {data?.categories.filter((x) => !x.deleted).map((category, i) => (
-                <View key={category.id}>
-                  {i > 0 && <Divider />}
-                  {editing === category.id ? (
-                    <View style={styles.editor}>
-                      <CategoryEditor category={category} onSaved={stop} onCancel={stop} />
-                    </View>
-                  ) : (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityHint="Sửa khoản nhỏ"
-                      disabled={editing !== null} // Đang sửa dở thì phải Lưu hoặc Huỷ trước, để không mất phần đang nhập.
-                      onPress={() => setEditing(category.id)}
-                      style={styles.row}
-                    >
-                      <Badge {...lookOf(category)} size={36} />
-                      <Text style={[styles.name, { color: c.text }]}>{category.name}</Text>
-                      {!!category.budget && (
-                        <Text style={{ fontSize: 14, color: c.muted }}>{formatVnd(category.budget)}/tháng</Text>
-                      )}
-                      <Icon name="chevron-right" color={c.muted} />
-                    </Pressable>
-                  )}
-                </View>
-              ))}
-            </Card>
-          </View>
-        </View>
+        {categoryList(false)}
+        {categoryList(true)}
         {data && <RecurringCard data={data} />}
         {data && <EventsCard data={data} />}
         {data && <DebtsCard data={data} />}

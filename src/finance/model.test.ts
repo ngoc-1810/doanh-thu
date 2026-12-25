@@ -280,3 +280,21 @@ test('hẹn ngày trả: lấy theo lần vay ghi gần nhất, không được 
   expect(() => addDebt(start, { ...input, due: '2026-01-09' })).toThrow('hẹn trả');
   expect(debtsByPerson(addDebt(data, { ...input, type: 'collect', amount: 200_000 }))).toEqual([]);
 });
+
+test('mục thu: dữ liệu cũ được thêm một lần, khoản thu cũ giữ nguyên; mục thu và mục chi không lẫn nhau', () => {
+  const { hasIncomePresets: _, ...rest } = add(start, { kind: 'income' });
+  const old = { ...rest, categories: rest.categories.filter((c) => !c.income) };
+  const data = parseSaved(JSON.stringify(old));
+  expect(data.categories.slice(0, old.categories.length)).toEqual(old.categories);
+  expect(data.categories.filter((c) => c.income)).toHaveLength(6);
+  expect(data.transactions).toEqual(old.transactions);
+  expect(totalBalance(data)).toBe(totalBalance(start) + 50_000);
+  const removed = parseSaved(JSON.stringify(removeCategory(data, 'luong')));
+  expect(removed.categories.filter((c) => c.income && !c.deleted)).toHaveLength(5);
+
+  const paid = add(data, { kind: 'income', categoryId: 'luong' });
+  expect(describeEntry(paid, paid.transactions[0]).title).toBe('Lương');
+  expect(add(data, { kind: 'income', categoryId: 'sua' }).transactions[0].categoryId).toBeNull();
+  expect(() => add(data, { categoryId: 'luong' })).toThrow('khoản nhỏ');
+  expect(saveCategory(data, { id: 'x', name: 'Sữa', income: true }).categories.at(-1)?.id).toBe('x');
+});

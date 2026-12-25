@@ -35,6 +35,7 @@ test('tuần: chỉ tính từ thứ Hai đến hết Chủ nhật, so với tu�
     { categoryId: 'sua', amount: 75_000, previous: 50_000 },
     { categoryId: 'the-thao', amount: 0, previous: 70_000 },
   ]);
+  expect(s.sources).toEqual([{ categoryId: null, amount: 500_000, previous: 0 }]);
 });
 
 test('tháng: ngày đầu và ngày cuối tháng đều được tính', () => {

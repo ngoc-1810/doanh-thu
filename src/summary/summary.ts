@@ -10,23 +10,27 @@ export type Summary = Totals & {
   previous: Totals & { period: Period };
   /** Chi nhiều nhất đứng trước. Có cả khoản nhỏ chỉ phát sinh ở kỳ trước. */
   categories: CategorySpend[];
+  /** Như trên, với khoản thu. categoryId null là khoản thu không chọn mục. */
+  sources: CategorySpend[];
 };
 
 function totals(transactions: readonly Transaction[], period: { from: string; to: string }) {
   let income = 0;
   let expense = 0;
   const spent = new Map<string | null, number>();
+  const earned = new Map<string | null, number>();
   for (const t of transactions) {
     // Chuỗi YYYY-MM-DD so sánh theo chữ cũng chính là so sánh theo ngày.
     if (t.date < period.from || t.date > period.to) continue;
     if (t.kind === 'income') {
       income += t.amount;
+      earned.set(t.categoryId, (earned.get(t.categoryId) ?? 0) + t.amount);
     } else {
       expense += t.amount;
       spent.set(t.categoryId, (spent.get(t.categoryId) ?? 0) + t.amount);
     }
   }
-  return { income, expense, net: income - expense, spent };
+  return { income, expense, net: income - expense, spent, earned };
 }
 
 export type SpendingBar = { from: string; amount: number };
@@ -47,16 +51,25 @@ export function spendingBars(transactions: readonly Transaction[], period: Perio
   return bars;
 }
 
-export function summarize(transactions: readonly Transaction[], period: Period): Summary {
-  const previousPeriod = periodOf(period.kind, fromDateString(period.from), -1);
-  const { spent, ...current } = totals(transactions, period);
-  const { spent: previousSpent, ...previous } = totals(transactions, previousPeriod);
-  const categories = [...new Set([...spent.keys(), ...previousSpent.keys()])]
+function rank(now: Map<string | null, number>, before: Map<string | null, number>): CategorySpend[] {
+  return [...new Set([...now.keys(), ...before.keys()])]
     .map((categoryId) => ({
       categoryId,
-      amount: spent.get(categoryId) ?? 0,
-      previous: previousSpent.get(categoryId) ?? 0,
+      amount: now.get(categoryId) ?? 0,
+      previous: before.get(categoryId) ?? 0,
     }))
     .sort((a, b) => b.amount - a.amount || b.previous - a.previous);
-  return { period, ...current, previous: { period: previousPeriod, ...previous }, categories };
+}
+
+export function summarize(transactions: readonly Transaction[], period: Period): Summary {
+  const previousPeriod = periodOf(period.kind, fromDateString(period.from), -1);
+  const { spent, earned, ...current } = totals(transactions, period);
+  const { spent: previousSpent, earned: previousEarned, ...previous } = totals(transactions, previousPeriod);
+  return {
+    period,
+    ...current,
+    previous: { period: previousPeriod, ...previous },
+    categories: rank(spent, previousSpent),
+    sources: rank(earned, previousEarned),
+  };
 }

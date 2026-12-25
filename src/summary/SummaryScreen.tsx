@@ -1,18 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { lookOf } from '../finance/category-look';
+import { EntryRow } from '../finance/EntryRow';
 import { useFinance } from '../finance/FinanceContext';
-import { formatVnd, toDateString, type Category } from '../finance/model';
+import {
+  entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
+} from '../finance/model';
 import { requestNotificationPermission } from '../notifications';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Title } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, IconButton, Screen, SectionTitle, Segmented, Sheet, Title } from '../ui';
 import { fromDateString, isDateString, type Period, type PeriodKind, periodOf } from './period';
 import { REMINDER_HOUR } from './reminders';
 import { syncReminders } from './schedule';
 import { SpendingChart } from './SpendingChart';
-import { spendingBars, summarize, type CategorySpend } from './summary';
+import { spendingBars, summarize, type CategorySpend, type Summary } from './summary';
 
 const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', year: 'năm' };
 const KINDS = [
@@ -100,25 +103,10 @@ export function SummaryScreen() {
           </View>
         )}
 
-        <View>
-          <SectionTitle title="Chi theo khoản nhỏ" />
-          <Card>
-            {summary.categories.length === 0 && (
-              <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản chi nào.</Text>
-            )}
-            {summary.categories.map((spend, i) => (
-              <View key={spend.categoryId}>
-                {i > 0 && <Divider />}
-                <CategoryRow
-                  spend={spend}
-                  category={data.categories.find((x) => x.id === spend.categoryId)}
-                  total={summary.expense}
-                  kind={kind}
-                />
-              </View>
-            ))}
-          </Card>
-        </View>
+        <CategoryList title="Chi theo khoản nhỏ" kind="expense" data={data} summary={summary} />
+        {summary.sources.length > 0 && (
+          <CategoryList title="Thu theo mục" kind="income" data={data} summary={summary} />
+        )}
 
         <ReminderCard />
       </ScrollView>
@@ -139,10 +127,68 @@ function Figure(props: { label: string; color: string; now: number; before: numb
   );
 }
 
+/** Các mục chi hoặc thu trong kỳ. Chạm một mục để xem các khoản bên trong. */
+function CategoryList(props: { title: string; kind: TransactionKind; data: FinanceData; summary: Summary }) {
+  const c = useColors();
+  const { data, kind, summary } = props;
+  const { period } = summary;
+  const [picked, setPicked] = useState<string | null | undefined>(undefined); // null là khoản thu không chọn mục
+  const income = kind === 'income';
+  const spends = income ? summary.sources : summary.categories;
+  const find = (id: string | null) => data.categories.find((x) => x.id === id);
+  const nameOf = (id: string | null) => find(id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xóa');
+  const entries = entriesOf(data).filter(
+    (t) => 'kind' in t && t.kind === kind && t.categoryId === picked && period.from <= t.date && t.date <= period.to,
+  );
+  return (
+    <View>
+      <SectionTitle title={props.title} />
+      <Card>
+        {spends.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản chi nào.</Text>}
+        {spends.map((spend, i) => (
+          <View key={spend.categoryId}>
+            {i > 0 && <Divider />}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityHint="Xem các khoản"
+              onPress={() => setPicked(spend.categoryId)}
+            >
+              <CategoryRow
+                spend={spend}
+                name={nameOf(spend.categoryId)}
+                category={find(spend.categoryId)}
+                total={income ? summary.income : summary.expense}
+                totalName={income ? 'tổng thu' : 'tổng chi'}
+                kind={period.kind}
+              />
+            </Pressable>
+          </View>
+        ))}
+      </Card>
+      {picked !== undefined && (
+        <Sheet title={nameOf(picked)} closeLabel="Đóng" onClose={() => setPicked(undefined)}>
+          <Text style={[styles.middle, { color: c.muted }]}>{periodName(period)}</Text>
+          <Card>
+            {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
+            {entries.map((t, i) => (
+              <View key={t.id}>
+                {i > 0 && <Divider />}
+                <EntryRow entry={t} data={data} />
+              </View>
+            ))}
+          </Card>
+        </Sheet>
+      )}
+    </View>
+  );
+}
+
 function CategoryRow(props: {
   spend: CategorySpend;
+  name: string;
   category: Category | undefined;
   total: number;
+  totalName: string;
   kind: PeriodKind;
 }) {
   const c = useColors();
@@ -155,7 +201,7 @@ function CategoryRow(props: {
       <View style={[styles.flex, styles.categoryBody]}>
         <View style={styles.row}>
           <Text style={[styles.text, styles.flex, { color: c.text }]}>
-            {props.category?.name ?? 'Khoản đã xóa'}
+            {props.name}
           </Text>
           <Text style={[styles.amount, { color: c.text }]}>{formatVnd(amount)}</Text>
         </View>
@@ -163,7 +209,7 @@ function CategoryRow(props: {
           <View style={[styles.bar, { width: `${percent}%`, backgroundColor: look.color }]} />
         </View>
         <Text style={[styles.small, { color: c.muted }]}>
-          {percent}% tổng chi. {compare(amount, previous, props.kind)}
+          {percent}% {props.totalName}. {compare(amount, previous, props.kind)}
         </Text>
       </View>
     </View>
