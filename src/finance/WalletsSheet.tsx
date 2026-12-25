@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { useColors } from '../theme';
 import { Button, Card, Divider, ErrorText, Sheet } from '../ui';
 import { useFinance } from './FinanceContext';
-import { CASH, newId, setWallets, type FinanceData } from './model';
+import { CASH, newId, setWallets, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 
 export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: () => void }) {
@@ -23,23 +23,24 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
     }
   };
 
-  const balance = (id: string, label: string) => (
+  const setBank = (id: string, change: Partial<Bank>) =>
+    setBanks(banks.map((b) => (b.id === id ? { ...b, ...change } : b)));
+
+  const money = (title: string, label: string, value: number, onChange: (value: number) => void) => (
     <View style={styles.row}>
-      <Text style={{ fontSize: 16, color: c.muted }}>Số dư ban đầu</Text>
-      <MoneyInput
-        label={label}
-        style={[styles.money, { color: c.text }]}
-        value={opening[id]}
-        onChange={(value) => setOpening({ ...opening, [id]: value })}
-      />
+      <Text style={{ fontSize: 16, color: c.muted }}>{title}</Text>
+      <MoneyInput label={label} style={[styles.money, { color: c.text }]} value={value} onChange={onChange} />
       <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
     </View>
   );
+  const balance = (id: string, label: string) =>
+    money('Số dư ban đầu', label, opening[id], (value) => setOpening({ ...opening, [id]: value }));
 
   return (
     <Sheet title="Ví của tôi" closeLabel="Huỷ" onClose={onClose} onSave={save}>
       <Text style={{ fontSize: 15, color: c.muted }}>
-        Số dư ban đầu là số tiền trong ví trước khoản đầu tiên bạn ghi cho ví đó.
+        Số dư ban đầu là số tiền trong ví trước khoản đầu tiên bạn ghi cho ví đó. Mục tiêu tiết kiệm để
+        trống nếu không cần.
       </Text>
       <ErrorText>{error}</ErrorText>
       <Card>
@@ -54,20 +55,22 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
           <TextInput
             style={[styles.name, styles.input, { color: c.text }]}
             accessibilityLabel={`Tên ngân hàng ${i + 1}`}
-            placeholder="Tên ngân hàng, ví dụ Vietcombank"
+            placeholder="Tên, ví dụ Vietcombank, Quỹ mua xe"
             placeholderTextColor={c.muted}
             value={b.name}
-            onChangeText={(name) => setBanks(banks.map((x) => (x.id === b.id ? { ...x, name } : x)))}
+            onChangeText={(name) => setBank(b.id, { name })}
             maxLength={30}
           />
           <Divider />
           {balance(b.id, `Số dư ban đầu ngân hàng ${i + 1}`)}
+          <Divider />
+          {money('Mục tiêu tiết kiệm', `Mục tiêu tiết kiệm ${i + 1}`, b.goal ?? 0, (goal) => setBank(b.id, { goal }))}
         </Card>
       ))}
       <Button
         soft
         icon="plus"
-        label="Thêm ngân hàng"
+        label="Thêm ngân hàng hoặc quỹ"
         onPress={() => {
           const id = newId();
           setBanks([...banks, { id, name: '' }]);

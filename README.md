@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, khoản nhỏ, ngân sách mỗi tháng và màu app.
+App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, xuất file và màu app.
 
 ## Vài khái niệm
 

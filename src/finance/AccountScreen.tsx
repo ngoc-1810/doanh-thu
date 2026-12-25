@@ -8,11 +8,12 @@ import { CategoryEditor } from './CategoryEditor';
 import { DebtsCard } from './DebtsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
+import { GoalsCard } from './GoalsCard';
 import { formatVnd } from './model';
 import { RecurringCard } from './RecurringCard';
 import { WalletsCard } from './WalletsCard';
 
-/** Quản lý ở một chỗ: ví, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, xuất file, màu chủ đạo. */
+/** Quản lý ở một chỗ: ví, mục tiêu tiết kiệm, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, xuất file, màu chủ đạo. */
 export function AccountScreen() {
   const { accent, setAccent, colors: c } = useAccent();
   const { data, error } = useFinance();
@@ -29,6 +30,7 @@ export function AccountScreen() {
         <Title>Tài khoản</Title>
         <ErrorText>{error}</ErrorText>
         {data && <WalletsCard data={data} />}
+        {data && <GoalsCard data={data} />}
         <View>
           <SectionTitle
             title="Khoản nhỏ và ngân sách"

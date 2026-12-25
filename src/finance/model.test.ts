@@ -189,3 +189,12 @@ test('vay nợ đổi số dư ví, không thành thu chi, gộp theo người',
   expect(() => addDebt(start, debt({ person: ' ' }))).toThrow();
   expect(() => parseSaved(JSON.stringify({ ...data, debts: [{ ...debt({}), id: 'x', type: 'cho' }] }))).toThrow();
 });
+
+test('mục tiêu tiết kiệm của ví được lưu lại, đổi tên ví không làm mất, số sai thì từ chối', () => {
+  const withGoal = (goal: number) => setWallets(start, [{ ...start.banks[0], goal }], start.openingBalances);
+  const data = parseSaved(JSON.stringify(withGoal(5_000_000)));
+  expect(data.banks[0].goal).toBe(5_000_000);
+  const renamed = setWallets(data, [{ ...data.banks[0], name: 'Quỹ mua xe' }], data.openingBalances);
+  expect(renamed.banks[0]).toEqual({ id: 'account', name: 'Quỹ mua xe', goal: 5_000_000 });
+  expect(() => withGoal(-1)).toThrow();
+});
