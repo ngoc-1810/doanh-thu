@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Notifications from 'expo-notifications';
-import { DefaultTheme, router, ThemeProvider } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
 
-import LichScreen from '../app/index';
+import RootLayout from '../app/_layout';
+import TrangChuScreen from '../app/index';
+import LichScreen from '../app/lich';
 import { completeReminder } from '../reminders';
 import { addDays, toDay } from './model';
 import { reminderKey } from './plan';
@@ -10,23 +12,46 @@ import { addTask, deleteTask, listTasks } from './store';
 import { syncReminders } from './sync';
 
 jest.mock('../db', () => jest.requireActual('./testing/fake-db'));
+jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => {}, getItemSync: () => null } }));
 
-const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <ThemeProvider value={DefaultTheme}>{children}</ThemeProvider>
-);
-const navigate = jest.spyOn(router, 'navigate').mockImplementation(() => {});
+type Request = { content: { data: { reminderKey?: string } } };
+const { os } = Notifications as unknown as { os: { scheduled: Request[] } };
+/** Lời nhắc việc còn chờ, không tính thông báo tổng kết thu chi. */
+const pending = () => os.scheduled.filter((r) => r.content.data.reminderKey);
+
+const empty = () => null;
+const openApp = async (initialUrl: string) => {
+  await renderRouter(
+    { _layout: RootLayout, index: TrangChuScreen, lich: LichScreen, 'thu-chi': empty, 'tong-ket': empty, 'tai-khoan': empty },
+    { initialUrl },
+  );
+  jest.useRealTimers(); // renderRouter bật đồng hồ giả, làm việc đọc dữ liệu bị treo
+};
 
 beforeEach(async () => {
-  navigate.mockClear();
   for (const t of await listTasks()) await deleteTask(t.id);
   await syncReminders();
+});
+
+// Bài này đứng đầu: key đã bấm Hoàn thành ở bài khác được phát lại và mở tab Lịch.
+test('Trang chủ: hiện lịch đã hẹn, tích xong thì lưu, hết nhắc và tab Lịch thấy ngay', async () => {
+  await addTask({ title: 'Uống sữa', day: toDay(new Date()), time: '23:59', repeat: 'none' });
+  await openApp('/');
+  expect(screen).toHavePathname('/');
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Hoàn thành: Uống sữa' }));
+  await waitFor(async () => expect((await listTasks())[0].doneDays).toHaveLength(1));
+  await waitFor(() => expect(pending()).toEqual([]));
+
+  await fireEvent.press(screen.getByText('Xem lịch'));
+  await waitFor(() => expect(screen).toHavePathname('/lich'));
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Hoàn thành: Uống sữa' })).toBeChecked());
 });
 
 test('tích trên màn hình và bấm "Hoàn thành" trên thông báo đều lưu lại', async () => {
   const day = toDay(new Date());
   await addTask({ title: 'Uống sữa', day, time: '23:59', repeat: 'none' });
   const [t] = await listTasks();
-  await render(<LichScreen />, { wrapper });
+  await openApp('/lich');
   const box = await screen.findByRole('checkbox', { name: 'Hoàn thành: Uống sữa' });
 
   await fireEvent.press(box);
@@ -41,18 +66,17 @@ test('tích trên màn hình và bấm "Hoàn thành" trên thông báo đều l
 });
 
 test('app đã tắt hẳn, bấm "Hoàn thành" mở app: việc được tích, hết nhắc, mở đúng ngày của việc', async () => {
-  const { os } = Notifications as unknown as { os: { scheduled: unknown[] } };
   const yesterday = addDays(toDay(new Date()), -1);
   await addTask({ title: 'Nộp báo cáo', day: yesterday, time: '09:00', repeat: 'none' });
   await syncReminders();
-  expect(os.scheduled.length).toBeGreaterThan(0);
+  expect(pending()).not.toEqual([]);
   const [t] = await listTasks();
 
   await completeReminder(reminderKey(t.id, yesterday)); // xảy ra trước khi màn hình kịp hiện
-  await render(<LichScreen />, { wrapper });
+  await openApp('/'); // app luôn mở ở Trang chủ, tab Lịch chạy ngầm
 
   await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Hoàn thành: Nộp báo cáo' })).toBeChecked());
   expect(screen.getByText('Hôm qua')).toBeTruthy();
-  expect(navigate).toHaveBeenCalledWith('/');
-  await waitFor(() => expect(os.scheduled).toEqual([]));
+  await waitFor(() => expect(screen).toHavePathname('/lich'));
+  await waitFor(() => expect(pending()).toEqual([]));
 });

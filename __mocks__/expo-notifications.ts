@@ -22,3 +22,5 @@ export const cancelScheduledNotificationAsync = async (id: string) => {
 export const dismissNotificationAsync = async (id: string) => {
   os.presented = os.presented.filter((r) => r.identifier !== id);
 };
+export const useLastNotificationResponse = () => null;
+export const setNotificationHandler = () => {};
