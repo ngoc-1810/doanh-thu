@@ -1,0 +1,62 @@
+import { setDone, type Task } from './model';
+import { BUDGET, parseReminderKey, planReminders, reminderKey, type Reminder } from './plan';
+
+const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);
+const make = (id: number, over: Partial<Task> = {}): Task => ({
+  id, title: `Việc ${id}`, day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [], ...over,
+});
+const total = (list: Reminder[]) => list.reduce((s, r) => s + r.count, 0);
+
+test('khóa lời nhắc đọc ngược lại được, bỏ qua khóa của phần khác', () => {
+  expect(parseReminderKey(reminderKey(12, '2026-12-25'))).toEqual({ id: 12, day: '2026-12-25' });
+  expect(parseReminderKey('summary-week')).toBeNull();
+});
+
+test('chạy lại khi không có gì đổi thì không đặt hay hủy gì', () => {
+  const tasks = [make(1), make(2, { repeat: 'daily' })];
+  const { schedule } = planReminders(tasks, at(25, 8), []);
+  expect(planReminders(tasks, at(25, 8), schedule)).toEqual({ cancel: [], schedule: [] });
+});
+
+test('đang nhắc dở thì giữ nguyên, hết chuỗi mà chưa tích thì nhắc tiếp', () => {
+  const tasks = [make(1)];
+  const { schedule } = planReminders(tasks, at(25, 8), []);
+  expect(planReminders(tasks, at(25, 9, 7), schedule)).toEqual({ cancel: [], schedule: [] });
+  const again = planReminders(tasks, at(25, 12), schedule);
+  expect(again.cancel).toEqual([schedule[0].key]);
+  expect(again.schedule[0].startAt).toBe(at(25, 12, 5).getTime());
+});
+
+test('tích, xóa hoặc đổi giờ thì hủy chuỗi cũ', () => {
+  const { schedule } = planReminders([make(1)], at(25, 8), []);
+  const key = schedule[0].key;
+  expect(planReminders([setDone(make(1), '2026-12-25', true)], at(25, 9, 7), schedule)).toEqual({ cancel: [key], schedule: [] });
+  expect(planReminders([], at(25, 8), schedule)).toEqual({ cancel: [key], schedule: [] });
+  const moved = planReminders([make(1, { time: '10:00' })], at(25, 8), schedule);
+  expect(moved.cancel).toEqual([key]);
+  expect(moved.schedule[0].startAt).toBe(at(25, 10).getTime());
+});
+
+test('dời giờ từ tương lai về quá khứ thì nhắc ngay, không chờ giờ cũ', () => {
+  const { schedule } = planReminders([make(1, { time: '15:00' })], at(25, 10), []);
+  const moved = planReminders([make(1, { time: '09:00' })], at(25, 10), schedule);
+  expect(moved.schedule[0].startAt).toBe(at(25, 10, 5).getTime());
+});
+
+test.each([1, 3, 8, 20, 80])('với %i việc hằng ngày: không vượt giới hạn, việc nào được đặt cũng nhắc ít nhất một lần', (n) => {
+  const tasks = Array.from({ length: n }, (_, i) => make(i + 1, { repeat: 'daily' }));
+  const { schedule } = planReminders(tasks, at(25, 8), []);
+  expect(total(schedule)).toBeLessThanOrEqual(BUDGET);
+  expect(Math.min(...schedule.map((r) => r.count))).toBeGreaterThanOrEqual(1);
+  expect(new Set(schedule.map((r) => parseReminderKey(r.key)!.id)).size).toBe(Math.min(n, BUDGET));
+});
+
+test('các chuỗi đang chạy chiếm hết chỗ thì việc mới vẫn được nhắc', () => {
+  const old = [1, 2, 3, 4, 5].map((id) => make(id));
+  const { schedule } = planReminders(old, at(25, 8), []);
+  const many = [...old, ...Array.from({ length: 20 }, (_, i) => make(10 + i, { time: '11:00' }))];
+  const next = planReminders(many, at(25, 9, 1), schedule);
+  const added = next.schedule.filter((r) => parseReminderKey(r.key)!.id >= 10);
+  expect(added).toHaveLength(20);
+  expect(Math.min(...added.map((r) => r.count))).toBeGreaterThanOrEqual(1);
+});

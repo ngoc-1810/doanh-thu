@@ -7,7 +7,7 @@ export type Day = string;
 export type Time = string;
 
 export type Task = {
-  id: string;
+  id: number;
   title: string;
   /** Ngày làm; với việc lặp thì là ngày bắt đầu lặp. */
   day: Day;
