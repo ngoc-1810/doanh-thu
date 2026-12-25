@@ -15,13 +15,14 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 ## Mã
 
 - `src/finance/model.ts`: mọi phép tính tiền, là hàm thuần nhận và trả về `FinanceData`. Tiền là số nguyên VND. Màn hình chỉ đổi dữ liệu qua `update` của `useFinance`.
-- `src/ui.tsx`: thành phần dùng chung (`Card`, `Row`, `SectionTitle`, `Sheet`, `Button`). Dùng lại, không tự vẽ dòng hay nút riêng.
+- `src/ui.tsx`: thành phần dùng chung (`Card`, `Hero`, `Row`, `SectionTitle`, `Sheet`, `Button`). Dùng lại, không tự vẽ dòng hay nút riêng.
 - `src/theme.tsx`: màu cho nền sáng và tối. Không viết màu nền hay màu chữ trực tiếp trong màn hình.
 
 ## Giao diện
 
 - Mỗi màn hình chỉ có một nút chính. Phần ít dùng để thành một dòng trong tab Tài khoản, chạm vào mới mở.
 - Không hiện khung trống hay đoạn hướng dẫn dài.
+- Mỗi tab có nhiều nhất một thẻ `Hero` (nền dải màu, chữ trắng) cho con số quan trọng nhất. Bóng, dải màu lấy từ `useColors`, không tự đặt.
 - Đỏ chỉ dành cho tiền chi và cảnh báo, xanh lá cho tiền thu.
 
 ## Kiểm tra trước khi xong
