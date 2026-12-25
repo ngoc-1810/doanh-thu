@@ -4,6 +4,7 @@ import { Platform, Text, useColorScheme } from 'react-native';
 
 import { FinanceProvider } from '@/finance/FinanceContext';
 import { NotificationHandler } from '@/notifications';
+import { SummaryReminders } from '@/summary/SummaryReminders';
 
 const icon = (emoji: string) =>
   function TabIcon({ size }: { size: number }) {
@@ -16,9 +17,11 @@ export default function RootLayout() {
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
       {Platform.OS !== 'web' && <NotificationHandler />}
       <FinanceProvider>
+        <SummaryReminders />
         <Tabs>
           <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('📅') }} />
           <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('💰') }} />
+          <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('📊') }} />
           <Tabs.Screen name="thu-nhac" options={{ title: 'Thử nhắc', tabBarIcon: icon('🔔') }} />
         </Tabs>
       </FinanceProvider>

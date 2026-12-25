@@ -353,11 +353,11 @@ function showDate(date: string): string {
   return date.split('-').reverse().join('/');
 }
 
-const light = {
+export const light = {
   background: '#f3f5f4', card: '#fff', text: '#1b211e', muted: '#5d6661', border: '#8b9590',
   accent: '#17694a', onAccent: '#fff', danger: '#b3261e',
 };
-const dark: typeof light = {
+export const dark: typeof light = {
   background: '#101412', card: '#1c2320', text: '#e8edea', muted: '#a3aea8', border: '#6f7a74',
   accent: '#7fd1ac', onAccent: '#0d2a1d', danger: '#ffb4ab',
 };

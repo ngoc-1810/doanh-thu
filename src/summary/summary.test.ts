@@ -1,0 +1,87 @@
+import type { Transaction } from '../finance/model';
+import { periodOf } from './period';
+import { planReminders } from './reminders';
+import { summarize } from './summary';
+
+const tx = (date: string, kind: Transaction['kind'], amount: number, categoryId = 'khac') =>
+  ({
+    id: `${date}-${kind}-${amount}`,
+    kind,
+    amount,
+    wallet: 'cash',
+    categoryId: kind === 'income' ? null : categoryId,
+    note: '',
+    date,
+  }) satisfies Transaction;
+
+test('tuần: chỉ tính từ thứ Hai đến hết Chủ nhật, so với tuần trước', () => {
+  const s = summarize(
+    [
+      tx('2026-12-13', 'expense', 1), // Chủ nhật của hai tuần trước
+      tx('2026-12-14', 'expense', 50_000, 'sua'),
+      tx('2026-12-20', 'expense', 70_000, 'the-thao'),
+      tx('2026-12-21', 'income', 500_000),
+      tx('2026-12-21', 'expense', 30_000, 'sua'),
+      tx('2026-12-27', 'expense', 45_000, 'sua'),
+      tx('2026-12-27', 'expense', 100_000, 'an-uong'),
+      tx('2026-12-28', 'expense', 1), // thứ Hai tuần sau
+    ],
+    periodOf('week', new Date(2026, 11, 25)),
+  );
+  expect(s).toMatchObject({ income: 500_000, expense: 175_000, net: 325_000 });
+  expect(s.previous).toMatchObject({ income: 0, expense: 120_000, net: -120_000 });
+  expect(s.categories).toEqual([
+    { categoryId: 'an-uong', amount: 100_000, previous: 0 },
+    { categoryId: 'sua', amount: 75_000, previous: 50_000 },
+    { categoryId: 'the-thao', amount: 0, previous: 70_000 },
+  ]);
+});
+
+test('tháng: ngày đầu và ngày cuối tháng đều được tính', () => {
+  const s = summarize(
+    [
+      tx('2027-01-31', 'expense', 10_000),
+      tx('2027-02-01', 'expense', 20_000),
+      tx('2027-02-28', 'expense', 30_000),
+      tx('2027-03-01', 'expense', 1),
+    ],
+    periodOf('month', new Date(2027, 1, 14)),
+  );
+  expect(s.expense).toBe(50_000);
+  expect(s.previous.expense).toBe(10_000);
+});
+
+test('chưa có giao dịch thì mọi số bằng 0', () => {
+  expect(summarize([], periodOf('week', new Date(2026, 11, 25)))).toMatchObject({
+    income: 0,
+    expense: 0,
+    net: 0,
+    categories: [],
+  });
+});
+
+describe('thông báo tổng kết', () => {
+  test('đặt lúc 20 giờ Chủ nhật và 20 giờ ngày cuối tháng, kèm số của đúng kỳ', () => {
+    const plan = planReminders(
+      [tx('2026-12-01', 'income', 2_000_000), tx('2026-12-25', 'expense', 150_000)],
+      new Date(2026, 11, 25, 9),
+    );
+    expect(plan.map((r) => [r.id, r.at])).toEqual([
+      ['summary-week-2026-12-21', new Date(2026, 11, 27, 20)],
+      ['summary-week-2026-12-28', new Date(2027, 0, 3, 20)],
+      ['summary-week-2027-01-04', new Date(2027, 0, 10, 20)],
+      ['summary-week-2027-01-11', new Date(2027, 0, 17, 20)],
+      ['summary-month-2026-12-01', new Date(2026, 11, 31, 20)],
+      ['summary-month-2027-01-01', new Date(2027, 0, 31, 20)],
+      ['summary-month-2027-02-01', new Date(2027, 1, 28, 20)],
+    ]);
+    expect(plan[0].body).toBe('Thu 0 đ, chi 150.000 đ, chênh lệch -150.000 đ.');
+    expect(plan[4].body).toBe('Thu 2.000.000 đ, chi 150.000 đ, chênh lệch 1.850.000 đ.');
+    expect(plan[1].body).toBe('Chưa ghi khoản thu chi nào.');
+  });
+  test('đúng 20 giờ ngày cuối kỳ thì không đặt lại thông báo của kỳ đó', () => {
+    const ids = planReminders([], new Date(2026, 11, 31, 20)).map((r) => r.id);
+    expect(ids).not.toContain('summary-month-2026-12-01');
+    expect(ids).toContain('summary-week-2026-12-28');
+  });
+});

@@ -1,0 +1,44 @@
+import type { Transaction } from '../finance/model';
+import { fromDateString, type Period, periodOf } from './period';
+
+type Totals = { income: number; expense: number; net: number };
+
+export type CategorySpend = { categoryId: string | null; amount: number; previous: number };
+
+export type Summary = Totals & {
+  period: Period;
+  previous: Totals & { period: Period };
+  /** Chi nhiều nhất đứng trước. Có cả khoản nhỏ chỉ phát sinh ở kỳ trước. */
+  categories: CategorySpend[];
+};
+
+function totals(transactions: readonly Transaction[], period: Period) {
+  let income = 0;
+  let expense = 0;
+  const spent = new Map<string | null, number>();
+  for (const t of transactions) {
+    // Chuỗi YYYY-MM-DD so sánh theo chữ cũng chính là so sánh theo ngày.
+    if (t.date < period.from || t.date > period.to) continue;
+    if (t.kind === 'income') {
+      income += t.amount;
+    } else {
+      expense += t.amount;
+      spent.set(t.categoryId, (spent.get(t.categoryId) ?? 0) + t.amount);
+    }
+  }
+  return { income, expense, net: income - expense, spent };
+}
+
+export function summarize(transactions: readonly Transaction[], period: Period): Summary {
+  const previousPeriod = periodOf(period.kind, fromDateString(period.from), -1);
+  const { spent, ...current } = totals(transactions, period);
+  const { spent: previousSpent, ...previous } = totals(transactions, previousPeriod);
+  const categories = [...new Set([...spent.keys(), ...previousSpent.keys()])]
+    .map((categoryId) => ({
+      categoryId,
+      amount: spent.get(categoryId) ?? 0,
+      previous: previousSpent.get(categoryId) ?? 0,
+    }))
+    .sort((a, b) => b.amount - a.amount || b.previous - a.previous);
+  return { period, ...current, previous: { period: previousPeriod, ...previous }, categories };
+}
