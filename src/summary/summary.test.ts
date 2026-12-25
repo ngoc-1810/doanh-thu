@@ -1,7 +1,7 @@
 import type { Transaction } from '../finance/model';
 import { periodOf } from './period';
 import { planReminders } from './reminders';
-import { summarize } from './summary';
+import { spendingBars, summarize } from './summary';
 
 const tx = (date: string, kind: Transaction['kind'], amount: number, categoryId = 'khac') =>
   ({
@@ -84,4 +84,13 @@ describe('thông báo tổng kết', () => {
     expect(ids).not.toContain('summary-month-2026-12-01');
     expect(ids).toContain('summary-week-2026-12-28');
   });
+});
+
+test('biểu đồ: tuần 7 cột, tháng đủ số ngày, năm 12 cột, chỉ tính khoản chi', () => {
+  const list = [tx('2026-02-28', 'expense', 5), tx('2026-02-28', 'income', 9), tx('2026-03-01', 'expense', 7)];
+  const bars = (kind: 'week' | 'month' | 'year') => spendingBars(list, periodOf(kind, new Date(2026, 1, 28)));
+  expect(bars('week').map((b) => b.amount)).toEqual([0, 0, 0, 0, 0, 5, 7]);
+  expect(bars('month')).toHaveLength(28);
+  expect(bars('month').at(-1)).toEqual({ from: '2026-02-28', amount: 5 });
+  expect(bars('year').map((b) => b.amount)).toEqual([0, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 });

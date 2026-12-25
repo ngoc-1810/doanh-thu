@@ -1,6 +1,6 @@
 import { toDateString } from '../finance/model';
 
-export type PeriodKind = 'week' | 'month';
+export type PeriodKind = 'week' | 'month' | 'year';
 
 /** Một kỳ tổng kết. `from` và `to` là ngày địa phương YYYY-MM-DD, cả hai đều nằm trong kỳ. */
 export type Period = { kind: PeriodKind; from: string; to: string };
@@ -25,6 +25,9 @@ export function periodOf(kind: PeriodKind, date: Date, offset = 0): Period {
       // Ngày 0 của tháng sau chính là ngày cuối của tháng này.
       to: toDateString(new Date(year, month + offset + 1, 0)),
     };
+  }
+  if (kind === 'year') {
+    return { kind, from: toDateString(new Date(year + offset, 0, 1)), to: toDateString(new Date(year + offset, 11, 31)) };
   }
   const daysIntoWeek = (date.getDay() - WEEK_START + 7) % 7;
   const first = date.getDate() - daysIntoWeek + offset * 7;

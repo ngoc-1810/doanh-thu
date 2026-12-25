@@ -1,4 +1,4 @@
-import type { Transaction } from '../finance/model';
+import { toDateString, type Transaction } from '../finance/model';
 import { fromDateString, type Period, periodOf } from './period';
 
 type Totals = { income: number; expense: number; net: number };
@@ -12,7 +12,7 @@ export type Summary = Totals & {
   categories: CategorySpend[];
 };
 
-function totals(transactions: readonly Transaction[], period: Period) {
+function totals(transactions: readonly Transaction[], period: { from: string; to: string }) {
   let income = 0;
   let expense = 0;
   const spent = new Map<string | null, number>();
@@ -27,6 +27,24 @@ function totals(transactions: readonly Transaction[], period: Period) {
     }
   }
   return { income, expense, net: income - expense, spent };
+}
+
+export type SpendingBar = { from: string; amount: number };
+
+/** Tổng chi của từng cột trong biểu đồ: theo ngày với tuần và tháng, theo tháng với năm. */
+export function spendingBars(transactions: readonly Transaction[], period: Period): SpendingBar[] {
+  const bars: SpendingBar[] = [];
+  const step = (n: number) => {
+    const start = fromDateString(period.from);
+    if (period.kind === 'year') return periodOf('month', start, n);
+    start.setDate(start.getDate() + n);
+    const day = toDateString(start);
+    return { from: day, to: day };
+  };
+  for (let n = 0, bar = step(0); bar.from <= period.to; bar = step(++n)) {
+    bars.push({ from: bar.from, amount: totals(transactions, bar).expense });
+  }
+  return bars;
 }
 
 export function summarize(transactions: readonly Transaction[], period: Period): Summary {
