@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
+import { lunarOf } from './lunar';
 import { repeatName, toDate, validateTask, weekdaysOf, type Repeat } from './model';
 import type { TaskInput } from './store';
 
@@ -20,6 +21,7 @@ const REPEATS = [
   { value: 'daily', label: 'Ngày' },
   { value: 'weekly', label: 'Tuần' },
   { value: 'monthly', label: 'Tháng' },
+  { value: 'yearly', label: 'Năm' },
 ] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const weekly = (days: number[]): Repeat => `weekly:${days.join(',')}`;
@@ -33,6 +35,10 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
   const text = { color: c.text, fontSize: 16 };
 
   const days = weekdaysOf(task.repeat);
+  const isLunar = task.repeat.startsWith('lunar-');
+  const cycle = (task.repeat.startsWith('weekly') ? 'weekly' : task.repeat.replace('lunar-', '')) as (typeof REPEATS)[number]['value'];
+  const byDate = cycle === 'monthly' || cycle === 'yearly';
+  const lunar = lunarOf(task.day);
 
   const edit = (change: Partial<TaskInput>) => {
     setTask({ ...task, ...change });
@@ -86,7 +92,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
           <Text style={text}>Lặp lại</Text>
           <Segmented
             options={REPEATS}
-            value={task.repeat.startsWith('weekly') ? 'weekly' : (task.repeat as 'none' | 'daily' | 'monthly')}
+            value={cycle}
             onChange={(r) => edit({ repeat: r === 'weekly' ? weekly([toDate(task.day).getDay()]) : r })}
           />
           {task.repeat.startsWith('weekly') && (
@@ -108,6 +114,22 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
                   </Pressable>
                 );
               })}
+            </View>
+          )}
+          {byDate && (
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={text}>Theo âm lịch</Text>
+                <Text style={{ fontSize: 14, color: c.muted }}>
+                  {cycle === 'monthly' ? `Ngày ${lunar.day} âm mỗi tháng` : `Ngày ${lunar.day}/${lunar.month} âm mỗi năm`}
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Theo âm lịch"
+                value={isLunar}
+                onValueChange={(on) => edit({ repeat: on ? `lunar-${cycle}` : cycle })}
+                trackColor={{ true: c.accent }}
+              />
             </View>
           )}
           {task.repeat === 'monthly' && Number(task.day.slice(8)) > 28 && (

@@ -73,6 +73,23 @@ test('việc hằng tuần theo thứ: đúng ngày, chỉ nhắc lần gần nh
   expect([repeatName('weekly:0,3,1'), repeatName('monthly'), repeatName('none')]).toEqual(['T2, T4, CN', 'Hằng tháng', '']);
 });
 
+test('việc hằng năm và việc theo âm lịch', () => {
+  const on = (repeat: Task['repeat'], day: string, days: string[]) =>
+    days.map((d) => occurrencesOn([{ ...daily, repeat, day }], d).length);
+  expect(on('yearly', '2024-02-29', ['2025-02-28', '2028-02-28', '2028-02-29', '2027-03-28', '2023-02-28'])).toEqual([1, 0, 1, 0, 0]);
+  // Giỗ 17/11 âm: 25/12/2026 rồi 14/12/2027.
+  expect(on('lunar-yearly', '2026-12-25', ['2027-12-14', '2027-12-25', '2027-01-24'])).toEqual([1, 0, 0]);
+  expect(nextOccurrence({ ...daily, repeat: 'lunar-yearly', day: '2026-12-25' }, new Date(2026, 11, 26))?.day).toBe('2027-12-14');
+  // Rằm hằng tháng, kể cả tháng nhuận; hằng năm thì bỏ tháng nhuận.
+  expect(on('lunar-monthly', '2025-01-14', ['2025-07-09', '2025-08-08', '2025-08-09'])).toEqual([1, 1, 0]);
+  expect(on('lunar-yearly', '2024-07-20', ['2025-07-09', '2025-08-08'])).toEqual([1, 0]);
+  // Ngày 30 âm, tháng thiếu thì làm ngày 29: giao thừa 2027 là 29/12 âm.
+  expect(on('lunar-yearly', '2024-02-09', ['2027-02-05', '2027-02-04'])).toEqual([1, 0]);
+  expect(nextOccurrence({ ...daily, repeat: 'yearly', day: '2028-05-01' }, new Date(2026, 11, 26))?.day).toBe('2028-05-01');
+  expect(validateTask({ ...daily, repeat: 'lunar-yearly' })).toBeNull();
+  expect(repeatName('lunar-monthly')).toBe('Hằng tháng, âm lịch');
+});
+
 test('việc hằng tháng ngày 31 làm vào ngày cuối của tháng ngắn', () => {
   const rent: Task = { ...daily, repeat: 'monthly', day: '2026-12-31' };
   expect(['2027-01-31', '2027-02-28', '2027-03-28'].map((d) => occurrencesOn([rent], d).length)).toEqual([1, 1, 0]);

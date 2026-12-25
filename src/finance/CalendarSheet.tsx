@@ -5,8 +5,9 @@ import { MonthCalendar } from '../schedule/month-calendar';
 import { summarize } from '../summary/summary';
 import { periodOf } from '../summary/period';
 import { useColors } from '../theme';
-import { Card, Divider, SectionTitle, Sheet } from '../ui';
+import { Button, Card, Divider, SectionTitle, Sheet } from '../ui';
 import { EntryRow } from './EntryRow';
+import { EntrySheet } from './EntrySheet';
 import { entriesOf, formatDate, formatVnd, shortVnd, toDateString, type FinanceData } from './model';
 
 /** Thu chi theo lịch tháng: dưới mỗi ngày là tổng chi, tổng thu; chạm một ngày để xem các khoản. */
@@ -14,6 +15,7 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
   const c = useColors();
   const [today] = useState(() => toDateString(new Date()));
   const [day, setDay] = useState(today);
+  const [adding, setAdding] = useState(false);
   const totalsOf = (d: string) => {
     let income = 0;
     let expense = 0;
@@ -69,6 +71,8 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
           ))}
         </Card>
       </View>
+      {day <= today && <Button soft icon="plus" label="Ghi khoản cho ngày này" onPress={() => setAdding(true)} />}
+      {adding && <EntrySheet data={data} prefill={{ date: day }} onClose={() => setAdding(false)} />}
     </Sheet>
   );
 }
