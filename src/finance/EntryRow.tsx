@@ -15,6 +15,7 @@ export function EntryRow({ entry: t, data }: { entry: Entry; data: FinanceData }
   const [editing, setEditing] = useState(false);
   const { title, wallet } = describeEntry(data, t);
 
+  const category = 'kind' in t ? data.categories.find((x) => x.id === t.categoryId) : undefined;
   let sign = '';
   let color = c.text;
   let look: { icon: IconName; color: string } = { icon: 'swap-horizontal', color: '#4F6470' };
@@ -24,11 +25,11 @@ export function EntryRow({ entry: t, data }: { entry: Entry; data: FinanceData }
   } else if ('kind' in t && t.kind === 'income') {
     sign = '+';
     color = c.income;
-    look = { icon: 'cash-plus', color: '#1E7A3C' };
+    look = category ? lookOf(category) : { icon: 'cash-plus', color: '#1E7A3C' };
   } else if ('kind' in t) {
     sign = '-';
     color = c.danger;
-    look = lookOf(data.categories.find((x) => x.id === t.categoryId));
+    look = lookOf(category);
   }
 
   return (

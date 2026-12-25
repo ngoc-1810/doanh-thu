@@ -8,9 +8,10 @@ import { useFinance } from './FinanceContext';
 import { newId, removeCategory, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
 
-/** Thêm khoản nhỏ mới, hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
+/** Thêm khoản nhỏ mới (`income`: mục thu), hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
 export function CategoryEditor(props: {
   category?: Category;
+  income?: boolean;
   onSaved: (id: string) => void;
   onCancel: () => void;
 }) {
@@ -22,10 +23,12 @@ export function CategoryEditor(props: {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const income = props.category ? props.category.income : props.income;
+
   const save = () => {
     const id = props.category?.id ?? newId();
     try {
-      update((d) => saveCategory(d, { id, name, ...look, budget }));
+      update((d) => saveCategory(d, { id, name, ...look, budget, ...(income && { income }) }));
       props.onSaved(id);
     } catch (e) {
       setError((e as Error).message);
@@ -40,7 +43,7 @@ export function CategoryEditor(props: {
           <TextInput
             style={[styles.input, { backgroundColor: c.background, color: c.text }]}
             accessibilityLabel="Tên khoản nhỏ"
-            placeholder="Tên khoản, ví dụ Cà phê"
+            placeholder={income ? 'Tên khoản, ví dụ Làm thêm' : 'Tên khoản, ví dụ Cà phê'}
             placeholderTextColor={c.muted}
             value={name}
             onChangeText={setName}
@@ -49,16 +52,20 @@ export function CategoryEditor(props: {
             autoFocus={!props.category}
           />
         </View>
-        <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách mỗi tháng (để trống nếu không đặt)</Text>
-        <View style={styles.name}>
-          <MoneyInput
-            label="Ngân sách mỗi tháng"
-            style={[styles.input, { backgroundColor: c.background, color: c.text }]}
-            value={budget}
-            onChange={setBudget}
-          />
-          <Text style={{ fontSize: 17, color: c.text }}>đ</Text>
-        </View>
+        {!income && (
+          <>
+            <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách mỗi tháng (để trống nếu không đặt)</Text>
+            <View style={styles.name}>
+              <MoneyInput
+                label="Ngân sách mỗi tháng"
+                style={[styles.input, { backgroundColor: c.background, color: c.text }]}
+                value={budget}
+                onChange={setBudget}
+              />
+              <Text style={{ fontSize: 17, color: c.text }}>đ</Text>
+            </View>
+          </>
+        )}
         <Text style={{ fontSize: 14, color: c.muted }}>Biểu tượng</Text>
         <View accessibilityRole="radiogroup" style={styles.grid}>
           {(Object.keys(CATEGORY_ICONS) as CategoryIcon[]).map((icon) => (

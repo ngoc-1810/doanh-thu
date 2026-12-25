@@ -11,6 +11,7 @@ export type Bank = { id: WalletId; name: string; goal?: number; deleted?: boolea
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên và biểu tượng.
 export type Category = {
   id: string; name: string; icon?: string; color?: string; budget?: number; deleted?: boolean;
+  income?: boolean; // mục của khoản thu, ví dụ Lương
 };
 
 export type Transaction = {
@@ -18,7 +19,7 @@ export type Transaction = {
   kind: TransactionKind;
   amount: number; // luôn > 0, chiều cộng/trừ nằm ở kind
   wallet: WalletId;
-  categoryId: string | null; // null với khoản thu
+  categoryId: string | null; // khoản thu có thể để null
   note: string;
   date: string; // YYYY-MM-DD theo giờ trên máy
   eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
@@ -75,6 +76,7 @@ export type FinanceData = {
   recurring?: Recurring[];
   events?: Event[];
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
+  hasIncomePresets?: boolean; // như trên, với mục thu
 };
 
 export const CASH = 'cash';
@@ -96,6 +98,15 @@ const PRESETS: Category[] = [
   { id: 'tien-nha', name: 'Tiền nhà', icon: 'home', color: '#A8432F' },
 ];
 
+const INCOME_PRESETS: Category[] = [
+  { id: 'luong', name: 'Lương', icon: 'briefcase', color: '#1E7A3C', income: true },
+  { id: 'thuong', name: 'Thưởng', icon: 'trophy', color: '#A65A00', income: true },
+  { id: 'ban-hang', name: 'Bán hàng', icon: 'store', color: '#1B6CB0', income: true },
+  { id: 'duoc-tang', name: 'Được tặng', icon: 'gift', color: '#B0306A', income: true },
+  { id: 'tien-lai', name: 'Tiền lãi', icon: 'percent', color: '#6A4BB0', income: true },
+  { id: 'thu-khac', name: 'Thu khác', icon: 'shape', color: '#4F6470', income: true },
+];
+
 export const EMPTY_DATA: FinanceData = {
   version: 2,
   // 'account' là ví Tài khoản của bản 1, giữ id để khoản cũ vẫn thuộc đúng ví.
@@ -107,10 +118,12 @@ export const EMPTY_DATA: FinanceData = {
     { id: 'the-thao', name: 'Thể thao' },
     ...PRESETS,
     { id: 'khac', name: 'Khác' },
+    ...INCOME_PRESETS,
   ],
   transactions: [],
   transfers: [],
   hasPresets: true,
+  hasIncomePresets: true,
 };
 
 /** Mọi ví, kể cả ví đã xoá. */
@@ -207,13 +220,15 @@ type NewTransfer = Omit<Transfer, 'id'>;
 export function addTransaction(data: FinanceData, input: NewTransaction, id = newId()): FinanceData {
   checkEntry(input);
   if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
-  if (input.kind === 'expense' && !data.categories.some((c) => c.id === input.categoryId)) {
+  const income = input.kind === 'income';
+  const category = data.categories.find((c) => c.id === input.categoryId && !!c.income === income);
+  if (!income && !category) {
     throw new Error('Hãy chọn khoản nhỏ cho khoản chi.');
   }
   const transaction: Transaction = {
     ...input,
     id,
-    categoryId: input.kind === 'expense' ? input.categoryId : null,
+    categoryId: category?.id ?? null,
     note: input.note.trim(),
   };
   return { ...data, transactions: [transaction, ...data.transactions] };
@@ -307,7 +322,7 @@ export function describeEntry(data: FinanceData, t: Entry) {
   if ('person' in t) return { title: `${DEBT_NAME[t.type]}: ${t.person}`, wallet: walletName(t.wallet) };
   const category = data.categories.find((c) => c.id === t.categoryId);
   return {
-    title: t.kind === 'income' ? 'Khoản thu' : (category?.name ?? 'Khoản chi'),
+    title: category?.name ?? (t.kind === 'income' ? 'Khoản thu' : 'Khoản chi'),
     wallet: walletName(t.wallet),
   };
 }
@@ -330,7 +345,7 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
   const category = { ...input, name: input.name.trim().normalize('NFC') };
   if (!category.name) throw new Error('Hãy nhập tên khoản nhỏ.');
   if (!isMoney(category.budget ?? 0)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
-  const same = (c: Category) => !c.deleted && c.name.toLowerCase() === category.name.toLowerCase();
+  const same = (c: Category) => !c.deleted && !!c.income === !!category.income && c.name.toLowerCase() === category.name.toLowerCase();
   if (data.categories.some((c) => c.id !== category.id && same(c))) {
     throw new Error(`Khoản "${category.name}" đã có rồi.`);
   }
@@ -371,9 +386,12 @@ export function removeCategory(data: FinanceData, id: string): FinanceData {
 }
 
 /** Thêm các khoản nhỏ có sẵn vào dữ liệu lưu từ bản cũ, đúng một lần. Tên người dùng đã đặt thì bỏ qua. */
-function addPresets(data: FinanceData): FinanceData {
+function addPresets(saved: FinanceData): FinanceData {
+  const data = saved.hasIncomePresets
+    ? saved
+    : { ...saved, categories: [...saved.categories, ...INCOME_PRESETS], hasIncomePresets: true };
   if (data.hasPresets) return data;
-  const names = new Set(data.categories.map((c) => c.name.toLowerCase()));
+  const names = new Set(data.categories.filter((c) => !c.income).map((c) => c.name.toLowerCase()));
   const missing = PRESETS.filter((p) => !names.has(p.name.toLowerCase()));
   const isOther = (c: Category) => c.id === 'khac'; // "Khác" luôn đứng cuối
   return {
