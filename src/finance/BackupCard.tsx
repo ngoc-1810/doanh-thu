@@ -1,45 +1,74 @@
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
+import { listTasks, replaceTasks } from '../schedule/store';
+import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
 import { Button, Card, SectionTitle, TextButton } from '../ui';
-import { pickBackup, saveBackup } from './export';
+import { loadBackup, pickBackup, saveBackup, type Backup } from './backup';
 import { useFinance } from './FinanceContext';
 import { applyRecurring, entriesOf, formatVnd, toDateString, totalBalance, type FinanceData } from './model';
 
-/** Lưu toàn bộ dữ liệu thu chi ra file, và khôi phục từ file đó khi đổi máy hoặc cài lại app. */
+/** Lưu thu chi và lịch ra file, và khôi phục từ file đó khi đổi máy hoặc cài lại app. */
 export function BackupCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
   const [message, setMessage] = useState<string | null>(null);
-  const [picked, setPicked] = useState<FinanceData | null>(null); // đã chọn, chờ xác nhận
-  // Hoàn tác chỉ hiện khi chưa ghi gì thêm từ lúc khôi phục, để không làm mất khoản vừa ghi.
-  const [undo, setUndo] = useState<{ before: FinanceData; after: FinanceData } | null>(null);
+  const [picked, setPicked] = useState<{ backup: Backup; now: Backup } | null>(null); // đã chọn, chờ xác nhận
+  const [undo, setUndo] = useState<{ before: Backup; after: Backup } | null>(null);
+  const current = async (): Promise<Backup> => ({ finance: data, tasks: await listTasks() });
 
   const backup = async () => {
     setMessage(null);
     try {
-      if (await saveBackup(data)) setMessage('Đã tạo file sao lưu.');
-    } catch {
-      setMessage('Chưa tạo được file sao lưu. Hãy thử lại.');
+      if (await saveBackup(await current())) setMessage('Đã sao lưu.');
+    } catch (e) {
+      setMessage(`Chưa sao lưu được. Hãy bấm lại rồi chọn thư mục khác. ${(e as Error).message}`);
     }
   };
-  const pick = async () => {
+  const restore = async (read: () => Promise<Backup | null>) => {
     setMessage(null);
     try {
-      setPicked(await pickBackup());
-    } catch {
-      setMessage('File này không phải file sao lưu của app, hoặc đã hỏng. Dữ liệu trên máy không đổi.');
+      const backup = await read();
+      if (backup) setPicked({ backup, now: await current() });
+    } catch (e) {
+      setMessage(`Chưa khôi phục được. ${(e as Error).message}`);
     }
   };
-  const replace = (next: FinanceData, done: string) => {
-    const after = applyRecurring(next, toDateString(new Date()));
-    update(() => after);
-    setPicked(null);
-    setUndo(next === undo?.before ? null : { before: data, after });
-    setMessage(done);
+  /** Lịch thay trước: hỏng ở bước này thì thu chi cũng chưa đổi gì. */
+  const replace = async (next: Backup): Promise<Backup> => {
+    if (next.tasks) await replaceTasks(next.tasks);
+    const finance = applyRecurring(next.finance, toDateString(new Date()));
+    update(() => finance);
+    syncReminders().catch(console.error); // tab Lịch sẽ báo nếu chưa đặt được lời nhắc
+    return { finance, tasks: await listTasks() };
   };
-  const describe = (d: FinanceData) => `${entriesOf(d).length} khoản, tổng ${formatVnd(totalBalance(d))}`;
+  const confirm = async ({ backup, now }: NonNullable<typeof picked>) => {
+    setPicked(null);
+    try {
+      setUndo({ before: now, after: await replace(backup) });
+      setMessage('Đã khôi phục.');
+    } catch (e) {
+      setMessage(`Chưa khôi phục được. ${(e as Error).message}`);
+    }
+  };
+  // Chỉ hoàn tác khi chưa ghi gì thêm từ lúc khôi phục, để không làm mất phần vừa ghi.
+  const undoRestore = async ({ before, after }: NonNullable<typeof undo>) => {
+    setUndo(null);
+    try {
+      if (JSON.stringify(await listTasks()) !== JSON.stringify(after.tasks)) {
+        return setMessage('Lịch đã đổi từ lúc khôi phục nên không hoàn tác nữa, để không mất phần vừa sửa.');
+      }
+      await replace(before);
+      setMessage('Đã trả lại dữ liệu trước khi khôi phục.');
+    } catch (e) {
+      setMessage(`Chưa hoàn tác được. ${(e as Error).message}`);
+    }
+  };
+  const describe = ({ finance, tasks }: Backup) =>
+    [`${entriesOf(finance).length} khoản`, `tổng ${formatVnd(totalBalance(finance))}`, tasks && `${tasks.length} việc trong lịch`]
+      .filter(Boolean)
+      .join(', ');
   const text = { fontSize: 15, color: c.text };
 
   return (
@@ -48,37 +77,34 @@ export function BackupCard({ data }: { data: FinanceData }) {
       <Card>
         <View style={{ paddingVertical: 12, gap: 12 }}>
           <Text style={[text, { color: c.muted }]}>
-            File sao lưu giữ toàn bộ dữ liệu thu chi, không gồm lịch. File có số tiền của bạn và không đặt mật
-            khẩu, nên hãy cất ở nơi riêng tư.
+            Sao lưu cả thu chi và lịch vào thư mục Quanly, app tự tạo. File có số tiền của bạn và không đặt
+            mật khẩu, nên hãy cất ở nơi riêng tư.
           </Text>
-          {Platform.OS === 'ios' && (
-            <Text style={[text, { color: c.muted }]}>
-              Để cất vào iCloud: bấm Tạo file sao lưu, chọn Lưu vào Tệp rồi chọn iCloud Drive. Khi khôi phục thì
-              chọn lại file đó trong iCloud Drive.
-            </Text>
-          )}
+          <Text style={[text, { color: c.muted }]}>
+            {Platform.OS === 'ios'
+              ? 'Khi iPhone hỏi, chọn iCloud Drive rồi bấm Mở. Mỗi lần mở lại app chỉ hỏi một lần.'
+              : 'Khi điện thoại hỏi, chọn nơi cất. Mỗi lần mở lại app chỉ hỏi một lần.'}
+          </Text>
           {picked ? (
             <>
               <Text style={text}>
-                Thay dữ liệu đang có ({describe(data)}) bằng dữ liệu trong file ({describe(picked)})?
+                Thay dữ liệu đang có ({describe(picked.now)}) bằng bản sao lưu ({describe(picked.backup)})?
               </Text>
               <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
-                <TextButton danger label="Thay dữ liệu" onPress={() => replace(picked, 'Đã khôi phục.')} />
+                <TextButton danger label="Thay dữ liệu" onPress={() => confirm(picked)} />
                 <TextButton label="Giữ dữ liệu cũ" onPress={() => setPicked(null)} />
               </View>
             </>
           ) : (
             <>
-              <Button soft icon="content-save" label="Tạo file sao lưu" onPress={backup} />
-              <Button soft icon="restore" label="Khôi phục từ file" onPress={pick} />
+              <Button soft icon="content-save" label="Sao lưu" onPress={backup} />
+              <Button soft icon="restore" label="Khôi phục bản mới nhất" onPress={() => restore(loadBackup)} />
+              <TextButton label="Chọn file khác để khôi phục" onPress={() => restore(pickBackup)} />
             </>
           )}
           {message && <Text accessibilityLiveRegion="polite" style={text}>{message}</Text>}
-          {undo && undo.after === data && !picked && (
-            <TextButton
-              label="Hoàn tác khôi phục"
-              onPress={() => replace(undo.before, 'Đã trả lại dữ liệu trước khi khôi phục.')}
-            />
+          {undo && undo.after.finance === data && !picked && (
+            <TextButton label="Hoàn tác khôi phục" onPress={() => undoRestore(undo)} />
           )}
         </View>
       </Card>

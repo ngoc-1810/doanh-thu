@@ -65,6 +65,33 @@ export async function deleteTask(id: number): Promise<void> {
   await conn.runAsync('DELETE FROM schedule_done WHERE task_id = ?', [id]);
 }
 
+const onReplaced = new Set<() => void>();
+
+/** Báo cho màn hình Lịch đang mở đọc lại sau khi khôi phục. */
+export function onTasksReplaced(listener: () => void): () => void {
+  onReplaced.add(listener);
+  return () => void onReplaced.delete(listener);
+}
+
+/** Thay toàn bộ lịch khi khôi phục. Việc được cấp mã mới để lời nhắc cũ không bị nhầm là của việc mới. */
+export async function replaceTasks(tasks: Task[]): Promise<void> {
+  const conn = await db();
+  // Lỗi giữa chừng thì lịch cũ còn nguyên.
+  await conn.withTransactionAsync(async () => {
+    await conn.execAsync('DELETE FROM schedule_tasks; DELETE FROM schedule_done;');
+    for (const t of tasks) {
+      await addTask(t);
+      for (const day of t.doneDays) {
+        await conn.runAsync(
+          'INSERT OR IGNORE INTO schedule_done (task_id, day) VALUES ((SELECT MAX(id) FROM schedule_tasks), ?)',
+          [day],
+        );
+      }
+    }
+  });
+  onReplaced.forEach((listener) => listener());
+}
+
 export async function saveDone(id: number, day: Day, done: boolean): Promise<void> {
   await (await db()).runAsync(
     done

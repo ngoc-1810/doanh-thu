@@ -1,7 +1,7 @@
 import { File, Directory, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 
-import { describeEntry, entriesOf, formatDate, moneyIn, parseSaved, toDateString, type Entry, type FinanceData } from './model';
+import { describeEntry, entriesOf, formatDate, moneyIn, toDateString, type Entry, type FinanceData } from './model';
 
 /** Mọi khoản đã ghi dưới dạng CSV, mở được bằng Excel và Google Sheets. */
 export function toCsv(data: FinanceData): string {
@@ -23,33 +23,24 @@ export function toCsv(data: FinanceData): string {
     .join('\r\n')}\r\n`;
 }
 
+export const cancelled = (e: unknown) =>
+  ['ERR_PICKER_CANCELLED', 'ERR_FILE_PICKING_CANCELLED'].includes((e as { code?: string }).code ?? '');
+
 /** iPhone mở bảng chia sẻ; Android cho chọn thư mục để lưu. Trả về false khi người dùng đóng bảng chọn. */
-async function saveFile(name: string, type: string, text: string): Promise<boolean> {
+export async function exportCsv(data: FinanceData): Promise<boolean> {
+  const name = `thu-chi-${toDateString(new Date())}.csv`;
   if (Platform.OS === 'ios') {
     const file = new File(Paths.cache, name);
     file.create({ overwrite: true });
-    await file.write(text);
+    await file.write(toCsv(data));
     return (await Share.share({ url: file.uri })).action !== Share.dismissedAction;
   }
   try {
     const directory = await Directory.pickDirectoryAsync();
-    await directory.createFile(name, type).write(text);
+    await directory.createFile(name, 'text/csv').write(toCsv(data));
     return true;
   } catch (e) {
-    if ((e as { code?: string }).code === 'ERR_PICKER_CANCELLED') return false;
+    if (cancelled(e)) return false;
     throw e;
   }
-}
-
-const today = () => toDateString(new Date());
-
-export const exportCsv = (data: FinanceData) => saveFile(`thu-chi-${today()}.csv`, 'text/csv', toCsv(data));
-
-export const saveBackup = (data: FinanceData) =>
-  saveFile(`sao-luu-thu-chi-${today()}.json`, 'application/json', JSON.stringify(data));
-
-/** Cho chọn file sao lưu rồi đọc. Trả về null khi người dùng không chọn; báo lỗi khi file không đúng. */
-export async function pickBackup(): Promise<FinanceData | null> {
-  const picked = await File.pickFileAsync({});
-  return picked.canceled ? null : parseSaved(await picked.result.text());
 }

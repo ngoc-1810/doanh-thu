@@ -5,6 +5,16 @@ const db = new DatabaseSync(':memory:');
 const conn = {
   execAsync: async (sql: string) => db.exec(sql),
   runAsync: async (sql: string, args: (string | number)[]) => db.prepare(sql).run(...args),
+  withTransactionAsync: async (work: () => Promise<void>) => {
+    db.exec('BEGIN');
+    try {
+      await work();
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  },
   getAllAsync: async (sql: string) => db.prepare(sql).all().map((r) => ({ ...r })),
 };
 
