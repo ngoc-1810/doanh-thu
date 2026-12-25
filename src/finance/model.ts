@@ -289,6 +289,26 @@ export function addRecurring(data: FinanceData, input: NewTransaction, every: Ev
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
 }
 
+/** Sửa số tiền, ghi chú hoặc ngày của các lần ghi sau. Khoản đã ghi giữ nguyên. */
+export function editRecurring(
+  data: FinanceData, id: string, input: Pick<Recurring, 'amount' | 'note' | 'next'>, today: string,
+): FinanceData {
+  checkEntry({ amount: input.amount, date: input.next });
+  if (input.next <= today) throw new Error('Lần tới phải từ ngày mai trở đi.');
+  return {
+    ...data,
+    recurring: data.recurring?.map((r) =>
+      r.id === id
+        ? {
+            ...r, ...input, note: input.note.trim(),
+            // Không đổi ngày thì giữ day, vì khoản ngày 31 có lần tới là 28/02.
+            day: input.next === r.next ? r.day : Number(input.next.slice(8)),
+          }
+        : r,
+    ),
+  };
+}
+
 export function stopRecurring(data: FinanceData, id: string): FinanceData {
   return { ...data, recurring: data.recurring?.filter((r) => r.id !== id) };
 }

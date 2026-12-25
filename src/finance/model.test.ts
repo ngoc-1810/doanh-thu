@@ -1,5 +1,5 @@
 import {
-  addDebt, addRecurring, balanceAt, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+  addDebt, addRecurring, balanceAt, editRecurring, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
   removeCategory, removeEntry, removeEvent, removeWallet, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type EntryFilter, type FinanceData, type Transaction,
 } from './model';
@@ -174,6 +174,27 @@ test('khoản lặp lại: ghi bù các tháng đã qua, mỗi tháng một lầ
   expect(applyRecurring(later, '2026-04-30')).toBe(later);
   expect(parseSaved(JSON.stringify(later))).toEqual(later);
   expect(addRecurring(start, { ...input, date: '2026-12-15' }, 'month', '2026-12-15').recurring![0].next).toBe('2027-01-15');
+});
+
+test('sửa khoản lặp lại: chỉ đổi các lần sau, giữ ngày cuối tháng, không cho chọn ngày đã qua', () => {
+  const data = addRecurring(
+    start, { kind: 'expense', amount: 100_000, wallet: 'cash', categoryId: 'khac', note: '', date: '2026-01-31' }, 'month', '2026-01-31',
+  );
+  const { id, next } = data.recurring![0];
+  expect(next).toBe('2026-02-28');
+  const edited = editRecurring(data, id, { amount: 120_000, note: ' mới ', next }, '2026-02-01');
+  expect(edited.transactions).toBe(data.transactions);
+  expect(applyRecurring(edited, '2026-03-31').transactions.map((t) => [t.date, t.amount, t.note])).toEqual([
+    ['2026-03-31', 120_000, 'mới'], ['2026-02-28', 120_000, 'mới'], ['2026-01-31', 100_000, ''],
+  ]);
+  const moved = editRecurring(data, id, { amount: 100_000, note: '', next: '2026-03-05' }, '2026-02-01');
+  expect(applyRecurring(moved, '2026-04-05').transactions.map((t) => t.date)).toEqual(['2026-04-05', '2026-03-05', '2026-01-31']);
+  expect(parseSaved(JSON.stringify(moved))).toEqual(moved);
+
+  const bad = (over: object) => () => editRecurring(data, id, { amount: 1, note: '', next, ...over }, '2026-02-01');
+  expect(bad({ next: '2026-02-01' })).toThrow('ngày mai');
+  expect(bad({ next: '2026-02-30' })).toThrow('Ngày');
+  expect(bad({ amount: 0 })).toThrow('Số tiền');
 });
 
 test('vay nợ đổi số dư ví, không thành thu chi, gộp theo người', () => {
