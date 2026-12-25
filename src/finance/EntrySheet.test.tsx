@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EntrySheet } from './EntrySheet';
 import { FinanceProvider } from './FinanceContext';
-import { EMPTY_DATA } from './model';
+import { addTransaction, EMPTY_DATA, toDateString } from './model';
 import { AppTheme } from '../theme';
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -36,4 +36,17 @@ test('dán chữ hóa đơn vào ô Ghi nhanh thì điền sẵn, không thấy 
   await paste('KOMOREBI MART\nCảm ơn quý khách');
   expect(value('Số tiền')).toBe('');
   expect(screen.getByText(/Chưa đọc được tổng tiền/)).toBeTruthy();
+});
+
+test('hay ghi: chạm một cái là điền đủ số tiền, mục và ghi chú', async () => {
+  const today = toDateString(new Date());
+  let data = EMPTY_DATA;
+  for (let i = 0; i < 3; i++) {
+    data = addTransaction(data, { kind: 'expense', amount: 35_000, wallet: 'cash', categoryId: 'an-uong', note: 'cà phê', date: today });
+  }
+  await render(<AppTheme><EntrySheet data={data} onClose={() => {}} /></AppTheme>, { wrapper: FinanceProvider });
+  await fireEvent.press(screen.getByLabelText('Hay ghi: cà phê, 35.000 đ'));
+  expect(value('Số tiền')).toBe('35.000');
+  expect(value('Ghi chú')).toBe('cà phê');
+  expect(screen.getByRole('radio', { name: /Ăn uống/ })).toBeChecked();
 });

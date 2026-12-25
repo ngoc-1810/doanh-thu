@@ -6,7 +6,7 @@ import { Badge, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet } from './EntrySheet';
 import {
-  describeEntry, formatDate, formatVnd, moneyIn, type Entry, type FinanceData,
+  describeEntry, formatDate, formatVnd, moneyIn, toDateString, type Entry, type FinanceData,
 } from './model';
 
 /** Một khoản đã ghi. Chạm vào để sửa hoặc xoá. hideDate: danh sách đã gom theo ngày. */
@@ -44,7 +44,7 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
         <View style={styles.flex}>
           <Text style={[styles.text, { color: c.text }]}>{title}</Text>
           <Text style={{ fontSize: 13, color: c.muted }} numberOfLines={1}>
-            {[!hideDate && formatDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
+            {[!hideDate && shortDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
           </Text>
         </View>
         <Text style={[styles.amount, { color }]}>
@@ -56,6 +56,10 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
     </>
   );
 }
+
+/** Bỏ năm khi là năm nay, để còn chỗ cho ghi chú. */
+const shortDate = (date: string) =>
+  date.slice(0, 4) === toDateString(new Date()).slice(0, 4) ? formatDate(date).slice(0, 5) : formatDate(date);
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
