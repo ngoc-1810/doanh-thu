@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { Platform, type ColorValue } from 'react-native';
 
 import { FinanceProvider } from '@/finance/FinanceContext';
+import { LockProvider } from '@/lock';
 import { NotificationHandler } from '@/notifications';
 import { SummaryReminders } from '@/summary/SummaryReminders';
 import { AppTheme } from '@/theme';
@@ -16,16 +17,18 @@ export default function RootLayout() {
   return (
     <AppTheme>
       {Platform.OS !== 'web' && <NotificationHandler />}
-      <FinanceProvider>
-        <SummaryReminders />
-        {/* flexShrink: mặc định nhãn bị ép thấp, mất dấu nặng của "Lịch". */}
-        <Tabs screenOptions={{ headerShown: false, tabBarLabelStyle: { flexShrink: 0, lineHeight: 14 } }}>
-          <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month') }} />
-          <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('wallet') }} />
-          <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('chart-pie') }} />
-          <Tabs.Screen name="tai-khoan" options={{ title: 'Tài khoản', tabBarIcon: icon('account') }} />
-        </Tabs>
-      </FinanceProvider>
+      <LockProvider>
+        <FinanceProvider>
+          <SummaryReminders />
+          {/* flexShrink: mặc định nhãn bị ép thấp, mất dấu nặng của "Lịch". */}
+          <Tabs screenOptions={{ headerShown: false, tabBarLabelStyle: { flexShrink: 0, lineHeight: 14 } }}>
+            <Tabs.Screen name="index" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month') }} />
+            <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('wallet') }} />
+            <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('chart-pie') }} />
+            <Tabs.Screen name="tai-khoan" options={{ title: 'Tài khoản', tabBarIcon: icon('account') }} />
+          </Tabs>
+        </FinanceProvider>
+      </LockProvider>
     </AppTheme>
   );
 }

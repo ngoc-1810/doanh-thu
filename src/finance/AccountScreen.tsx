@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { LockCard } from '../LockCard';
 import { ACCENTS, useAccent, type Accent } from '../theme';
 import { Badge, Card, Divider, ErrorText, Icon, Screen, SectionTitle, TextButton, Title } from '../ui';
 import { lookOf } from './category-look';
@@ -13,7 +14,7 @@ import { formatVnd } from './model';
 import { RecurringCard } from './RecurringCard';
 import { WalletsCard } from './WalletsCard';
 
-/** Quản lý ở một chỗ: ví, mục tiêu tiết kiệm, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, xuất file, màu chủ đạo. */
+/** Quản lý ở một chỗ: ví, mục tiêu tiết kiệm, khoản nhỏ kèm ngân sách, khoản lặp lại, vay nợ, xuất file, khóa app, màu chủ đạo. */
 export function AccountScreen() {
   const { accent, setAccent, colors: c } = useAccent();
   const { data, error } = useFinance();
@@ -70,6 +71,7 @@ export function AccountScreen() {
         {data && <RecurringCard data={data} />}
         {data && <DebtsCard data={data} />}
         {data && <ExportCard data={data} />}
+        <LockCard />
         <View>
           <SectionTitle title="Màu chủ đạo" />
           <Card>

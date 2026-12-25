@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, xuất file và màu app.
+App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, xuất file, khóa app và màu app.
 
 ## Vài khái niệm
 
@@ -110,6 +110,7 @@ npm run typecheck   # kiểm tra kiểu dữ liệu
 | `src/app/` | Mỗi tệp là một màn hình; `_layout.tsx` khai báo thanh tab |
 | `src/reminders.ts` | Đặt, hủy, hoàn thành chuỗi nhắc |
 | `src/notifications.ts` | Xin quyền, tạo kênh Android, xử lý khi chạm thông báo |
+| `modules/receipt-ocr/` | Mã gốc đọc chữ trên hóa đơn, chạy ngay trên máy; Expo Go không có phần này |
 | `src/db.ts` | Mở file dữ liệu SQLite dùng chung |
 | `__mocks__/` | Bản giả của phần thông báo, dùng khi kiểm thử |
 

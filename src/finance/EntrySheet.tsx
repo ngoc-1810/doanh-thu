@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-nati
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
 import {
-  Badge, Card, Divider, ErrorText, Icon, OptionRow, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, Icon, OptionRow, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { lookOf } from './category-look';
@@ -15,6 +15,7 @@ import {
   type DebtType, type Entry, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
+import { canScan, receiptMessage, scanReceipt } from './receipt';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -52,7 +53,22 @@ export function EntrySheet(props: {
   const [open, setOpen] = useState<'from' | 'to' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [scan, setScan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const scanFrom = async (from: 'camera' | 'library') => {
+    setError(null);
+    setScan('Đang đọc hóa đơn...');
+    try {
+      const receipt = await scanReceipt(from, toDateString(new Date()));
+      if (receipt?.amount) setAmount(receipt.amount);
+      if (receipt?.date) setDate(receipt.date);
+      setScan(receipt && receiptMessage(receipt));
+    } catch (e) {
+      setScan(null);
+      setError((e as Error).message);
+    }
+  };
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
   const save = () => {
@@ -128,6 +144,19 @@ export function EntrySheet(props: {
     <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={save}>
       <Segmented options={KINDS} value={kind} onChange={setKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
+      {canScan && !entry && kind === 'expense' && (
+        <View style={styles.scan}>
+          <View style={styles.flex}>
+            <Button soft icon="camera" label="Quét hóa đơn" onPress={() => scanFrom('camera')} />
+          </View>
+          <Button soft icon="image" label="Chọn ảnh" onPress={() => scanFrom('library')} />
+        </View>
+      )}
+      {scan && (
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 15, color: c.text }}>
+          {scan}
+        </Text>
+      )}
       <ErrorText>{error}</ErrorText>
       <Card>
         <Text style={[styles.label, { color: c.muted }]}>Số tiền</Text>
@@ -280,6 +309,7 @@ const styles = StyleSheet.create({
   amount: { fontSize: 32, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
+  scan: { flexDirection: 'row', gap: 12 },
   remove: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 16 },
   wallets: { paddingLeft: 20, paddingBottom: 4 },
 });

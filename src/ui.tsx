@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useLock } from './lock';
 import { useColors } from './theme';
 
 export type IconName = MaterialDesignIconsIconName;
@@ -205,12 +206,21 @@ function UpdateBanner() {
   );
 }
 
-/** Khung tab: nền, chừa tai thỏ, báo bản mới. */
+/** Khung tab: nền, chừa tai thỏ, báo bản mới. Đang khóa thì bỏ hẳn nội dung, kể cả màn hình trượt đang mở. */
 export function Screen({ children }: { children: ReactNode }) {
+  const c = useColors();
+  const { enabled, locked, unlock } = useLock();
   return (
-    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: useColors().background }]}>
+    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: c.background }]}>
       <UpdateBanner />
-      {children}
+      {locked ? (
+        <View style={[styles.flex, styles.center, { gap: 16, padding: 24 }]}>
+          <Icon name="lock" color={c.muted} size={48} />
+          {enabled && <Button label="Mở khóa" onPress={unlock} />}
+        </View>
+      ) : (
+        children
+      )}
     </SafeAreaView>
   );
 }
