@@ -275,17 +275,15 @@ export function describeEntry(data: FinanceData, t: Entry) {
   };
 }
 
-/** Bỏ dấu và viết thường: "Tổng Cộng" -> "tong cong". */
-export const toPlain = (text: string) =>
-  text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
-
 /** Tìm theo tên khoản, ví, ghi chú, ngày hoặc số tiền; gõ không dấu cũng ra. */
 export function searchEntries(data: FinanceData, query: string): Entry[] {
-  const words = toPlain(query).split(/\s+/).filter(Boolean);
+  const plain = (text: string) =>
+    text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+  const words = plain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   return entriesOf(data).filter((t) => {
     const { title, wallet } = describeEntry(data, t);
-    const text = toPlain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
+    const text = plain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
     return words.every((word) => text.includes(word));
   });
 }

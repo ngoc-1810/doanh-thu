@@ -58,18 +58,6 @@
         }
       ],
       "expo-sqlite",
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "Dùng camera để chụp hóa đơn và điền số tiền.",
-          "photosPermission": "Dùng ảnh hóa đơn bạn chọn để điền số tiền.",
-          "microphonePermission": false
-        }
-      ],
-      [
-        "expo-local-authentication",
-        { "faceIDPermission": "Dùng Face ID để mở khóa app." }
-      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {
