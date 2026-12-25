@@ -25,3 +25,15 @@ test('lưu và ghi tiếp: xoá ô nhập để ghi khoản mới, lỗi thì gi
   expect(screen.getByText('Đã lưu. Ghi khoản tiếp theo.')).toBeTruthy();
   expect(close).not.toHaveBeenCalled();
 });
+
+test('dán chữ hóa đơn vào ô Ghi nhanh thì điền sẵn, không thấy tổng tiền thì báo', async () => {
+  await render(<AppTheme><EntrySheet data={EMPTY_DATA} onClose={() => {}} /></AppTheme>, { wrapper: FinanceProvider });
+  const paste = (text: string) => fireEvent.changeText(screen.getByLabelText('Ghi nhanh bằng một câu'), text);
+  await paste('KOMOREBI MART\nTổng cộng 131.000');
+  expect(value('Số tiền')).toBe('131.000');
+  expect(value('Ghi chú')).toBe('KOMOREBI MART');
+  expect(screen.getByText(/Đã đọc hóa đơn/)).toBeTruthy();
+  await paste('KOMOREBI MART\nCảm ơn quý khách');
+  expect(value('Số tiền')).toBe('');
+  expect(screen.getByText(/Chưa đọc được tổng tiền/)).toBeTruthy();
+});

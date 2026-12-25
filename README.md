@@ -4,7 +4,7 @@ App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc 
 
 App có bốn tab: **Lịch**, **Thu chi**, **Tổng kết** và **Tài khoản**. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, nhắc nhở, xuất file, màu app và cập nhật.
 
-Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày.
+Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày. Ô này cũng nhận chữ quét hoặc chép từ hóa đơn.
 
 ## Vài khái niệm
 

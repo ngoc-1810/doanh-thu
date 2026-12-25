@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Quét hóa đơn, 25/12/2026
+
+- Quét hoặc dán chữ từ hóa đơn vào ô Ghi nhanh, app tự điền số tiền, ngày và tên cửa hàng. Không cần cài lại app. Bấm biểu tượng hóa đơn để xem cách làm.
+
 ## Giao diện mới, 25/12/2026
 
 - Thẻ tổng tiền nền dải màu theo màu chủ đạo, các thẻ và nút có chiều sâu, bấm vào có phản hồi.

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { requestNotificationPermission } from '../notifications';
 import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -19,7 +19,7 @@ import {
   type DebtType, type Entry, type Every, type PersonDebt, type TransactionKind, type WalletId,
 } from './model';
 import { MoneyInput } from './MoneyInput';
-import { readQuick } from './quick';
+import { isReceipt, readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -35,6 +35,11 @@ const REPEATS = [
   { value: 'month', label: 'Tháng' },
   { value: 'year', label: 'Năm' },
 ] as const;
+// Máy tự đọc chữ, app chỉ đọc phần chữ được dán vào, nên không cần quyền camera hay cài lại app.
+const SCAN_HELP =
+  Platform.OS === 'ios'
+    ? 'Quét hóa đơn: chạm hai lần vào ô Ghi nhanh, chọn Quét văn bản rồi đưa camera vào hóa đơn. Nếu đã có ảnh: mở ảnh, nhấn giữ vào chữ, chọn hết, chép rồi dán vào ô này.'
+    : 'Quét hóa đơn: chụp bằng Google Ống kính, chọn hết chữ, sao chép rồi dán vào ô Ghi nhanh.';
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
 /** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. */
@@ -163,9 +168,13 @@ export function EntrySheet(props: {
   };
 
   const fill = (text: string) => {
-    setMessage(null);
     const read = readQuick(data, text, toDateString(today));
     setQuick(text);
+    setMessage(
+      !isReceipt(text)
+        ? null
+        : read.amount ? 'Đã đọc hóa đơn. Hãy xem lại trước khi lưu.' : 'Chưa đọc được tổng tiền. Hãy tự nhập số tiền.',
+    );
     setPending(null);
     setTyped(read.amount);
     if (read.kind) setKind(read.kind);
@@ -276,7 +285,10 @@ export function EntrySheet(props: {
               onChangeText={fill}
               onSubmitEditing={() => save(props.onClose)}
               returnKeyType="done"
+              multiline // giữ các dòng của hóa đơn khi dán
+              blurOnSubmit
             />
+            <IconButton icon="receipt-text-outline" label="Cách quét hóa đơn" onPress={() => setMessage(SCAN_HELP)} />
           </View>
           {message && (
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>

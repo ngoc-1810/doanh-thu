@@ -40,3 +40,15 @@ test('chỉnh số dư ghi đúng phần chênh lệch, khớp rồi thì không
   expect(walletBalances(down).cash).toBe(20_000);
   expect(adjustBalance(down, 'cash', 20_000, TODAY)).toBe(down);
 });
+
+test('dán chữ từ hóa đơn: lấy tổng tiền, ngày, cửa hàng; cửa hàng quen thì theo mục lần trước', () => {
+  const receipt = 'KOMOREBI MART\n17/11/2026 18:24\nSữa tươi 32.000\nTổng cộng 131.000\nTiền khách đưa 200.000\n';
+  expect(read(receipt)).toEqual({
+    amount: 131_000, kind: 'expense', categoryId: null, note: 'KOMOREBI MART', date: '2026-11-17',
+  });
+  const data = addTransaction(EMPTY_DATA, {
+    kind: 'expense', amount: 1, wallet: 'cash', categoryId: 'do-dung', note: 'Komorebi Mart', date: TODAY,
+  });
+  expect(read(receipt, data).categoryId).toBe('do-dung');
+  expect(read('cà phê 35k\n').amount).toBe(35_000); // một dòng thì vẫn là câu ghi nhanh
+});
