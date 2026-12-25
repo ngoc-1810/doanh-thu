@@ -1,6 +1,6 @@
 import {
   addDebt, addRecurring, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
-  removeCategory, removeEntry, removeWallet, saveCategory, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
+  removeCategory, removeEntry, removeEvent, removeWallet, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type FinanceData, type Transaction,
 } from './model';
 
@@ -253,4 +253,21 @@ test('khoản lặp lại theo tuần và theo năm ghi đúng ngày, kể cả 
 test('số tiền rút gọn cho ô lịch', () => {
   expect([500, 45_000, 145_000, 999_600, 1_250_000, 12_400_000, 2_000_000_000].map(shortVnd))
     .toEqual(['0,5k', '45k', '145k', '1tr', '1,3tr', '12,4tr', '2tỷ']);
+});
+
+test('sự kiện: không trùng tên, xoá thì khoản đã ghi còn nguyên, khoản lặp lại chỉ gắn lần đầu', () => {
+  const data = saveEvent(start, { id: 'dl', name: ' Đà Lạt ' });
+  expect(data.events).toEqual([{ id: 'dl', name: 'Đà Lạt' }]);
+  expect(() => saveEvent(data, { id: 'x', name: 'đà lạt' })).toThrow('đã có');
+  expect(() => saveEvent(data, { id: 'x', name: ' ' })).toThrow();
+
+  const spent = add(data, { eventId: 'dl' });
+  expect(parseSaved(JSON.stringify(spent)).transactions[0].eventId).toBe('dl');
+  const removed = removeEvent(spent, 'dl');
+  expect(removed.events).toEqual([]);
+  expect(removed.transactions[0].eventId).toBeUndefined();
+  expect(totalBalance(removed)).toBe(totalBalance(spent));
+
+  const input = { kind: 'expense' as const, amount: 1000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-01-01', eventId: 'dl' };
+  expect(addRecurring(data, input, 'week', '2026-01-08').transactions.map((t) => t.eventId)).toEqual([undefined, 'dl']);
 });
