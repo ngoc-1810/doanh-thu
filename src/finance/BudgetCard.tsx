@@ -26,7 +26,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
     <>
       <SectionTitle
         title="Ngân sách tháng này"
-        right={<TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan')} />}
+        right={<TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan?mo=expense')} />}
       />
       <Card>
         <View style={styles.block}>
@@ -47,7 +47,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
                 <Badge {...look} />
                 <View style={[styles.flex, { gap: 6 }]}>
                   <View style={styles.line}>
-                    <Text style={[styles.flex, styles.text, { color: c.text }]}>{category.name}</Text>
+                    <Text style={[styles.name, styles.text, { color: c.text }]}>{category.name}</Text>
                     <Text style={[styles.text, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
                   </View>
                   {bar(budget, spent, look.color)}
@@ -72,7 +72,8 @@ const styles = StyleSheet.create({
   block: { paddingVertical: 12, gap: 8 },
   total: { fontSize: 22, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }, // không đủ chỗ thì số tiền xuống dòng
+  name: { flexGrow: 1, flexShrink: 1 },
   text: { fontSize: 16, fontWeight: '600' },
   small: { fontSize: 14 },
 });

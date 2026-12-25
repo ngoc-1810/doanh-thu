@@ -1,3 +1,4 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -25,7 +26,9 @@ type Page = { id: string; title: string; icon: IconName; color: string; value?: 
 export function AccountScreen() {
   const { accent } = useAccent();
   const { data, error } = useFinance();
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Mục đang mở nằm trên đường dẫn, để màn hình khác và thông báo mở thẳng được, ví dụ /tai-khoan?mo=debts.
+  const { mo } = useLocalSearchParams<{ mo?: string }>();
+  const open = (id: string | undefined) => router.setParams({ mo: id });
 
   const count = (n: number | undefined) => (n ? String(n) : undefined);
   const groups: { title: string; pages: Page[] }[] = [
@@ -82,7 +85,7 @@ export function AccountScreen() {
       ],
     },
   ];
-  const opened = groups.flatMap((g) => g.pages).find((p) => p.id === openId);
+  const opened = groups.flatMap((g) => g.pages).find((p) => p.id === mo);
 
   return (
     <Screen>
@@ -101,7 +104,7 @@ export function AccountScreen() {
                     icon={page.icon}
                     color={page.color}
                     value={page.value}
-                    onPress={() => setOpenId(page.id)}
+                    onPress={() => open(page.id)}
                   />
                 </View>
               ))}
@@ -110,7 +113,7 @@ export function AccountScreen() {
         ))}
       </ScrollView>
       {opened && (
-        <Sheet title={opened.title} closeLabel="Đóng" onClose={() => setOpenId(null)}>
+        <Sheet title={opened.title} closeLabel="Đóng" onClose={() => open(undefined)}>
           {opened.body}
         </Sheet>
       )}

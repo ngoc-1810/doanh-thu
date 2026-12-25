@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Mở thẳng chi tiết, 25/12/2026
+
+- Chạm một dòng ở Sắp tới thì mở thẳng Vay nợ hoặc Khoản lặp lại. Bấm Sửa ở Ngân sách thì mở thẳng danh sách ngân sách. Thông báo hẹn trả nợ mở thẳng Vay nợ.
+- Tên khoản dài trong Ngân sách không còn bị ngắt giữa chữ.
+
 ## Sửa màn hình nhỏ, 25/12/2026
 
 - Lưới khoản nhỏ luôn đủ 4 ô một hàng, kể cả trên điện thoại nhỏ.

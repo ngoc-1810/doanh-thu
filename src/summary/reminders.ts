@@ -56,7 +56,7 @@ export function planReminders(
       at,
       title: owed > 0 ? `Hôm nay ${person} hẹn trả bạn` : `Hôm nay bạn hẹn trả ${person}`,
       body: `Còn ${formatVnd(Math.abs(owed))}.`,
-      url: '/tai-khoan',
+      url: '/tai-khoan?mo=debts',
     });
   }
   return reminders;
