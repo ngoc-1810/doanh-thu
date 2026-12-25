@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { formatDate, formatVnd } from '../finance/model';
+import { useDuration } from '../motion';
 import { useColors } from '../theme';
 import { isMonthly, type PeriodKind } from './period';
 import type { SpendingBar } from './summary';
@@ -19,8 +21,9 @@ export function SpendingChart({ bars, kind }: { bars: SpendingBar[]; kind: Perio
   // Cột theo ngày không vẽ tiền thu, vì ngày nhận lương làm các cột chi thấp sát đáy.
   const paired = monthly && bars.some((b) => b.income > 0);
   const top = Math.max(...bars.map((b) => (paired ? Math.max(b.amount, b.income) : b.amount)));
+  const grow = useDuration(450);
   const column = (value: number, color: string, selected: boolean) => (
-    <View
+    <Animated.View
       style={{
         height: value && Math.max(2, (value / top) * HEIGHT),
         flex: 1,
@@ -29,6 +32,10 @@ export function SpendingChart({ bars, kind }: { bars: SpendingBar[]; kind: Perio
         borderTopRightRadius: 6,
         backgroundColor: color,
         opacity: selected ? 1 : 0.4,
+        transformOrigin: 'bottom',
+        animationName: { from: { transform: [{ scaleY: 0 }] } },
+        animationDuration: grow,
+        animationTimingFunction: 'ease-out',
       }}
     />
   );

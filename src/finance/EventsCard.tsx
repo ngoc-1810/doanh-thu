@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, Icon, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
@@ -33,7 +34,7 @@ export function EventsCard({ data }: { data: FinanceData }) {
         {events.map((e, i) => (
           <View key={e.id}>
             {i > 0 && <Divider />}
-            <Pressable accessibilityRole="button" onPress={() => setOpenId(e.id)} style={styles.row}>
+            <Press accessibilityRole="button" onPress={() => setOpenId(e.id)} style={styles.row}>
               <Badge icon="bag-suitcase" color="#B0306A" size={36} />
               <View style={styles.flex}>
                 <Text style={[styles.text, { color: c.text }]}>{e.name}</Text>
@@ -41,7 +42,7 @@ export function EventsCard({ data }: { data: FinanceData }) {
               </View>
               <Text style={[styles.text, { color: c.text }]}>{formatVnd(totals(data, e.id).expense)}</Text>
               <Icon name="chevron-right" color={c.muted} />
-            </Pressable>
+            </Press>
           </View>
         ))}
       </Card>

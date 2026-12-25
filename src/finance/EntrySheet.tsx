@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { requestNotificationPermission } from '../notifications';
 import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import {
   Badge, Button, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
@@ -261,14 +262,14 @@ export function EntrySheet(props: {
   };
   const calcRight = pending?.operator === '×' ? typed : formatVnd(typed); // nhân với số lần, không phải số tiền
   const key = (text: string, label: string, onPress: () => void) => (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       style={[styles.key, { backgroundColor: c.field }]}
     >
       <Text style={{ fontSize: 17, fontWeight: '600', color: c.text }}>{text}</Text>
-    </Pressable>
+    </Press>
   );
 
   const spending = kind === 'expense' || kind === 'income';
@@ -313,17 +314,17 @@ export function EntrySheet(props: {
               {often.map((t) => {
                 const name = t.note || data.categories.find((x) => x.id === t.categoryId)!.name;
                 return (
-                  <Pressable
+                  <Press
                     key={t.id}
                     accessibilityRole="button"
                     accessibilityLabel={`Hay ghi: ${name}, ${formatVnd(t.amount)}`}
                     onPress={() => reuse(t)}
-                    style={({ pressed }) => [styles.chip, { backgroundColor: c.tint, opacity: pressed ? 0.6 : 1 }]}
+                    style={[styles.chip, { backgroundColor: c.tint }]}
                   >
                     <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
                       {name} {shortVnd(t.amount)}
                     </Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>
@@ -385,7 +386,7 @@ export function EntrySheet(props: {
                 .map((category) => {
                   const selected = category.id === categoryId;
                   return (
-                    <Pressable
+                    <Press
                       key={category.id}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
@@ -402,7 +403,7 @@ export function EntrySheet(props: {
                       >
                         {category.name}
                       </Text>
-                    </Pressable>
+                    </Press>
                   );
                 })}
             </View>

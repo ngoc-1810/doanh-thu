@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, type IconName } from '../ui';
 import { lookOf } from './category-look';
@@ -34,7 +35,7 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
 
   return (
     <>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityHint="Sửa hoặc xoá khoản này"
         onPress={() => setEditing(true)}
@@ -51,7 +52,7 @@ export function EntryRow({ entry: t, data, hideDate }: { entry: Entry; data: Fin
           {sign}
           {formatVnd(t.amount)}
         </Text>
-      </Pressable>
+      </Press>
       {editing && <EntrySheet data={data} entry={t} onClose={() => setEditing(false)} />}
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, ErrorText, Icon, Sheet, TextButton } from '../ui';
 import { walletIcon } from './EntrySheet';
@@ -34,7 +35,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         <TextButton label="Sửa, thêm ví" onPress={() => setEditing(true)} />
       </View>
       <Divider />
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityHint="Chỉnh số dư"
         onPress={() => setAdjusting({ id: CASH, name: 'Tiền mặt' })}
@@ -43,9 +44,9 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         <Badge icon="cash" color="#A65A00" />
         <Text style={[styles.name, { color: c.text }]}>Tiền mặt</Text>
         {amount(balances[CASH])}
-      </Pressable>
+      </Press>
       <Divider />
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityState={{ expanded: showBanks }}
         onPress={() => setShowBanks(!showBanks)}
@@ -57,10 +58,10 @@ export function WalletsCard({ data }: { data: FinanceData }) {
           <Icon name={showBanks ? 'chevron-up' : 'chevron-down'} color={c.muted} size={22} />
         </View>
         {amount(totalBalance(data) - balances[CASH])}
-      </Pressable>
+      </Press>
       {showBanks &&
         walletsOf(data).filter((w) => w.id !== CASH).map((b) => (
-          <Pressable
+          <Press
             key={b.id}
             accessibilityRole="button"
             accessibilityHint="Chỉnh số dư"
@@ -70,7 +71,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
             <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
             <Text style={[styles.name, { color: c.text }]}>{b.name}</Text>
             {amount(balances[b.id])}
-          </Pressable>
+          </Press>
         ))}
       {isNew && (
         <View style={styles.action}>

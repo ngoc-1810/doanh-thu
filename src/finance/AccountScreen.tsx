@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ReminderCard } from '../summary/ReminderCard';
 import { ACCENTS, useAccent, type Accent } from '../theme';
 import {
-  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, Title, type IconName,
+  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, Title, type IconName,
 } from '../ui';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
@@ -179,7 +179,7 @@ function Accents() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 40, gap: 8 },
+  content: { paddingHorizontal: 16, paddingBottom: 40 + TAB_SPACE, gap: 8 },
   accents: { flexDirection: 'row', paddingVertical: 12 },
   accent: { flex: 1, alignItems: 'center', gap: 6 },
   accentName: { fontSize: 12, textAlign: 'center' },

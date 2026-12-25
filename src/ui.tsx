@@ -7,8 +7,10 @@ import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
   type ColorValue,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GLASS, Press, useDuration } from './motion';
 import { useColors } from './theme';
 
 export type IconName = MaterialDesignIconsIconName;
@@ -61,7 +63,13 @@ export function Divider() {
 export function Progress({ ratio, color }: { ratio: number; color: string }) {
   return (
     <View style={[styles.track, { backgroundColor: useColors().field }]}>
-      <View style={{ height: 8, borderRadius: 4, width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, backgroundColor: color }} />
+      <Animated.View
+        style={{
+          height: 8, borderRadius: 4, width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, backgroundColor: color,
+          animationName: { from: { width: '0%' } }, animationDuration: useDuration(500), animationTimingFunction: 'ease-out',
+          transitionProperty: 'width', transitionDuration: useDuration(300),
+        }}
+      />
     </View>
   );
 }
@@ -73,17 +81,17 @@ export function Row(props: {
   const c = useColors();
   const arrow = { undefined: 'chevron-right', true: 'chevron-up', false: 'chevron-down' } as const;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ expanded: props.expanded }}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.option, pressed && { opacity: 0.5 }]}
+      style={styles.option}
     >
       <Badge icon={props.icon} color={props.color} size={36} />
       <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>{props.label}</Text>
       <Text numberOfLines={1} style={{ fontSize: 15, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
       <Icon name={arrow[`${props.expanded}`]} color={c.muted} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -106,41 +114,40 @@ export function Button({ soft, ...props }: ButtonProps & { soft?: boolean }) {
   const c = useColors();
   const color = soft ? c.accent : c.onAccent;
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         soft ? { backgroundColor: c.tint } : c.fill,
         { opacity: props.disabled ? 0.6 : 1 },
-        pressed && styles.pressed,
       ]}
     >
       {props.icon && <Icon name={props.icon} color={color} size={22} />}
       <Text style={[styles.buttonText, { color }]}>{props.label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 export function TextButton(props: ButtonProps & { danger?: boolean }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       disabled={props.disabled}
       onPress={props.onPress}
       style={styles.textButton}
     >
       <Text style={[styles.link, { color: props.danger ? c.danger : c.accent }]}>{props.label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
 export function IconButton(props: ButtonProps & { icon: IconName }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={props.label}
       accessibilityState={{ disabled: props.disabled }}
@@ -149,23 +156,26 @@ export function IconButton(props: ButtonProps & { icon: IconName }) {
       style={[styles.iconButton, props.disabled && { opacity: 0.3 }]}
     >
       <Icon name={props.icon} color={c.accent} size={28} />
-    </Pressable>
+    </Press>
   );
 }
 
+/** Thanh tab kính nằm đè lên nội dung, nên cuối trang phải chừa thêm chỗ. */
+export const TAB_SPACE = GLASS ? 84 : 0;
+
 /** Nút nổi ở góc dưới. Danh sách bên dưới cần chừa FAB_SPACE để không bị che. */
-export const FAB_SPACE = 96;
+export const FAB_SPACE = 96 + TAB_SPACE;
 export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.fab, c.fill, pressed && styles.pressed]}
+      style={[styles.fab, c.fill]}
     >
       <Icon name="plus" color={c.onAccent} />
       <Text style={[styles.buttonText, { color: c.onAccent }]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -177,6 +187,18 @@ export function Segmented<T extends string>(props: {
   const c = useColors();
   return (
     <View accessibilityRole="radiogroup" style={[styles.segmented, { backgroundColor: c.field }]}>
+      <View style={styles.thumbTrack}>
+        <Animated.View
+          style={[
+            styles.thumb,
+            {
+              backgroundColor: c.card, width: `${100 / props.options.length}%`,
+              left: `${(props.options.findIndex((o) => o.value === props.value) * 100) / props.options.length}%`,
+              transitionProperty: 'left', transitionDuration: useDuration(220),
+            },
+          ]}
+        />
+      </View>
       {props.options.map((o) => {
         const checked = o.value === props.value;
         return (
@@ -185,7 +207,7 @@ export function Segmented<T extends string>(props: {
             accessibilityRole="radio"
             accessibilityState={{ checked }}
             onPress={() => props.onChange(o.value)}
-            style={[styles.segment, checked && { backgroundColor: c.card, boxShadow: '0 2px 6px rgba(16, 32, 56, 0.12)' }]}
+            style={styles.segment}
           >
             <Text style={{ fontSize: 15, fontWeight: checked ? '700' : '500', color: c.text }}>
               {o.label}
@@ -203,7 +225,7 @@ export function OptionRow(props: {
 }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       accessibilityRole="radio"
       accessibilityState={{ checked: props.selected }}
       onPress={props.onPress}
@@ -214,7 +236,7 @@ export function OptionRow(props: {
         {props.label}
       </Text>
       {props.selected && <Icon name="check" color={c.accent} />}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -304,7 +326,6 @@ const styles = StyleSheet.create({
   card: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 },
   hero: { borderRadius: 24, paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
   bubble: { position: 'absolute', borderRadius: 90, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
-  pressed: { transform: [{ scale: 0.97 }], opacity: 0.9 },
   update: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   section: {
@@ -322,10 +343,12 @@ const styles = StyleSheet.create({
   link: { fontSize: 16, fontWeight: '600' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   fab: {
-    position: 'absolute', right: 16, bottom: 16, height: 56, borderRadius: 28, paddingHorizontal: 22,
+    position: 'absolute', right: 16, bottom: 16 + TAB_SPACE, height: 56, borderRadius: 28, paddingHorizontal: 22,
     flexDirection: 'row', alignItems: 'center', gap: 8,
   },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: 25 },
+  thumbTrack: { position: 'absolute', top: 3, bottom: 3, left: 3, right: 3 },
+  thumb: { position: 'absolute', top: 0, bottom: 0, borderRadius: 22, boxShadow: '0 2px 6px rgba(16, 32, 56, 0.12)' },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingVertical: 8 },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
