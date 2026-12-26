@@ -1,6 +1,6 @@
 import { toCsv } from './export';
 import { applyImport, readImport, undoImport } from './import';
-import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, walletBalances } from './model';
+import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, saveCategory, walletBalances } from './model';
 
 const short = (text: string, data = EMPTY_DATA) => {
   const plan = readImport(data, text);
@@ -47,4 +47,13 @@ test('nhập lại file của chính app: khoản đã có thì không ghi trùn
 
 test('không phải CSV thì báo rõ', () => {
   expect(() => readImport(EMPTY_DATA, 'PK\u0003\u0004 abc')).toThrow('file CSV');
+});
+
+test('mục con xuất ra rồi nhập vào sổ mới vẫn nằm trong mục lớn', () => {
+  let data = saveCategory(saveCategory(EMPTY_DATA, { id: 'x', name: 'Giải trí' }), { id: 'y', name: 'Xem phim', parent: 'x' });
+  for (const categoryId of ['y', 'x']) data = addTransaction(data, { kind: 'expense', amount: 9_000, wallet: 'cash', categoryId, note: '', date: '2026-12-25' });
+  const after = applyImport(EMPTY_DATA, readImport(EMPTY_DATA, toCsv(data)));
+  const find = (name: string) => after.categories.filter((c) => c.name === name);
+  expect(find('Giải trí')).toHaveLength(1);
+  expect(find('Xem phim')).toMatchObject([{ parent: find('Giải trí')[0].id }]);
 });

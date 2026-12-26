@@ -1,7 +1,7 @@
 import { File, Directory, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 
-import { describeEntry, entriesOf, formatDate, moneyIn, toDateString, type Entry, type FinanceData } from './model';
+import { describeEntry, entriesOf, formatDate, moneyIn, rootOf, toDateString, type Entry, type FinanceData } from './model';
 
 /** Mọi khoản đã ghi dưới dạng CSV, mở được bằng Excel và Google Sheets. */
 export function toCsv(data: FinanceData): string {
@@ -14,11 +14,13 @@ export function toCsv(data: FinanceData): string {
     'from' in t ? 'Chuyển tiền' : 'person' in t ? 'Vay nợ' : t.kind === 'income' ? 'Thu' : 'Chi';
   const rows = entriesOf(data).map((t) => {
     const { title, wallet } = describeEntry(data, t);
-    return [formatDate(t.date), type(t), title, wallet, String(amount(t)), t.note];
+    const root = 'kind' in t && t.categoryId ? rootOf(data.categories, t.categoryId) : null;
+    const parent = root && 'kind' in t && root !== t.categoryId ? data.categories.find((c) => c.id === root)!.name : '';
+    return [formatDate(t.date), type(t), title, wallet, String(amount(t)), t.note, parent];
   });
   const cell = (text: string) => `"${text.replace(/"/g, '""')}"`;
   // Ký tự đầu báo cho Excel biết file dùng UTF-8, thiếu nó thì chữ có dấu bị lỗi.
-  return `\uFEFF${[['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú'], ...rows]
+  return `\uFEFF${[['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú', 'Mục lớn'], ...rows]
     .map((row) => row.map(cell).join(','))
     .join('\r\n')}\r\n`;
 }

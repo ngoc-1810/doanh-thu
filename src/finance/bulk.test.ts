@@ -1,5 +1,5 @@
 import {
-  addDebt, addTransaction, addTransfer, editEntries, EMPTY_DATA, entriesOf, removeEntries, restoreEntries, walletBalances,
+  addDebt, addTransaction, addTransfer, deleteEntries, editEntries, EMPTY_DATA, entriesOf, parseSaved, removeEntries, restoreEntries, walletBalances,
 } from './model';
 
 const base = { amount: 10_000, wallet: 'cash', note: '', date: '2026-12-26' };
@@ -25,4 +25,18 @@ test('xoá nhiều rồi hoàn tác thì sổ như cũ, khoản ghi thêm vẫn 
   expect(entriesOf(restoreEntries(gone, entriesOf(data)))).toEqual(entriesOf(data));
   const added = addTransaction(gone, { ...base, kind: 'expense', categoryId: 'sua' }, 'moi');
   expect(entriesOf(restoreEntries(added, entriesOf(data)))).toHaveLength(5);
+});
+
+test('khoản đã xoá lấy lại được, giữ tối đa 100, ví đã xoá thì báo', () => {
+  const gone = deleteEntries(data, all);
+  expect(gone.trash).toHaveLength(4);
+  expect(parseSaved(JSON.stringify(gone))).toEqual(gone);
+  const back = restoreEntries(gone, gone.trash!);
+  expect(entriesOf(back)).toEqual(entriesOf(data));
+  expect(back.trash).toEqual([]);
+  const old = Array.from({ length: 100 }, (_, i) => ({ ...data.transactions[0], id: `x${i}` }));
+  expect(deleteEntries({ ...data, trash: old }, new Set(['chi'])).trash!.map((t) => t.id).slice(0, 2)).toEqual(['chi', 'x0']);
+  expect(deleteEntries({ ...data, trash: old }, all).trash).toHaveLength(100);
+  const closed = { ...gone, banks: gone.banks.map((b) => ({ ...b, deleted: true })) };
+  expect(() => restoreEntries(closed, gone.trash!)).toThrow('đã xoá');
 });

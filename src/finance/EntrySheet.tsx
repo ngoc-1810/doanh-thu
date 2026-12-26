@@ -16,7 +16,7 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, entriesOf, formatVnd, inTree, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, deleteEntries, entriesOf, formatVnd, inTree, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type PersonDebt, type Transaction, type TransactionKind, type WalletId,
 } from './model';
 import { ForeignMoney, type Foreign } from './ForeignMoney';
@@ -47,7 +47,7 @@ const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ valu
 /** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `payCard`: điền sẵn để chuyển tiền trả nợ thẻ tín dụng. `prefill`: điền sẵn một phần khoản chi. */
 export function EntrySheet(props: {
   data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt; payCard?: { id: WalletId; owed: number };
-  prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId'>>; onSaved?: () => void; onClose: () => void;
+  prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId' | 'wallet' | 'unreported'>>; onSaved?: () => void; onClose: () => void;
 }) {
   const { data, entry: source, settle, payCard, prefill } = props;
   const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
@@ -64,7 +64,7 @@ export function EntrySheet(props: {
   const [typed, setTyped] = useState(source?.amount ?? prefill?.amount ?? payCard?.owed ?? Math.abs(settle?.owed ?? 0));
   const [pending, setPending] = useState<Pending>(null);
   const amount = calculate(pending, typed);
-  const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
+  const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? prefill?.wallet ?? CASH);
   const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? payCard?.id ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? prefill?.categoryId ?? null);
   const [debtType, setDebtType] = useState<DebtType>(
@@ -73,12 +73,13 @@ export function EntrySheet(props: {
   const [person, setPerson] = useState(debt?.person ?? settle?.person ?? '');
   const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
+  const [bill, setBill] = useState(false); // khoản lặp là hoá đơn, tới hạn thì hỏi số tiền
   const [typedNote, setNote] = useState(source?.note ?? prefill?.note ?? '');
   const [date, setDate] = useState(() => source?.date ?? prefill?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(
     source ? transaction?.eventId : (prefill?.eventId ?? data.events?.find((e) => e.id === data.travelId && !e.ended)?.id),
   );
-  const [unreported, setUnreported] = useState(!!transaction?.unreported);
+  const [unreported, setUnreported] = useState(!!(transaction ?? prefill)?.unreported);
   const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
   // Phần tách sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
   const [part, setPart] = useState<{ amount: number; categoryId: string | null } | null>(null);
@@ -123,7 +124,7 @@ export function EntrySheet(props: {
         }
         return every === 'none'
           ? addTransaction(rest, input, entry?.id)
-          : addRecurring(rest, input, every, toDateString(new Date()));
+          : addRecurring(rest, input, every, toDateString(new Date()), bill);
       });
       if (paid) update((d) => ({ ...d, rates: { ...d.rates, [paid.code]: paid.rate } }));
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
@@ -143,6 +144,7 @@ export function EntrySheet(props: {
     setNote('');
     setQuick('');
     setEvery('none');
+    setBill(false);
     setUnreported(false);
     setPart(null);
     setForeign(null);
@@ -591,7 +593,17 @@ export function EntrySheet(props: {
             {open === 'repeat' && (
               <View style={styles.repeats}>
                 <Segmented options={REPEATS} value={every} onChange={setEvery} />
-                <Text style={{ fontSize: 14, color: c.muted }}>App tự ghi lại vào đúng ngày này.</Text>
+                {every !== 'none' && (
+                  <View style={styles.row}>
+                    <Text style={[styles.flex, styles.text, { color: c.text }]}>Số tiền mỗi lần mỗi khác</Text>
+                    <Switch
+                      accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} trackColor={{ true: c.accent }}
+                    />
+                  </View>
+                )}
+                <Text style={{ fontSize: 14, color: c.muted }}>
+                  {bill && every !== 'none' ? 'Tới ngày này app nhắc để bạn nhập số tiền thật.' : 'App tự ghi lại vào đúng ngày này.'}
+                </Text>
               </View>
             )}
           </>
@@ -602,12 +614,12 @@ export function EntrySheet(props: {
         <View style={styles.remove}>
           {confirming ? (
             <>
-              <Text style={[styles.text, { color: c.text }]}>Xoá hẳn khoản này?</Text>
+              <Text style={[styles.text, { color: c.text }]}>Xoá khoản này?</Text>
               <TextButton
                 danger
-                label="Xoá hẳn"
+                label="Xoá"
                 onPress={() => {
-                  update((d) => removeEntry(d, entry.id));
+                  update((d) => deleteEntries(d, new Set([entry.id])));
                   props.onClose();
                 }}
               />

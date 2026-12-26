@@ -1,7 +1,7 @@
 import { isDay } from '../schedule/model';
 import { parseDecimal } from './currency';
 import {
-  CASH, MAX_AMOUNT, newId, toPlain, type Bank, type Category, type FinanceData, type Transaction, type TransactionKind,
+  CASH, MAX_AMOUNT, newId, rootOf, toPlain, type Bank, type Category, type FinanceData, type Transaction, type TransactionKind,
 } from './model';
 
 /** Kết quả đọc file, để xem trước rồi mới ghi vào sổ. */
@@ -19,6 +19,7 @@ const COLUMNS = {
   date: ['ngay', 'date', 'thoi gian', 'time'],
   amount: ['so tien', 'amount'],
   type: ['loai', 'type', 'thu/chi', 'thu chi'],
+  parent: ['muc lon', 'nhom cha', 'danh muc cha', 'parent category'],
   category: ['khoan', 'nhom', 'danh muc', 'hang muc', 'muc', 'category', 'categories'],
   wallet: ['vi', 'wallet', 'tai khoan', 'account'],
   note: ['ghi chu', 'note', 'noi dung', 'dien giai', 'mo ta', 'description', 'memo'],
@@ -69,7 +70,14 @@ export function readImport(data: FinanceData, text: string): Import {
     if (name) {
       let category = findCategory(name, income);
       if (!category) {
-        category = { id: newId(), name, ...(income && { income }) };
+        const parentName = cut(get(row, 'parent'));
+        let parent = parentName ? findCategory(parentName, income) : undefined;
+        if (parentName && !parent && !same(parentName, name)) {
+          parent = { id: newId(), name: parentName, ...(income && { income }) };
+          result.categories.push(parent);
+        }
+        const isRoot = parent && rootOf([...data.categories, ...result.categories], parent.id) === parent.id;
+        category = { id: newId(), name, ...(income && { income }), ...(isRoot && { parent: parent!.id }) };
         result.categories.push(category);
       }
       categoryId = category.id;

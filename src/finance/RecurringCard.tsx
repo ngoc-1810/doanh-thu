@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, type IconName } from '../ui';
 import { lookOf } from './category-look';
-import { walletIcon } from './EntrySheet';
+import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  describeEntry, editRecurring, formatDate, formatVnd, stopRecurring, toDateString, walletsOf, type Every, type FinanceData, type Recurring,
+  describeEntry, editRecurring, formatDate, formatVnd, nextBill, stopRecurring, toDateString, walletsOf, type Every, type FinanceData, type Recurring,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 
@@ -21,10 +21,13 @@ const EVERY = [
   { value: 'year', label: 'Năm' },
 ] as const;
 
-/** Các khoản app tự ghi theo kỳ, chạm để sửa hoặc dừng. Thêm mới bằng ô Lặp lại trong màn hình Ghi khoản. */
+/** Các khoản app tự ghi theo kỳ và hoá đơn chờ nhập số tiền, chạm để sửa hoặc dừng. Thêm mới bằng ô Lặp lại trong màn hình Ghi khoản. */
 export function RecurringCard({ data }: { data: FinanceData }) {
   const c = useColors();
+  const { update } = useFinance();
   const [editing, setEditing] = useState<Recurring | null>(null);
+  const [paying, setPaying] = useState<Recurring | null>(null);
+  const today = toDateString(new Date());
   const items = [...(data.recurring ?? [])].sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : 0));
 
   return (
@@ -52,18 +55,35 @@ export function RecurringCard({ data }: { data: FinanceData }) {
                 <View style={styles.flex}>
                   <Text style={[styles.text, { color: c.text }]}>{title}</Text>
                   <Text style={{ fontSize: 14, color: c.muted }}>
-                    {[`${EVERY_NAME[r.every ?? 'month']}, lần tới ${formatDate(r.next)}`, wallet, r.note].filter(Boolean).join(' · ')}
+                    {[`${EVERY_NAME[r.every ?? 'month']}, ${!r.bill ? 'lần tới' : r.next < today ? 'quá hạn' : 'hạn'} ${formatDate(r.next)}`, wallet, r.note].filter(Boolean).join(' · ')}
                   </Text>
                 </View>
                 <Text style={[styles.text, { color: income ? c.income : c.danger }]}>
-                  {income ? '+' : '-'}
+                  {r.bill ? '~' : income ? '+' : '-'}
                   {formatVnd(r.amount)}
                 </Text>
               </Press>
+              {r.bill && (
+                <View style={styles.bill}>
+                  <TextButton label="Bỏ qua kỳ này" onPress={() => update((d) => nextBill(d, r.id))} />
+                  <TextButton label={income ? 'Đã nhận' : 'Đã trả'} onPress={() => setPaying(r)} />
+                </View>
+              )}
             </View>
           );
         })}
       </Card>
+      {paying && (
+        <EntrySheet
+          data={data}
+          initialKind={paying.kind}
+          prefill={{
+            amount: paying.amount, note: paying.note, categoryId: paying.categoryId, wallet: paying.wallet, unreported: paying.unreported,
+          }}
+          onSaved={() => update((d) => nextBill(d, paying.id))}
+          onClose={() => setPaying(null)}
+        />
+      )}
       {editing && (
         <RecurringSheet
           item={editing}
@@ -85,12 +105,13 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
   const [wallet, setWallet] = useState(item.wallet);
   const [categoryId, setCategoryId] = useState(item.categoryId);
   const [every, setEvery] = useState<Every>(item.every ?? 'month');
+  const [bill, setBill] = useState(!!item.bill);
   const [open, setOpen] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
-      update((d) => editRecurring(d, item.id, { amount, note, next, wallet, categoryId, every }, toDateString(new Date())));
+      update((d) => editRecurring(d, item.id, { amount, note, next, wallet, categoryId, every, bill: bill || undefined }, toDateString(new Date())));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -173,6 +194,12 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
         </View>
         <Divider />
         <View style={styles.row}>
+          <Badge icon="receipt" color="#A65A00" size={36} />
+          <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Số tiền mỗi lần mỗi khác</Text>
+          <Switch accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} trackColor={{ true: c.accent }} />
+        </View>
+        <Divider />
+        <View style={styles.row}>
           <Badge icon="pencil" color="#4F6470" size={36} />
           <TextInput
             style={[styles.flex, styles.note, { color: c.text }]}
@@ -213,6 +240,7 @@ const styles = StyleSheet.create({
   empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
+  bill: { flexDirection: 'row', justifyContent: 'flex-end', columnGap: 24 },
   hint: { fontSize: 14, marginTop: 8 },
   amount: { fontSize: 34, fontWeight: '700', minHeight: 52 },
   note: { fontSize: 16, minHeight: 44 },

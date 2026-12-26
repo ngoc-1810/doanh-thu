@@ -29,6 +29,7 @@ import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
 import { ShoppingCard } from './ShoppingCard';
+import { TrashCard } from './TrashCard';
 import { UpdateCard } from './UpdateCard';
 import { WalletsCard } from './WalletsCard';
 
@@ -111,6 +112,7 @@ export function AccountScreen() {
           ? [
               { id: 'home', title: 'Xếp Trang chủ', icon: 'home' as const, color: '#1B6CB0', body: <HomeSettings data={data} /> },
               { id: 'export', title: 'Nhập, xuất file', icon: 'file-export' as const, color: '#4F6470', body: <><ImportCard data={data} /><ExportCard data={data} /></> },
+              { id: 'trash', title: 'Khoản đã xoá', icon: 'delete-restore' as const, color: '#A8432F', value: count(data.trash?.length), body: <TrashCard data={data} /> },
               { id: 'settings', title: 'Cài đặt', icon: 'cog' as const, color: '#4F6470', body: <SettingsCard data={data} /> },
             ]
           : []),

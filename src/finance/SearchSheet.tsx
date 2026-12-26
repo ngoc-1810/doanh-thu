@@ -11,7 +11,7 @@ import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  allWallets, editEntries, formatVnd, inTree, removeEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
+  allWallets, editEntries, formatVnd, inTree, deleteEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
 } from './model';
 
 const LIMIT = 100;
@@ -223,8 +223,8 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
             {confirming && <TextButton label="Không xoá" onPress={() => setConfirming(false)} />}
             <TextButton
               danger
-              label={confirming ? `Xoá hẳn ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
-              onPress={() => (confirming ? apply('Đã xoá', removeEntries) : setConfirming(true))}
+              label={confirming ? `Đồng ý xoá ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
+              onPress={() => (confirming ? apply('Đã xoá', deleteEntries) : setConfirming(true))}
             />
           </View>
         </Card>
