@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Mục lớn và mục con, 26/12/2026
+
+- Sửa một khoản nhỏ, chọn Nằm trong mục, ví dụ Cà phê nằm trong Ăn uống. Tổng kết gộp theo mục lớn, chạm vào thì thấy từng mục con.
+- Ngân sách và bộ lọc của mục lớn tính cả mục con.
+
 ## Gửi tổng kết, xu hướng mục thu, 26/12/2026
 
 - Cuối tab Tổng kết có nút Gửi tổng kết: gửi tổng thu chi và từng mục của kỳ đang xem dưới dạng chữ.

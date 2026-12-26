@@ -24,7 +24,7 @@ import { GoalsCard } from './GoalsCard';
 import { HomeSettings } from './HomeSettings';
 import { ImportCard } from './ImportCard';
 import { InterestCard } from './InterestCard';
-import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { debtsByPerson, formatVnd, inTree, rootOf, setMonthBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
@@ -184,8 +184,8 @@ function CategoryList({ data, income }: { data: FinanceData; income: boolean }) 
         </Card>
       )}
       <Card>
-        {data.categories.filter((x) => !x.deleted && !!x.income === income).map((category, i) => (
-          <View key={category.id}>
+        {inTree(data.categories.filter((x) => !x.deleted && !!x.income === income)).map((category, i) => (
+          <View key={category.id} style={rootOf(data.categories, category.id) !== category.id && editing !== category.id && styles.child}>
             {i > 0 && <Divider />}
             {editing === category.id ? (
               <View style={styles.editor}>
@@ -274,5 +274,6 @@ const styles = StyleSheet.create({
   month: { paddingTop: 12, gap: 12 },
   money: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
+  child: { marginLeft: 28 },
   editor: { marginHorizontal: -16 },
 });

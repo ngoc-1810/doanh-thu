@@ -11,7 +11,7 @@ import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  allWallets, editEntries, formatVnd, removeEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
+  allWallets, editEntries, formatVnd, inTree, removeEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
 } from './model';
 
 const LIMIT = 100;
@@ -158,7 +158,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
         <Divider />
         {picker(
           'Mục',
-          data.categories.filter((x) => !x.deleted).map(toOption),
+          inTree(data.categories.filter((x) => !x.deleted)).map(toOption),
           categoryId,
           setCategoryId,
         )}
@@ -203,7 +203,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
             <>
               {picker(
                 'Đổi sang mục',
-                data.categories.filter((x) => !x.deleted && kinds.has(x.income ? 'income' : 'expense')).map(toOption),
+                inTree(data.categories.filter((x) => !x.deleted && kinds.has(x.income ? 'income' : 'expense'))).map(toOption),
                 undefined,
                 (id) => apply('Đã đổi mục', (d, ids) => editEntries(d, ids, { categoryId: id! })),
                 null,

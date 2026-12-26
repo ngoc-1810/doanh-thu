@@ -6,7 +6,7 @@ import { lookOf } from '../finance/category-look';
 import { EntryRow } from '../finance/EntryRow';
 import { useFinance } from '../finance/FinanceContext';
 import {
-  balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type Transaction, type TransactionKind,
+  balanceAt, entriesOf, familyOf, formatVnd, toDateString, type Category, type FinanceData, type Transaction, type TransactionKind,
 } from '../finance/model';
 import { Press } from '../motion';
 import { DateField } from '../schedule/date-field';
@@ -19,7 +19,7 @@ import { Donut } from './Donut';
 import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
 import {
-  averageBefore, categoryName, isPartial, recentMonths, spendingBars, summarize, summaryText, type CategorySpend, type SpendingBar, type Summary,
+  averageBefore, categoryName, isPartial, recentMonths, rollUp, spendingBars, summarize, summaryText, type CategorySpend, type SpendingBar, type Summary,
 } from './summary';
 
 const KIND_NAME: Record<Period['kind'], string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm', range: 'khoảng' };
@@ -236,11 +236,15 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
   const { period } = summary;
   const [picked, setPicked] = useState<string | null | undefined>(undefined); // null là khoản thu không chọn mục
   const income = kind === 'income';
-  const spends = income ? summary.sources : summary.categories;
+  const each = income ? summary.sources : summary.categories;
+  const spends = rollUp(each, data.categories);
   const find = (id: string | null) => data.categories.find((x) => x.id === id);
   const nameOf = (id: string | null) => categoryName(data.categories, id, income);
+  const family = new Set(picked ? familyOf(data.categories, picked) : [picked]);
+  const parts = each.filter((x) => x.amount > 0 && family.has(x.categoryId)); // từng mục con trong mục đang xem
+  const inside = data.transactions.filter((t) => t.kind === kind && family.has(t.categoryId));
   const entries = entriesOf(data).filter(
-    (t) => 'kind' in t && t.kind === kind && t.categoryId === picked && period.from <= t.date && t.date <= period.to,
+    (t) => 'kind' in t && t.kind === kind && family.has(t.categoryId) && period.from <= t.date && t.date <= period.to,
   );
   return (
     <View>
@@ -279,16 +283,32 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
       {picked !== undefined && (
         <Sheet title={nameOf(picked)} closeLabel="Đóng" onClose={() => setPicked(undefined)}>
           <Text style={[styles.middle, { color: c.muted }]}>{periodName(period)}</Text>
+          {parts.length > 1 && (
+            <Card>
+              {parts.map((spend, i) => (
+                <View key={spend.categoryId}>
+                  {i > 0 && <Divider />}
+                  <CategoryRow
+                    spend={spend}
+                    name={spend.categoryId === picked ? `${nameOf(picked)} (chung)` : nameOf(spend.categoryId)}
+                    category={find(spend.categoryId)}
+                    total={parts.reduce((sum, x) => sum + x.amount, 0)}
+                    totalName={`của ${nameOf(picked)}`}
+                  />
+                </View>
+              ))}
+            </Card>
+          )}
           {(!income || isMonthly(period)) && entries.length > 0 && (
             <Card>
               <SpendingChart
                 income={income}
-                bars={spendingBars(data.transactions.filter((t) => t.categoryId === picked), period)}
+                bars={spendingBars(inside, period)}
                 period={period}
               />
             </Card>
           )}
-          <TrendCard income={income} transactions={data.transactions.filter((t) => t.kind === kind && t.categoryId === picked)} period={period} />
+          <TrendCard income={income} transactions={inside} period={period} />
           <Card>
             {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
             {entries.map((t, i) => (

@@ -3,10 +3,10 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, ColorPicker, ErrorText, Icon, OptionRow, TextButton } from '../ui';
+import { Badge, Button, Card, ColorPicker, ErrorText, Icon, OptionRow, Row, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
-import { mergeCategory, moveCategoryFirst, newId, removeCategory, saveCategory, type Category } from './model';
+import { familyOf, mergeCategory, moveCategoryFirst, newId, removeCategory, rootOf, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
 
 /** Thêm khoản nhỏ mới (`income`: mục thu), hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
@@ -21,19 +21,27 @@ export function CategoryEditor(props: {
   const [name, setName] = useState(props.category?.name ?? '');
   const [look, setLook] = useState(() => lookOf(props.category));
   const [budget, setBudget] = useState(props.category?.budget ?? 0);
+  const [parent, setParent] = useState(() => {
+    const id = props.category?.id;
+    const root = id && rootOf(data!.categories, id);
+    return root === id ? undefined : root;
+  });
+  const [choosing, setChoosing] = useState(false); // đang chọn mục lớn
   const [confirming, setConfirming] = useState(false);
   const [merging, setMerging] = useState<string | null>(null); // '' là đang chọn mục để gộp vào
   const [error, setError] = useState<string | null>(null);
 
   const income = props.category ? props.category.income : props.income;
   const others = data!.categories.filter((x) => !x.deleted && x.id !== props.category?.id && !!x.income === !!income);
+  const roots = others.filter((x) => rootOf(data!.categories, x.id) === x.id);
+  const hasChildren = !!props.category && familyOf(data!.categories.filter((x) => !x.deleted), props.category.id).size > 1;
   const target = others.find((x) => x.id === merging);
   const count = data!.transactions.filter((t) => t.categoryId === props.category?.id).length;
 
   const save = () => {
     const id = props.category?.id ?? newId();
     try {
-      update((d) => saveCategory(d, { id, name, ...look, budget, ...(income && { income }) }));
+      update((d) => saveCategory(d, { id, name, ...look, budget, ...(income && { income }), ...(parent && { parent }) }));
       props.onSaved(id);
     } catch (e) {
       setError((e as Error).message);
@@ -70,6 +78,27 @@ export function CategoryEditor(props: {
               <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
             </View>
           </>
+        )}
+        {!hasChildren && roots.length > 0 && (
+          <View>
+            <Row
+              label="Nằm trong mục" icon="file-tree" color="#4F6470" expanded={choosing}
+              value={roots.find((x) => x.id === parent)?.name ?? 'Không'} onPress={() => setChoosing(!choosing)}
+            />
+            {choosing && (
+              <View accessibilityRole="radiogroup" style={{ paddingLeft: 20 }}>
+                {[{ id: undefined, name: 'Không', icon: 'close' as const, color: '#4F6470' }, ...roots.map((x) => ({ id: x.id, name: x.name, ...lookOf(x) }))].map((x) => (
+                  <OptionRow
+                    key={x.id ?? 'none'} label={x.name} icon={x.icon} color={x.color} selected={x.id === parent}
+                    onPress={() => {
+                      setParent(x.id);
+                      setChoosing(false);
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         )}
         <Text style={{ fontSize: 14, color: c.muted }}>Biểu tượng</Text>
         <View accessibilityRole="radiogroup" style={styles.grid}>
