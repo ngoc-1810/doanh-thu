@@ -133,6 +133,9 @@ export const clashes = (o: Occurrence, list: Occurrence[]) =>
     (x) => x.task.id !== o.task.id && x.day === o.day && !x.done && !!x.task.end && x.task.time < o.task.end! && o.task.time < x.task.end,
   );
 
+/** Cho nghỉ thêm một buổi của việc lặp. */
+export const skipDay = (skips: string | undefined, day: Day) => [...new Set([...(skips?.split(',').filter(Boolean) ?? []), day])].sort().join(',');
+
 export function setDone(task: Task, day: Day, done: boolean): Task {
   const others = task.doneDays.filter((d) => d !== day);
   return { ...task, doneDays: done ? [...others, day] : others };

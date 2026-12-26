@@ -1,5 +1,5 @@
 import { openDb } from '../db';
-import type { Day, Task } from './model';
+import { skipDay, type Day, type Task } from './model';
 import type { Reminder } from './plan';
 
 let ready: Promise<unknown> | undefined;
@@ -91,6 +91,14 @@ export async function updateTask(id: number, t: TaskInput): Promise<void> {
     [...values(t), id],
   );
   changed();
+}
+
+/** Dời một buổi của việc lặp: thêm việc một lần `input` rồi cho nghỉ buổi `day`. Lỗi giữa chừng thì chưa đổi gì. */
+export async function moveOccurrence(task: Task, day: Day, input: TaskInput): Promise<void> {
+  await (await db()).withTransactionAsync(async () => {
+    await addTask(input);
+    await updateTask(task.id, { ...task, skips: skipDay(task.skips, day) });
+  });
 }
 
 export async function deleteTask(id: number): Promise<void> {
