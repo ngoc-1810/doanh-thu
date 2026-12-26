@@ -92,4 +92,5 @@ async function readBackup(file: File): Promise<Backup> {
 }
 
 const isTask = (t: Task) =>
-  validateTask(t) === null && t.doneDays.every((d) => typeof d === 'string');
+  validateTask(t) === null && t.doneDays.every((d) => typeof d === 'string') &&
+  typeof (t.note ?? '') === 'string' && Number.isInteger(t.early ?? 0) && (t.early ?? 0) >= 0;

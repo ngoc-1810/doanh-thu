@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nhắc trước, ghi chú, lịch sử vay nợ, 26/12/2026
+
+- Việc trong Lịch có ghi chú và nhắc trước 10 phút, 1 giờ hoặc 1 ngày.
+- Chạm tên một người trong Vay nợ để xem các lần vay, trả, ghi trả nợ hoặc gửi lời nhắc.
+
 ## Chia tiền và đồ cần mang, 26/12/2026
 
 - Chuyến đi có mục Chia tiền: nhập mỗi người đã trả bao nhiêu, app tính ai đưa ai bao nhiêu, gửi được cho cả nhóm.

@@ -68,3 +68,23 @@ test('việc còn xa vẫn được đặt trước, mỗi việc một lần g�
     reminderKey(1, '2026-12-20'), reminderKey(3, '2026-12-25'), reminderKey(1, '2027-01-20'), reminderKey(2, '2027-06-01'),
   ]);
 });
+
+test('nhắc trước: một lần, khóa riêng, qua giờ hoặc tích xong thì thôi', () => {
+  const task = make(1, { early: 60 });
+  const { schedule } = planReminders([task], at(25, 7), []);
+  const early = schedule.find((r) => r.key.endsWith(':truoc'))!;
+  expect(early).toMatchObject({ title: 'Lúc 09:00: Việc 1', startAt: at(25, 8).getTime(), count: 1 });
+  expect(parseReminderKey(early.key)).toEqual({ id: 1, day: '2026-12-25' });
+  expect(planReminders([task], at(25, 7), schedule)).toEqual({ cancel: [], schedule: [] });
+  expect(planReminders([task], at(25, 8, 30), schedule).cancel).toContain(early.key);
+  expect(planReminders([setDone(task, '2026-12-25', true)], at(25, 7), schedule).cancel).toHaveLength(2);
+  const far = planReminders([make(2, { early: 1440, day: '2027-02-10' })], at(25, 7), []).schedule;
+  expect(far.map((r) => r.title)).toContain('Ngày mai, 09:00: Việc 2');
+});
+
+test.each([5, 20, 80])('%i việc hằng ngày đều nhắc trước vẫn không vượt giới hạn', (n) => {
+  const tasks = Array.from({ length: n }, (_, i) => make(i + 1, { repeat: 'daily', early: 10 }));
+  const { schedule } = planReminders(tasks, at(25, 8), []);
+  expect(total(schedule)).toBeLessThanOrEqual(BUDGET);
+  expect(schedule.every((r) => r.count >= 1)).toBe(true);
+});

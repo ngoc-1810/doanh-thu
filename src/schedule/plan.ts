@@ -1,4 +1,4 @@
-import { nextOccurrence, overdue, upcoming, type Day, type Occurrence, type Task } from './model';
+import { nextOccurrence, overdue, toDay, upcoming, type Day, type Occurrence, type Task } from './model';
 
 // iPhone chỉ giữ 64 thông báo đặt trước cho mỗi app; dành 7 chỗ cho tổng kết thu chi, 1 cho nhắc ghi, 3 cho hẹn trả nợ.
 export const BUDGET = 53;
@@ -6,6 +6,7 @@ export const EVERY_MINUTES = 5;
 const MAX_PER_TASK = 12;
 const MIN_PER_TASK = 3;
 const MAX_DAYS = 7;
+const MAX_EARLY = 10; // nhắc trước chỉ một lần mỗi việc, giữ chỗ cho lời nhắc đúng giờ
 const STEP = EVERY_MINUTES * 60_000;
 
 /** Một chuỗi nhắc: `count` lần, cách nhau EVERY_MINUTES phút, bắt đầu từ `startAt` (mili giây). */
@@ -13,8 +14,11 @@ export type Reminder = { key: string; title: string; startAt: number; count: num
 
 export const reminderKey = (id: number, day: Day) => `schedule:${id}:${day}`;
 
+/** Lời nhắc trước giờ có khóa riêng; bấm Hoàn thành trên đó cũng là xong việc của ngày ấy. */
+const earlyKey = (o: Occurrence) => `${reminderKey(o.task.id, o.day)}:truoc`;
+
 export function parseReminderKey(key: string): { id: number; day: Day } | null {
-  const m = /^schedule:(\d+):(\d{4}-\d{2}-\d{2})$/.exec(key);
+  const m = /^schedule:(\d+):(\d{4}-\d{2}-\d{2})(?::truoc)?$/.exec(key);
   return m && { id: Number(m[1]), day: m[2] };
 }
 
@@ -39,7 +43,16 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
   const far = tasks
     .flatMap((t) => (near.has(t.id) ? [] : (nextOccurrence(t, nowDate) ?? [])))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
-  const wanted = [...late, ...next, ...far].slice(0, BUDGET);
+  const early = [...next, ...far]
+    .flatMap((o): Reminder[] => {
+      const startAt = o.at.getTime() - (o.task.early ?? 0) * 60_000;
+      if (!o.task.early || startAt <= now) return [];
+      const when = toDay(new Date(startAt)) === o.day ? 'Lúc' : 'Ngày mai,';
+      return [{ key: earlyKey(o), title: `${when} ${o.task.time}: ${o.task.title}`, startAt, count: 1 }];
+    })
+    .slice(0, MAX_EARLY);
+  const room = BUDGET - early.length;
+  const wanted = [...late, ...next, ...far].slice(0, room);
 
   const byKey = new Map(existing.map((r) => [r.key, r]));
   const keyOf = (o: Occurrence) => reminderKey(o.task.id, o.day);
@@ -50,11 +63,11 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
   };
 
   let kept = wanted.flatMap((o) => running(o) ?? []);
-  let left = BUDGET - kept.reduce((sum, r) => sum + firesAfter(r, now), 0);
+  let left = room - kept.reduce((sum, r) => sum + firesAfter(r, now), 0);
   // Các chuỗi đang chạy chiếm hết chỗ thì chia lại từ đầu, để việc nào cũng được nhắc.
   if (left < wanted.length - kept.length) {
     kept = [];
-    left = BUDGET;
+    left = room;
   }
   const keptKeys = new Set(kept.map((r) => r.key));
   const fresh = wanted.filter((o) => !keptKeys.has(keyOf(o)));
@@ -72,6 +85,7 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
       count: base + more,
     };
   });
+  target.push(...early);
 
   const same = (a: Reminder, b?: Reminder) =>
     !!b && a.title === b.title && a.startAt === b.startAt && a.count === b.count;
