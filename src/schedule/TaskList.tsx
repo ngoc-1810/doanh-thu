@@ -19,7 +19,7 @@ export function TaskList(props: { tasks: Task[]; now: Date; onPick: (task: Task)
     // Việc sắp tới đứng trước, gần nhất đầu tiên; việc đã qua xếp sau, mới nhất đầu tiên.
     .sort((a, b) => (a.next && b.next ? a.next.localeCompare(b.next) : a.next ? -1 : b.next ? 1 : b.task.day.localeCompare(a.task.day)));
   return (
-    <Sheet title="Mọi việc" closeLabel="Đóng" onClose={props.onClose}>
+    <Sheet title="Mọi việc" onClose={props.onClose}>
       <TextInput
         style={{ minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16, backgroundColor: c.card, color: c.text }}
         accessibilityLabel="Tìm việc"

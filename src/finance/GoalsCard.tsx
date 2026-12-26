@@ -17,7 +17,7 @@ export function GoalsCard({ data }: { data: FinanceData }) {
       <Card>
         {goals.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>
-            Chưa có. Bấm Sửa, thêm ví để tạo một quỹ, ví dụ Quỹ mua xe, đặt mục tiêu rồi chuyển tiền vào quỹ.
+            Chưa có quỹ nào. Bấm Sửa, thêm ví để tạo quỹ đầu tiên.
           </Text>
         )}
         {goals.map((wallet, i) => {

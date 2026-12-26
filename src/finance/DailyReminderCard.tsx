@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, SectionTitle } from '../ui';
+import { Badge, Card, Divider, ErrorText, SectionTitle, Toggle } from '../ui';
 import { dailyReminder, setDailyReminder } from './daily-reminder';
 
 /** Bật, tắt và chọn giờ nhắc ghi thu chi mỗi ngày. */
@@ -40,11 +40,10 @@ export function DailyReminderCard() {
         <View style={styles.row}>
           <Badge icon="bell" color="#1B6CB0" size={36} />
           <Text style={[styles.text, { color: c.text }]}>Nhắc mỗi ngày</Text>
-          <Switch
+          <Toggle
             accessibilityLabel="Nhắc ghi thu chi mỗi ngày"
             value={on}
             onValueChange={(value) => change(value ? time : null)}
-            trackColor={{ true: c.accent }}
           />
         </View>
         {on && (

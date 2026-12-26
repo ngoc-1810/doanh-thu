@@ -1,4 +1,4 @@
-import { EMPTY_DATA, type Transaction } from '../finance/model';
+import { EMPTY_DATA, parseSaved, type Transaction } from '../finance/model';
 import { periodBefore, periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
 import { averageBefore, recentMonths, spendingBars, summarize, summaryText } from './summary';
@@ -80,6 +80,15 @@ describe('thông báo tổng kết', () => {
     expect(plan[4].body).toBe('Thu 2.000.000 đ, chi 150.000 đ, chênh lệch 1.850.000 đ.');
     expect(plan[1].body).toBe('Chưa ghi khoản thu chi nào.');
   });
+  test('đổi giờ, tắt từng loại thông báo; giờ hỏng thì từ chối', () => {
+    const data = parseSaved(JSON.stringify({ ...EMPTY_DATA, notify: { week: '18:30', month: 'off' } }));
+    const plan = planReminders(data, new Date(2026, 11, 27, 18));
+    expect(plan.filter((r) => r.id.includes('month'))).toEqual([]);
+    expect(plan[0].at).toEqual(new Date(2026, 11, 27, 18, 30));
+    expect(planReminders(data, new Date(2026, 11, 27, 18, 30))[0].at).toEqual(new Date(2027, 0, 3, 18, 30));
+    expect(() => parseSaved(JSON.stringify({ ...EMPTY_DATA, notify: { due: '25:00' } }))).toThrow();
+  });
+
   test('đúng 20 giờ ngày cuối kỳ thì không đặt lại thông báo của kỳ đó', () => {
     const ids = planReminders(EMPTY_DATA, new Date(2026, 11, 31, 20)).map((r) => r.id);
     expect(ids).not.toContain('summary-month-2026-12-01');

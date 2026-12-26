@@ -64,7 +64,7 @@ function PersonSheet({ debt, data, onClose }: { debt: PersonDebt; data: FinanceD
   const { person, owed, due } = debt;
   const entries = entriesOf(data).filter((t) => 'person' in t && t.person.toLowerCase() === person.toLowerCase());
   return (
-    <Sheet title={person} closeLabel="Đóng" onClose={onClose}>
+    <Sheet title={person} onClose={onClose}>
       <ErrorText>{error}</ErrorText>
       <Card>
         <View style={styles.total}>

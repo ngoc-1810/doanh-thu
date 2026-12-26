@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Icon } from '../ui';
+import { Tick } from '../ui';
 import { kindOf, useKinds } from './kinds';
 import { repeatName, stepDone, stepsOf, type Day, type Occurrence } from './model';
 
@@ -24,9 +24,7 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boo
         accessibilityLabel={`Hoàn thành: ${o.task.title}`}
         style={styles.check}
         onPress={props.onToggle}>
-        <View style={[styles.circle, o.done ? { backgroundColor: c.accent, borderColor: c.accent } : { borderColor: c.muted }]}>
-          {o.done && <Icon name="check" color={c.onAccent} size={20} />}
-        </View>
+        <Tick done={o.done} />
       </Press>
       <Press accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={props.onPress}>
         <View style={{ flex: 1 }}>
@@ -54,7 +52,6 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boo
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', marginLeft: -8 },
   check: { width: 48, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
   title: { fontSize: 16, fontWeight: '600' },
   done: { textDecorationLine: 'line-through' },

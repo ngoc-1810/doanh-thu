@@ -8,6 +8,7 @@ import { useFinance } from '@/finance/FinanceContext';
 import { homeItems, type HomeId } from '@/finance/home';
 import { entriesOf } from '@/finance/model';
 import { Overview } from '@/finance/Overview';
+import { TripCard } from '@/finance/TripCard';
 import { UpcomingCard } from '@/finance/UpcomingCard';
 import { festivalsOn, lunarOf } from '@/schedule/lunar';
 import { countdowns, occurrencesOn, overdue, toDay, upcoming, type Occurrence, type Task } from '@/schedule/model';
@@ -137,6 +138,7 @@ export default function TrangChuScreen() {
         </Card>
       </View>
     ),
+    trip: data && <TripCard data={data} today={today} />,
     upcoming: data && <UpcomingCard data={data} today={today} />,
     shopping: data && !!data.shopping?.length && (
       <View>

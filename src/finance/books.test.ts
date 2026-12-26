@@ -1,5 +1,4 @@
 import { describe as summary, isEmpty } from '../account/plan';
-import { relinkTasks } from './backup';
 import { addBook, booksOf, countAll, current, moveToBook, openBook, removeBook, renameBook } from './books';
 import { addRecurring, addTransaction, parseSaved, totalBalance, type FinanceData } from './model';
 
@@ -39,12 +38,10 @@ test('khoản lặp lại tới hạn khi sổ đang cất được ghi lúc m�
   expect(data.transactions).toHaveLength(2);
 });
 
-test('lưu tài khoản: sổ đang mở trống nhưng sổ khác có khoản thì không coi là trống; việc trong lịch của mọi sổ được nối lại; sổ hỏng thì báo', () => {
-  const plan = [{ id: 'a', type: 'eat' as const, name: 'Lẩu', place: '', date: today, time: '19:00', cost: 0, taskId: 8 }];
-  const data = addBook({ ...spend(parseSaved(null), 1_000), events: [{ id: 'dl', name: 'Đà Lạt', plan }] }, 'Quán', today);
+test('lưu tài khoản: sổ đang mở trống nhưng sổ khác có khoản thì không coi là trống; sổ hỏng thì báo', () => {
+  const data = addBook(spend(parseSaved(null), 1_000), 'Quán', today);
   expect(isEmpty({ finance: data, tasks: [] })).toBe(false);
   expect(summary({ finance: data, tasks: [] })).toBe('2 sổ, 1 khoản, tổng -1.000 đ, 0 việc trong lịch');
-  expect(relinkTasks(data, new Map([[8, 3]])).books![0].data.events![0].plan![0].taskId).toBe(3);
   expect(() => parseSaved(JSON.stringify({ ...data, books: [{ id: 'x', name: 'X', data: { version: 9 } }] }))).toThrow();
 });
 

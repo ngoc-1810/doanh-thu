@@ -23,7 +23,7 @@ export function PackingSheet({ event, onClose }: { event: Event; onClose: () => 
   };
 
   return (
-    <Sheet title="Đồ cần mang" closeLabel="Đóng" onClose={onClose}>
+    <Sheet title="Đồ cần mang" onClose={onClose}>
       <CheckList
         label="Tên món đồ"
         placeholder="Thêm món đồ"

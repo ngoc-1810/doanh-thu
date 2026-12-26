@@ -12,7 +12,9 @@ import { addTask, deleteTask, listTasks } from './store';
 import { syncReminders } from './sync';
 
 jest.mock('../db', () => jest.requireActual('./testing/fake-db'));
-jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: async () => null, getAllKeys: async () => [], setItem: async () => {}, getItemSync: () => null } }));
+jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: async (k: string) => (k === 'account' ? '{"uid":"u","email":"thu@gmail.com","refreshToken":"r"}' : null), getAllKeys: async () => [], setItem: async () => {}, getItemSync: () => null } }));
+
+globalThis.fetch = jest.fn(async () => Promise.reject(new Error('mất mạng')));
 
 type Request = { content: { data: { reminderKey?: string } } };
 const { os } = Notifications as unknown as { os: { scheduled: Request[] } };

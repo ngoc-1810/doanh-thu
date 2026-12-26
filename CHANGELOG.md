@@ -2,6 +2,82 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Giao diện có màu và chuyển động hơn, 26/12/2026
+
+- Nền trang có quầng màu, biểu tượng thành ô màu đậm có khối, thẻ tổng tiền có bong bóng trôi chậm.
+- Số tiền lớn chạy dần tới số mới. Các thẻ hiện nối đuôi nhau. Dấu tích và nút nổi bật ra. Khoản bị xoá gập lại.
+- Máy bật Giảm chuyển động thì tắt hết các hiệu ứng này.
+
+## Thêm màu nền, 26/12/2026
+
+- Mục Màu và nền có 12 màu nền, dùng được cả nền sáng và nền tối. Phần màu chính vẫn có 20 màu như cũ.
+
+## Kéo thả Trang chủ, 26/12/2026
+
+- Xếp Trang chủ: giữ nút ba gạch bên trái rồi kéo lên xuống để đổi thứ tự, thay cho nút mũi tên.
+- Sửa công tắc bật tắt bị lệch lên mép trên trên iPhone, ở mọi trang.
+
+## Chọn nhiều khoản để xoá, 26/12/2026
+
+- Tab Thu chi, cạnh chữ Đã ghi có nút chọn nhiều khoản. Tích các khoản rồi bấm Xoá ở đáy màn hình, xoá nhầm thì bấm Hoàn tác. Khoản đã xoá giữ 500 khoản gần nhất để lấy lại, trước đây là 100.
+
+## Tự chọn giờ thông báo, 26/12/2026
+
+- Mục Nhắc nhở: bật, tắt và chọn giờ riêng cho tổng kết tuần, tổng kết tháng và ngày hẹn.
+
+## Tính lãi khi gửi thêm mỗi tháng, 26/12/2026
+
+- Mục Gửi tiết kiệm có ô Gửi thêm mỗi tháng, hiện tổng đã gửi, tiền lãi và số nhận về.
+
+## Trang file và câu chữ gọn hơn, 26/12/2026
+
+- Trang Nhập, xuất file chia hai phần rõ ràng, mỗi việc một dòng, không còn đoạn hướng dẫn dài.
+- Bỏ tên app khác. Rút ngắn các câu hướng dẫn ở ví, quỹ, khoản lặp lại, tìm kiếm, ngân sách và tính lãi.
+
+## Chuyến đi ở Trang chủ, 26/12/2026
+
+- App báo trước một ngày và báo từng ngày của chuyến, kèm việc trong ngày. Trong chuyến có dòng Báo các ngày đi, ghi rõ báo ngày nào, tắt được.
+- Mỗi chỗ có ô địa chỉ và ô link Google Maps riêng. Có nút tìm trên Google Maps và nút lấy vị trí đang đứng.
+- Trong chuyến có nút Ghi chi phí phát sinh, và dòng cho biết đã vượt hay còn bao nhiêu so với dự tính.
+- Bấm Thêm chuyến đi là có ngay Chuyến đi 1, Chuyến đi 2. Muốn đổi tên thì chạm vào tên.
+- Trang chủ có mục Chuyến đi: còn mấy ngày thì đi, đang đi ngày thứ mấy, kế hoạch của ngày gần nhất.
+
+## Lịch năm, lịch dễ nhìn hơn, 26/12/2026
+
+- Tab Lịch có thanh chọn Tuần, Tháng, Năm. Lịch năm hiện đủ 12 tháng, ngày có việc được tô nền, chạm vào tháng nào thì mở tháng đó.
+- Lịch tháng: vuốt ngang để đổi tháng, ô ngày rộng hơn, ngày đang chọn nổi rõ, ngày của tháng khác mờ đi.
+
+## Vuốt để xoá, cộng số khi ghi nhanh, 26/12/2026
+
+- Vuốt một khoản sang trái thì hiện nút Xoá đỏ, vuốt lần nữa thì xoá. Khoản nằm trong Khoản đã xoá, lấy lại được.
+- Ghi nhanh cộng được số: "trà sữa 50k+10k" thành 60.000 đ.
+- Chụp hoá đơn xong gõ thêm "trà sữa" thì giữ số tiền của hoá đơn, gõ "50k" thì chỉ đổi số tiền.
+
+## Gọn hơn, có chiều sâu hơn, 26/12/2026
+
+- Tab Tài khoản: sáu mục tiền hay dùng thành ô lớn hai cột, phần còn lại chia nhóm theo việc.
+- Trang chủ: Sắp tới và Cần mua nằm trên biểu đồ. Ai đã tự xếp Trang chủ thì giữ nguyên.
+- Góc bo mềm hơn, bóng nhiều lớp, thẻ hiện nhẹ từ dưới lên, nút nhún khi chạm.
+
+## Đến ngày là báo, 26/12/2026
+
+- Báo lúc 9 giờ sáng ngày hẹn cho mọi thứ có ngày: vay và cho vay, trả thẻ, chốt sao kê, hoá đơn, khoản tự ghi, hạn mục tiêu, ngày đi chuyến.
+- Có ngày hẹn mà chưa bật thông báo thì app hỏi quyền ngay. Trước đây app bỏ qua mà không nói.
+
+## Quay lại bằng nút < và vuốt, 26/12/2026
+
+- Các trang con trượt vào từ bên phải. Bỏ chữ Đóng và Huỷ ở góc trên, thay bằng nút <.
+- Vuốt từ mép trái sang phải để quay lại trang trước, trang trượt theo ngón tay.
+
+## Đăng nhập trước khi dùng, các máy tự đồng bộ, 26/12/2026
+
+- Mở app là đăng nhập trước. Đã đăng nhập rồi thì mất mạng vẫn dùng được.
+- Hai máy cùng tài khoản tự đồng bộ: thêm, sửa, xoá, tích việc ở máy này thì vài giây sau máy kia cũng có.
+- Hai máy cùng thay đổi thì app gộp cả hai, không còn hỏi giữ bản nào. Bỏ nút Lưu ngay.
+- Người khác đăng nhập trên cùng máy thì dữ liệu của hai người không lẫn vào nhau.
+- Xoá tất cả dữ liệu thì xoá cả trên tài khoản và các máy khác.
+- Việc lặp hằng năm theo âm lịch thêm trong tháng nhuận thì hiện ngay hôm đó.
+
 ## Tăng bảo mật, 26/12/2026
 
 - Đăng nhập Google an toàn hơn: mã bí mật của lần đăng nhập không còn nằm trên đường dẫn.

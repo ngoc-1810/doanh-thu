@@ -37,7 +37,7 @@ export function SharesSheet({ event, spent, onClose }: { event: Event; spent: nu
   };
 
   return (
-    <Sheet title="Chia tiền" closeLabel="Huỷ" onClose={onClose} onSave={save}>
+    <Sheet title="Chia tiền" onClose={onClose} onSave={save}>
       <ErrorText>{error}</ErrorText>
       <SectionTitle title="Mỗi người đã trả" />
       <Card>

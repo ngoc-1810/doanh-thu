@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { applyTasks, listTasks } from '../schedule/store';
+import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, IconButton, Segmented, TextButton, type IconName } from '../ui';
-import { applyBackup } from './backup';
 import { countAll } from './books';
 import { useFinance } from './FinanceContext';
 import { MAX_MONTH_START, parseSaved, type FinanceData } from './model';
@@ -23,7 +24,9 @@ export function SettingsCard({ data }: { data: FinanceData }) {
   const erase = async () => {
     setConfirming(false);
     try {
-      await applyBackup({ finance: parseSaved(null), tasks: [] }, update);
+      await applyTasks(await listTasks(), []);
+      update(() => parseSaved(null));
+      syncReminders().catch(console.error); // tab Lịch sẽ báo nếu chưa gỡ được lời nhắc
       setMessage(null);
     } catch {
       setMessage('Chưa xoá hết được dữ liệu. Hãy thử lại.');
@@ -60,8 +63,8 @@ export function SettingsCard({ data }: { data: FinanceData }) {
         {confirming ? (
           <View style={styles.week}>
             <Text style={{ fontSize: 14, color: c.danger }}>
-              Xoá {countAll(data)} khoản thu chi, mọi sổ, ví, ngân sách, chuyến đi và việc trong lịch trên máy này. Không lấy lại
-              được. Bản đã lưu trên tài khoản thì chưa bị xoá, app sẽ hỏi bạn giữ bản nào.
+              Xoá {countAll(data)} khoản thu chi, mọi sổ, ví, ngân sách, chuyến đi và việc trong lịch, cả trên tài khoản và các
+              máy khác đang đăng nhập. Không lấy lại được.
             </Text>
             <View style={styles.actions}>
               <TextButton label="Không xoá" onPress={() => setConfirming(false)} />

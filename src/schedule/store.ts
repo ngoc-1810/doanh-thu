@@ -58,7 +58,7 @@ async function createTables(conn: Awaited<ReturnType<typeof openDb>>) {
 }
 
 const listeners = new Set<(replaced: boolean) => void>();
-/** Báo mỗi khi lịch đổi; replaced là cả lịch vừa được thay bằng bản tải từ tài khoản. */
+/** Báo mỗi khi lịch đổi; replaced là vừa nhận thay đổi từ máy khác. */
 export function onTasksChanged(listener: (replaced: boolean) => void): () => void {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -79,14 +79,19 @@ export async function listTasks(): Promise<Task[]> {
   return tasks.map((t) => ({ ...t, doneDays: done.filter((d) => d.task_id === t.id).map((d) => d.day) }));
 }
 
+const insert = async (id: number, t: TaskInput) =>
+  (await db()).runAsync(
+    'INSERT OR REPLACE INTO schedule_tasks (id, title, day, time, repeat, note, early, until, kind, "end", skips, steps, pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, ...values(t)],
+  );
+
 /** Trả về mã của việc vừa thêm. */
 export async function addTask(t: TaskInput): Promise<number> {
-  const { lastInsertRowId } = await (await db()).runAsync(
-    'INSERT INTO schedule_tasks (title, day, time, repeat, note, early, until, kind, "end", skips, steps, pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    values(t),
-  );
+  // Số riêng cho mọi máy, để hai máy cùng thêm việc rồi gộp lại không trùng.
+  const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  await insert(id, t);
   changed();
-  return lastInsertRowId;
+  return id;
 }
 
 export async function updateTask(id: number, t: TaskInput): Promise<void> {
@@ -105,37 +110,44 @@ export async function moveOccurrence(task: Task, day: Day, input: TaskInput): Pr
   });
 }
 
-export async function deleteTask(id: number): Promise<void> {
+async function removeTask(id: number) {
   const conn = await db();
   await conn.runAsync('DELETE FROM schedule_tasks WHERE id = ?', [id]);
   await conn.runAsync('DELETE FROM schedule_done WHERE task_id = ?', [id]);
+}
+
+export async function deleteTask(id: number): Promise<void> {
+  await removeTask(id);
   changed();
 }
 
-/** Thay toàn bộ lịch bằng bản tải từ tài khoản. Việc được cấp mã mới để lời nhắc cũ không bị nhầm là của việc mới; trả về mã cũ sang mã mới. */
-export async function replaceTasks(tasks: Task[]): Promise<Map<number, number>> {
+/** Đưa lịch từ `before` sang `after`. Chỉ động tới việc có đổi, nên việc vừa thêm trong lúc chờ mạng vẫn còn. Lỗi giữa chừng thì chưa đổi gì. */
+export async function applyTasks(before: Task[], after: Task[]): Promise<void> {
   const conn = await db();
-  const ids = new Map<number, number>();
-  // Lỗi giữa chừng thì lịch cũ còn nguyên.
+  const old = new Map(before.map((t) => [t.id, t]));
+  const kept = new Set(after.map((t) => t.id));
   await conn.withTransactionAsync(async () => {
-    await conn.execAsync('DELETE FROM schedule_tasks; DELETE FROM schedule_done;');
-    for (const t of tasks) {
-      const id = await addTask(t);
-      ids.set(t.id, id);
-      for (const day of t.doneDays) await saveDone(id, day, true);
+    for (const { id } of before) if (!kept.has(id)) await removeTask(id);
+    for (const t of after) {
+      const was = old.get(t.id);
+      if (!was || values(was).join('\u0000') !== values(t).join('\u0000')) await insert(t.id, t);
+      for (const day of t.doneDays) if (!was?.doneDays.includes(day)) await setDoneRow(t.id, day, true);
+      for (const day of was?.doneDays ?? []) if (!t.doneDays.includes(day)) await setDoneRow(t.id, day, false);
     }
   });
   changed(true);
-  return ids;
 }
 
-export async function saveDone(id: number, day: Day, done: boolean): Promise<void> {
-  await (await db()).runAsync(
+const setDoneRow = async (id: number, day: Day, done: boolean) =>
+  (await db()).runAsync(
     done
       ? 'INSERT OR IGNORE INTO schedule_done (task_id, day) VALUES (?, ?)'
       : 'DELETE FROM schedule_done WHERE task_id = ? AND day = ?',
     [id, day],
   );
+
+export async function saveDone(id: number, day: Day, done: boolean): Promise<void> {
+  await setDoneRow(id, day, done);
   changed();
 }
 

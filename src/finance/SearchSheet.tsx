@@ -11,7 +11,7 @@ import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  allWallets, editEntries, formatVnd, inTree, deleteEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
+  allWallets, editEntries, entriesOf, formatVnd, inTree, deleteEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
 } from './model';
 
 const LIMIT = 100;
@@ -24,7 +24,8 @@ const TIMES = [
 
 type Option = { id: string; name: string; icon: IconName; color: string };
 
-export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () => void }) {
+/** `picking`: mở ra là chọn nhiều khoản luôn, chưa lọc thì hiện mọi khoản. */
+export function SearchSheet({ data, picking, onClose }: { data: FinanceData; picking?: boolean; onClose: () => void }) {
   const c = useColors();
   const [query, setQuery] = useState('');
   const [wallet, setWallet] = useState<string>();
@@ -33,7 +34,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   const [custom, setCustom] = useState(() => periodOf('month', new Date(), 0, data));
   const [open, setOpen] = useState<string | null>(null);
   const { update } = useFinance();
-  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null); // null: không ở chế độ chọn nhiều
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(picking ? new Set() : null); // null: không ở chế độ chọn nhiều
   const [confirming, setConfirming] = useState(false);
   const [undo, setUndo] = useState<{ text: string; before: Entry[] } | null>(null);
 
@@ -41,7 +42,8 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
     time === 'all' ? {} : time === 'custom' ? custom : periodOf('month', new Date(), time === 'last' ? -1 : 0, data);
   const filter = { wallet, categoryId, from: range.from, to: range.to };
   const filtering = query.trim() !== '' || Object.values(filter).some(Boolean);
-  const found = searchEntries(data, query, filter);
+  const showing = filtering || !!picking;
+  const found = picking && !filtering ? entriesOf(data) : searchEntries(data, query, filter);
   const sum = (kind: 'income' | 'expense') =>
     found.reduce((total, t) => ('kind' in t && t.kind === kind ? total + t.amount : total), 0);
   // Chỉ tính khoản đang tìm thấy, nên đổi bộ lọc thì không sửa nhầm khoản đã khuất.
@@ -70,8 +72,8 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   };
   const kinds = new Set(chosen.map((t) => ('kind' in t ? t.kind : undefined)));
   const toOption = (x: Category): Option => ({ id: x.id, name: x.name, ...lookOf(x) });
-  const message = !filtering
-    ? 'Gõ tên khoản, ví, ghi chú, ngày hoặc số tiền, hoặc chọn bộ lọc.'
+  const message = !showing
+    ? 'Tìm theo tên, ví, ghi chú, ngày hoặc số tiền.'
     : found.length === 0
       ? 'Không tìm thấy khoản nào.'
       : `Tìm thấy ${found.length} khoản, chi ${formatVnd(sum('expense'))}, thu ${formatVnd(sum('income'))}.${
@@ -126,7 +128,22 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   );
 
   return (
-    <Sheet title="Tìm và lọc" closeLabel="Đóng" onClose={onClose}>
+    <Sheet
+      title={picking ? 'Chọn khoản' : 'Tìm và lọc'}
+      onClose={onClose}
+      footer={chosen.length > 0 && (
+        <View style={[styles.actions, { alignItems: 'center' }]}>
+          {confirming
+            ? <TextButton label="Không xoá" onPress={() => setConfirming(false)} />
+            : <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Đã chọn {chosen.length} khoản</Text>}
+          <TextButton
+            danger
+            label={confirming ? `Đồng ý xoá ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
+            onPress={() => (confirming ? apply('Đã xoá', deleteEntries) : setConfirming(true))}
+          />
+        </View>
+      )}
+    >
       <TextInput
         style={{
           minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16,
@@ -180,7 +197,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
           )}
         </View>
       )}
-      {filtering && found.length > 0 && (
+      {showing && found.length > 0 && (
         <View style={styles.actions}>
           {picked ? (
             <>
@@ -197,8 +214,6 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
       )}
       {chosen.length > 0 && (
         <Card>
-          <Text accessibilityLiveRegion="polite" style={[styles.count, { color: c.text }]}>Đã chọn {chosen.length} khoản</Text>
-          <Divider />
           {(kinds.has('income') || kinds.has('expense')) && (
             <>
               {picker(
@@ -218,15 +233,6 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
             (id) => apply('Đã đổi ví', (d, ids) => editEntries(d, ids, { wallet: id! })),
             null,
           )}
-          <Divider />
-          <View style={styles.actions}>
-            {confirming && <TextButton label="Không xoá" onPress={() => setConfirming(false)} />}
-            <TextButton
-              danger
-              label={confirming ? `Đồng ý xoá ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
-              onPress={() => (confirming ? apply('Đã xoá', deleteEntries) : setConfirming(true))}
-            />
-          </View>
         </Card>
       )}
       {found.length > 0 && (
@@ -247,5 +253,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   text: { flex: 1, fontSize: 16 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
-  count: { fontSize: 16, fontWeight: '600', paddingVertical: 14 },
 });

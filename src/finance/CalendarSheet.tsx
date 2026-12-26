@@ -53,7 +53,7 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
   const sums = (t: { income: number; expense: number }) => `Chi ${formatVnd(t.expense)}, thu ${formatVnd(t.income)}`;
 
   return (
-    <Sheet title="Thu chi theo lịch" closeLabel="Đóng" onClose={onClose}>
+    <Sheet title="Thu chi theo lịch" onClose={onClose}>
       <MonthCalendar weekStart={data.weekStart} mark={mark} day={day} today={today} onPick={setDay} />
       <Text style={{ fontSize: 14, color: c.muted }}>
         {period.from.endsWith('-01') ? `Cả tháng ${Number(day.slice(5, 7))}` : `Từ ${formatDate(period.from)} đến ${formatDate(period.to)}`}: {sums(month)}.

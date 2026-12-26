@@ -38,9 +38,9 @@ export function readQuick(data: FinanceData, text: string, today: string): Quick
       categoryId: category && !category.income ? category.id : null,
     };
   }
-  const words = text.normalize('NFC').split(/\s+/).filter(Boolean);
+  const words = addUp(text.normalize('NFC')).split(/\s+/).filter(Boolean);
   let date = today;
-  const day = words.findIndex((_, i) => toPlain(words.slice(i, i + 2).join(' ')) in DAYS);
+  const day = words.findIndex((_, i) => Object.hasOwn(DAYS, toPlain(words.slice(i, i + 2).join(' '))));
   if (day >= 0) date = addDays(today, DAYS[toPlain(words.splice(day, 2).join(' '))]);
 
   const found = findAmount(words.map(toPlain));
@@ -55,6 +55,24 @@ export function readQuick(data: FinanceData, text: string, today: string): Quick
     date,
   };
 }
+
+const TERM = '\\d[\\d.,]*(?:\\s?(?:k|ngh[iì]n|ng[aà]n|tri[eệ]u|tr|t[yỷ]|đồng|dong|vnd|đ|d)(?!\\p{L})\\d{0,3})?';
+const SUM = new RegExp(`(?<=^|\\s)${TERM}(?:\\s*\\+\\s*${TERM})+(?=\\s|$)`, 'giu');
+
+/** "trà sữa 50k+10k" thành "trà sữa 60000đ". Số không ghi đơn vị thì theo số sau: "50+10k" cũng là 60.000. */
+const addUp = (text: string) =>
+  text.replace(SUM, (sum) => {
+    let unit: string | undefined;
+    let total = 0;
+    for (const term of sum.split('+').reverse()) {
+      const [, digits, own, tail] = toPlain(term).replace(/\s/g, '').match(/^(\d[\d.,]*)([a-z]+)?(\d*)$/)!;
+      unit = own ?? unit;
+      const amount = toAmount(digits, own ?? (Number(digits) < 1000 ? unit : undefined), tail);
+      if (amount === null) return sum;
+      total += amount;
+    }
+    return total >= 1000 ? `${total}đ` : sum; // "combo 1+1" không phải tiền
+  });
 
 /** Số có đơn vị (35k, 2 triệu, 1tr2) được ưu tiên, để "2 ly cà phê 50k" ra 50.000. */
 function findAmount(words: string[]) {

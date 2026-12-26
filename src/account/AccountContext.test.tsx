@@ -1,17 +1,22 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
+import { useEffect } from 'react';
 import { Text } from 'react-native';
 
-import { FinanceProvider } from '../finance/FinanceContext';
+import { FinanceProvider, useFinance } from '../finance/FinanceContext';
 import { AccountProvider, useAccount } from './AccountContext';
 import { googleUrl } from './google';
 
 const mockSaved = new Map<string, string>();
+let mockFull = ''; // khoá không ghi được, như khi máy đầy bộ nhớ
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: {
     getItem: async (k: string) => mockSaved.get(k) ?? null,
-    getAllKeys: async () => [], setItem: async (k: string, v: string) => void mockSaved.set(k, v),
+    getAllKeys: async () => [], setItem: async (k: string, v: string) => {
+      if (k === mockFull) throw new Error('đầy');
+      mockSaved.set(k, v);
+    },
     removeItem: async (k: string) => void mockSaved.delete(k),
   },
 }));
@@ -42,11 +47,34 @@ test('từ Google quay về, kể cả khi iPhone đã đóng app: đăng nhập
   }) as never;
 
   const view = await render(<Page />, { wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider> });
-  await waitFor(() => expect(screen.getByText('thu@gmail.com | Thử | đã lưu')).toBeTruthy(), { timeout: 8_000 }); // app gộp thay đổi 3 giây rồi mới lưu
+  await waitFor(() => expect(screen.getByText('thu@gmail.com | Thử | đã lưu')).toBeTruthy(), { timeout: 8_000 });
   expect(commits.find((x) => x.includes('info/profile'))).toContain('https://anh/a=s256-c');
   expect(commits.some((x) => x.includes('users/u1/data/0'))).toBe(true);
   await view.unmount();
 
   await render(<Page />, { wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider> });
   await waitFor(() => expect(screen.getByText('thu@gmail.com | Thử | đã lưu')).toBeTruthy());
+}, 20_000);
+
+test('máy chưa ghi được dữ liệu thì không ghi mốc đồng bộ, để lần sau không tưởng là người dùng đã xoá', async () => {
+  const synced = mockSaved.get('account-sync');
+  mockFull = 'finance';
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith(':commit')) return { status: 200, json: async () => ({ writeResults: [{ updateTime: 'T2' }] }) };
+    if (url.includes('accounts:lookup')) return { status: 200, json: async () => ({ users: [{ localId: 'u1' }] }) };
+    return { status: 404, json: async () => ({ error: { status: 'NOT_FOUND' } }) };
+  }) as never;
+  let change: ReturnType<typeof useFinance>['update'];
+  function Change() {
+    const finance = useFinance();
+    useEffect(() => {
+      change = finance.update;
+    });
+    return <Text>{finance.data ? 'xong' : ''}</Text>;
+  }
+  await render(<><Page /><Change /></>, { wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider> });
+  await screen.findByText('xong');
+  await act(async () => change((d) => ({ ...d, monthStart: 9 })));
+  await waitFor(() => expect(screen.getByText(/Chưa lưu được thay đổi vào máy/)).toBeTruthy(), { timeout: 8_000 });
+  expect(mockSaved.get('account-sync')).toBe(synced);
 }, 20_000);

@@ -1,14 +1,15 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Press } from '../motion';
+import { Press, tap } from '../motion';
+import { SwipeToDelete } from '../SwipeToDelete';
 import { useColors } from '../theme';
 import { Badge, Icon, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  describeEntry, formatDate, formatVnd, moneyIn, toDateString, type Entry, type FinanceData,
+  deleteEntries, describeEntry, formatDate, formatVnd, moneyIn, toDateString, type Entry, type FinanceData,
 } from './model';
 
 type Props = { entry: Entry; data: FinanceData; hideDate?: boolean; selected?: boolean; onSelect?: (id: string) => void };
@@ -26,9 +27,20 @@ function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   return <EntrySheet data={useFinance().data!} entry={entry} onClose={onClose} />;
 }
 
+/** Xoá sau khi vuốt. Tách riêng như EditSheet, để dòng không phải vẽ lại mỗi khi dữ liệu đổi. */
+function Remove({ id }: { id: string }) {
+  const { update } = useFinance();
+  useEffect(() => {
+    update((d) => deleteEntries(d, new Set([id])));
+    tap();
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 function EntryRowView({ entry: t, data, hideDate, selected, onSelect }: Props) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const { title, wallet } = describeEntry(data, t);
 
   const category = 'kind' in t ? data.categories.find((x) => x.id === t.categoryId) : undefined;
@@ -48,29 +60,33 @@ function EntryRowView({ entry: t, data, hideDate, selected, onSelect }: Props) {
     look = lookOf(category);
   }
 
+  const row = (
+    <Press
+      {...(selected === undefined
+        ? { accessibilityRole: 'button', accessibilityHint: 'Sửa hoặc xoá khoản này', onPress: () => setEditing(true) }
+        : { accessibilityRole: 'checkbox', 'aria-checked': selected, onPress: () => onSelect?.(t.id) })}
+      style={styles.row}
+    >
+      {selected !== undefined && (
+        <Icon name={selected ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} color={selected ? c.accent : c.muted} />
+      )}
+      <Badge {...look} />
+      <View style={styles.flex}>
+        <Text numberOfLines={1} style={[styles.text, { color: c.text }]}>{title}</Text>
+        <Text style={{ fontSize: 14, color: c.muted }} numberOfLines={1}>
+          {[!hideDate && shortDate(t.date), wallet, 'kind' in t && t.unreported && 'Không tính', 'kind' in t && t.photo && 'Có ảnh', t.note, 'kind' in t && t.place].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      <Text style={[styles.amount, { color }]}>
+        {sign}
+        {formatVnd(t.amount)}
+      </Text>
+    </Press>
+  );
   return (
     <>
-      <Press
-        {...(selected === undefined
-          ? { accessibilityRole: 'button', accessibilityHint: 'Sửa hoặc xoá khoản này', onPress: () => setEditing(true) }
-          : { accessibilityRole: 'checkbox', 'aria-checked': selected, onPress: () => onSelect?.(t.id) })}
-        style={styles.row}
-      >
-        {selected !== undefined && (
-          <Icon name={selected ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} color={selected ? c.accent : c.muted} />
-        )}
-        <Badge {...look} />
-        <View style={styles.flex}>
-          <Text numberOfLines={1} style={[styles.text, { color: c.text }]}>{title}</Text>
-          <Text style={{ fontSize: 14, color: c.muted }} numberOfLines={1}>
-            {[!hideDate && shortDate(t.date), wallet, 'kind' in t && t.unreported && 'Không tính', 'kind' in t && t.photo && 'Có ảnh', t.note, 'kind' in t && t.place].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-        <Text style={[styles.amount, { color }]}>
-          {sign}
-          {formatVnd(t.amount)}
-        </Text>
-      </Press>
+      {selected === undefined ? <SwipeToDelete onDelete={() => setRemoving(true)}>{row}</SwipeToDelete> : row}
+      {removing && <Remove id={t.id} />}
       {editing && <EditSheet entry={t} onClose={() => setEditing(false)} />}
     </>
   );

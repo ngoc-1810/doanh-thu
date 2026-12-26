@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { requestNotificationPermission } from '../notifications';
 import { DateField } from '../schedule/date-field';
@@ -7,8 +7,7 @@ import { addDays } from '../schedule/model';
 import { Press, tap } from '../motion';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
-  type IconName,
+  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton, Toggle, type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
 import { calculate, type Operator, type Pending } from './calculator';
@@ -227,13 +226,15 @@ export function EntrySheet(props: {
         : read.amount ? 'Đã đọc hóa đơn. Hãy xem lại trước khi lưu.' : 'Chưa đọc được tổng tiền. Hãy tự nhập số tiền.',
     );
     setPending(null);
-    setTyped(read.amount);
-    if (read.kind) setKind(read.kind);
-    setCategoryId(read.categoryId);
-    setNote(read.note.slice(0, 100));
-    setDate(read.date);
-    setAddingCategory(false);
     setError(null);
+    // Đã có hoá đơn mà gõ thêm "trà sữa" hay "50k" thì chỉ đổi phần vừa gõ, giữ các phần đọc từ ảnh.
+    const keep = photos.length > 0 && !isReceipt(text);
+    if (read.amount || !keep) setTyped(read.amount);
+    if (read.kind) setKind(read.kind);
+    if (read.categoryId || !keep) setCategoryId(read.categoryId);
+    if (read.note || !keep) setNote(read.note.slice(0, 100));
+    if (read.date !== toDateString(today) || !keep) setDate(read.date);
+    setAddingCategory(false);
   };
 
   const attach = async (from: 'camera' | 'library') => {
@@ -375,7 +376,7 @@ export function EntrySheet(props: {
       : kind === 'income' || (kind === 'debt' && moneyIn(debtType)) ? 'Nhận vào' : 'Trả bằng';
 
   return (
-    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={() => save(props.onClose)} round={round}>
+    <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} onClose={props.onClose} onSave={() => save(props.onClose)} round={round}>
       {separate && picked && (
         <ReceiptsSheet
           data={data} receipts={picked} wallet={wallet} eventId={eventId}
@@ -591,11 +592,10 @@ export function EntrySheet(props: {
               <Badge icon="bell" color="#1E7A3C" size={36} />
               <Text style={[styles.flex, styles.text, { color: c.text }]}>Hẹn trả</Text>
               {due && <DateField mode="date" day={due} time="00:00" onDay={setDue} onTime={() => {}} />}
-              <Switch
+              <Toggle
                 accessibilityLabel="Hẹn ngày trả"
                 value={!!due}
                 onValueChange={(on) => setDue(on ? addDays(date, 30) : undefined)}
-                trackColor={{ true: c.accent }}
               />
             </View>
             <Divider />
@@ -658,11 +658,10 @@ export function EntrySheet(props: {
             <View style={styles.row}>
               <Badge icon="chart-donut" color="#4F6470" size={36} />
               <Text style={[styles.flex, styles.text, { color: c.text }]}>Không tính vào báo cáo</Text>
-              <Switch
+              <Toggle
                 accessibilityLabel="Không tính vào báo cáo"
                 value={unreported}
                 onValueChange={setUnreported}
-                trackColor={{ true: c.accent }}
               />
             </View>
           </>
@@ -684,8 +683,8 @@ export function EntrySheet(props: {
                 {every !== 'none' && (
                   <View style={styles.row}>
                     <Text style={[styles.flex, styles.text, { color: c.text }]}>Số tiền mỗi lần mỗi khác</Text>
-                    <Switch
-                      accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} trackColor={{ true: c.accent }}
+                    <Toggle
+                      accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill}
                     />
                   </View>
                 )}

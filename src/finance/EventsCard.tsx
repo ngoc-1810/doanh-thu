@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { addDays, toDate } from '../schedule/model';
+import { notifyTime } from '../summary/reminders';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton, Toggle } from '../ui';
 import { EntryRow } from './EntryRow';
+import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
   entriesOf, formatDate, formatVnd, newId, removeEvent, saveEvent, shortVnd, toDateString, type Event, type FinanceData, type PlanItem,
@@ -13,7 +15,7 @@ import {
 import { PackingSheet } from './PackingSheet';
 import { forgetTasks, openMap, PlanItemSheet } from './PlanItemSheet';
 import { SharesSheet } from './SharesSheet';
-import { costOf, perPerson, PLAN_LOOK, planOf, tripText } from './trip';
+import { autoTripName, costOf, editEvent, perPerson, PLAN_LOOK, planOf, splitPlace, tripDates, tripText } from './trip';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -31,40 +33,18 @@ export function EventsCard({ data }: { data: FinanceData }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const events = data.events ?? [];
   const opened = events.find((e) => e.id === openId);
-  const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
   const { update } = useFinance();
 
   const add = () => {
     const id = newId();
-    try {
-      update((d) => saveEvent(d, { id, name }));
-      setName('');
-      setError(null);
-      setOpenId(id);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    update((d) => saveEvent(d, { id, name: autoTripName(d) }));
+    setOpenId(id);
   };
 
   return (
     <View>
       <Card>
-        <View style={styles.row}>
-          <Badge icon="plus" color="#B0306A" size={36} />
-          <TextInput
-            style={[styles.flex, styles.input, { color: c.text }]}
-            accessibilityLabel="Tên chuyến mới"
-            placeholder="Tên chuyến mới"
-            placeholderTextColor={c.muted}
-            value={name}
-            onChangeText={setName}
-            onSubmitEditing={add}
-            maxLength={30}
-          />
-          <TextButton label="Lên kế hoạch" onPress={add} disabled={!name.trim()} />
-        </View>
-        <ErrorText>{error}</ErrorText>
+        <Row label="Thêm chuyến đi" icon="plus" color="#B0306A" onPress={add} />
         {events.map((e) => (
           <View key={e.id}>
             <Divider />
@@ -102,6 +82,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
   const entries = entriesIn(data, event.id);
   const { expense, income } = totals(data, event.id);
   const [editing, setEditing] = useState<PlanItem | null>(null);
+  const [paying, setPaying] = useState(false);
   const [opened, setOpened] = useState<'packing' | 'shares' | null>(null);
   const { days, total, byType } = planOf(event);
   const people = event.people ?? 1;
@@ -122,17 +103,28 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
     }
   };
 
+  // Đổi tên rồi quay lại luôn thì vẫn giữ tên mới. Tên trống hoặc trùng thì giữ tên cũ.
+  const leave = () => {
+    try {
+      if (name !== event.name) update((d) => editEvent(d, event.id, () => ({ name })));
+    } catch {}
+    onClose();
+  };
+
   return (
-    <Sheet title="Chuyến đi, sự kiện" closeLabel="Đóng" onClose={onClose} onSave={() => save({})}>
+    <Sheet title="Chuyến đi, sự kiện" onClose={leave} onSave={() => save({})}>
       <ErrorText>{error}</ErrorText>
       <Card>
-        <TextInput
-          style={[styles.name, { color: c.text }]}
-          accessibilityLabel="Tên chuyến đi hoặc sự kiện"
-          value={name}
-          onChangeText={setName}
-          maxLength={30}
-        />
+        <View style={styles.row}>
+          <TextInput
+            style={[styles.flex, styles.name, { color: c.text }]}
+            accessibilityLabel="Tên chuyến đi hoặc sự kiện"
+            value={name}
+            onChangeText={setName}
+            maxLength={30}
+          />
+          <Icon name="pencil" color={c.muted} size={20} />
+        </View>
         <Divider />
         <View style={styles.row}>
           <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Số người</Text>
@@ -145,11 +137,10 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
           <>
             <View style={styles.row}>
               <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Khoản mới tự gắn vào chuyến này</Text>
-              <Switch
+              <Toggle
                 accessibilityLabel="Khoản mới tự gắn vào chuyến này"
                 value={data.travelId === event.id}
                 onValueChange={(on) => update((d) => ({ ...d, travelId: on ? event.id : undefined }))}
-                trackColor={{ true: c.accent }}
               />
             </View>
             <Divider />
@@ -173,8 +164,33 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
             {split(expense)}
             {income > 0 && `, đã thu ${formatVnd(income)}`}
           </Text>
+          {total > 0 && expense > 0 && (
+            <Text style={{ fontSize: 14, fontWeight: '600', color: expense > total ? c.danger : c.muted }}>
+              {expense > total ? `Phát sinh ${formatVnd(expense - total)} so với dự tính` : `Còn ${formatVnd(total - expense)} theo dự tính`}
+            </Text>
+          )}
         </View>
       </Card>
+      {days.length > 0 && !event.ended && (
+        <Card>
+          <View style={styles.row}>
+            <Badge icon="bell" color="#1B6CB0" size={36} />
+            <View style={styles.flex}>
+              <Text style={{ fontSize: 16, color: c.text }}>Báo các ngày đi</Text>
+              <Text style={{ fontSize: 14, color: c.muted }}>
+                {event.quiet || !notifyTime(data, 'due')
+                  ? 'Đang tắt'
+                  : `${notifyTime(data, 'due')} · ${tripDates(event).map((x) => formatDate(x.date).slice(0, 5)).join(', ')}`}
+              </Text>
+            </View>
+            <Toggle
+              accessibilityLabel="Báo các ngày đi"
+              value={!event.quiet}
+              onValueChange={(on) => update((d) => editEvent(d, event.id, () => ({ quiet: on ? undefined : true })))}
+            />
+          </View>
+        </Card>
+      )}
       {days.map((day) => (
         <View key={day.date}>
           <SectionTitle
@@ -191,7 +207,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
                     <View style={styles.flex}>
                       <Text style={[styles.text, { color: c.text }]}>{x.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>
-                        {[x.time, x.cost > 0 && formatVnd(costOf(x, people)), !/https?:/i.test(x.place) && x.place].filter(Boolean).join(' · ')}
+                        {[x.time, x.cost > 0 && formatVnd(costOf(x, people)), splitPlace(x.place).address].filter(Boolean).join(' · ')}
                       </Text>
                     </View>
                   </Press>
@@ -225,6 +241,8 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
         />
       </Card>
       <SectionTitle title="Các khoản đã ghi" />
+      <Button soft icon="cash-plus" label="Ghi chi phí phát sinh" onPress={() => setPaying(true)} />
+      {paying && <EntrySheet data={data} prefill={{ eventId: event.id }} onClose={() => setPaying(false)} />}
       <Card>
         {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
         {entries.map((t, i) => (

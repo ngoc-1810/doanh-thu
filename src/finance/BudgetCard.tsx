@@ -59,7 +59,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
             </Text>
             {offset === 0 && forecast !== null && spent > 0 && spent <= budget && (
               <Text style={[styles.small, { color: forecast > budget ? c.danger : c.muted }]}>
-                Cứ chi như từ đầu tháng thì cả tháng hết khoảng {formatVnd(forecast)}{forecast > budget && `, vượt ${formatVnd(forecast - budget)}`}.
+                Dự kiến cả tháng chi khoảng {formatVnd(forecast)}{forecast > budget && `, vượt ${formatVnd(forecast - budget)}`}.
               </Text>
             )}
         </View>}

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CheckList } from '../CheckList';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Icon, Segmented, Sheet, TextButton } from '../ui';
+import { Card, Divider, ErrorText, Icon, Segmented, Sheet, TextButton, Toggle } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker, useKinds } from './kinds';
 import { lunarOf } from './lunar';
@@ -104,7 +104,7 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
   };
 
   return (
-    <Sheet title={moved ? `Dời buổi ${short(moved)}` : copied ? 'Chép việc' : onDelete ? 'Sửa việc' : 'Thêm việc'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
+    <Sheet title={moved ? `Dời buổi ${short(moved)}` : copied ? 'Chép việc' : onDelete ? 'Sửa việc' : 'Thêm việc'} onClose={onClose} onSave={save} busy={busy}>
       <Card>
         <TextInput
           accessibilityLabel="Tên việc"
@@ -176,11 +176,10 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
           {!!task.end && (
             <DateField mode="time" day={task.day} time={task.end} onDay={() => {}} onTime={(end) => edit({ end })} />
           )}
-          <Switch
+          <Toggle
             accessibilityLabel="Có giờ xong"
             value={!!task.end}
             onValueChange={(on) => edit({ end: on ? hourLater(task.time) : '' })}
-            trackColor={{ true: c.accent }}
           />
         </View>
         <Divider />
@@ -220,11 +219,10 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
                   {cycle === 'monthly' ? `Ngày ${lunar.day} âm mỗi tháng` : `Ngày ${lunar.day}/${lunar.month} âm mỗi năm`}
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 accessibilityLabel="Theo âm lịch"
                 value={isLunar}
                 onValueChange={(on) => edit({ repeat: on ? `lunar-${cycle}` : cycle })}
-                trackColor={{ true: c.accent }}
               />
             </View>
           )}
@@ -237,11 +235,10 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
               {!!task.until && (
                 <DateField mode="date" day={task.until} time="00:00" onDay={(until) => edit({ until })} onTime={() => {}} />
               )}
-              <Switch
+              <Toggle
                 accessibilityLabel="Có ngày kết thúc"
                 value={!!task.until}
                 onValueChange={(on) => edit({ until: on ? addDays(task.day, 105) : '' })} // 15 tuần, dài bằng một học kỳ
-                trackColor={{ true: c.accent }}
               />
             </View>
           )}
@@ -285,11 +282,10 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
         <Divider />
         <View style={styles.row}>
           <Text style={[text, { flex: 1 }]}>Đếm ngược ở Trang chủ</Text>
-          <Switch
+          <Toggle
             accessibilityLabel="Đếm ngược ở Trang chủ"
             value={!!task.pin}
             onValueChange={(on) => edit({ pin: on ? 1 : 0 })}
-            trackColor={{ true: c.accent }}
           />
         </View>
       </Card>

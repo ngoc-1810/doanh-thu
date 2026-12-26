@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { Linking, Platform, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { toDate, validateTask } from '../schedule/model';
 import { addTask, deleteTask } from '../schedule/store';
 import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, IconButton, Segmented, Sheet, TextButton, Toggle } from '../ui';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
 import { MoneyInput } from './MoneyInput';
-import { costOf, mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem } from './trip';
+import { currentPlace } from './place';
+import { costOf, mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem, splitPlace } from './trip';
 
 const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
 
@@ -36,6 +37,10 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
   const { data, update } = useFinance();
   const [paying, setPaying] = useState(false);
   const [item, setItem] = useState(initial);
+  const [address, setAddress] = useState(() => splitPlace(initial.place).address);
+  const [link, setLink] = useState(() => splitPlace(initial.place).link);
+  const [locating, setLocating] = useState(false);
+  const place = `${address.trim()} ${link}`.trim();
   // shortcut: việc bị xoá bên tab Lịch thì ở đây vẫn hiện bật, tắt rồi bật lại là có; đọc lại Lịch khi có người gặp.
   const [remind, setRemind] = useState(initial.taskId !== undefined);
   const [confirming, setConfirming] = useState(false);
@@ -63,7 +68,8 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
       const task = { title: `${event.name}: ${item.name.trim()}`, day: item.date, time: item.time, repeat: 'none' as const };
       const same = initial.name === item.name && initial.date === item.date && initial.time === item.time;
       const keep = remind && same && initial.taskId !== undefined;
-      const next = { ...item, taskId: keep ? initial.taskId : undefined };
+      if (link && !splitPlace(link).link) throw new Error('Link bản đồ phải bắt đầu bằng https://');
+      const next = { ...item, place, taskId: keep ? initial.taskId : undefined };
       const wrong = validateTask(task);
       if (wrong) throw new Error(wrong);
       if (remind && !keep && toDate(item.date, item.time) <= new Date()) {
@@ -80,11 +86,28 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
     });
 
   const map = (app: 'google' | 'other') =>
-    openMap(item, event.name, app).catch(() => setError('Máy chưa mở được app bản đồ.'));
+    openMap({ ...item, place }, event.name, app).catch(() => setError('Máy chưa mở được app bản đồ.'));
+  // Dán cả link vào ô địa chỉ thì tự tách sang ô link.
+  const typeAddress = (text: string) => {
+    const found = splitPlace(text);
+    setAddress(found.link ? found.address : text);
+    if (found.link) setLink(found.link);
+    setError(null);
+  };
+  const locate = async () => {
+    setLocating(true);
+    setError(null);
+    try {
+      setAddress(await currentPlace());
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setLocating(false);
+  };
   const input = [styles.input, { color: c.text }];
 
   return (
-    <Sheet title={isNew ? 'Thêm vào kế hoạch' : 'Sửa kế hoạch'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
+    <Sheet title={isNew ? 'Thêm vào kế hoạch' : 'Sửa kế hoạch'} onClose={onClose} onSave={save} busy={busy}>
       <ErrorText>{error}</ErrorText>
       <Segmented options={TYPES} value={item.type} onChange={(type) => edit({ type })} />
       <Card>
@@ -106,17 +129,32 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
           <Badge icon="map-marker" color="#A8432F" size={36} />
           <TextInput
             style={input}
-            accessibilityLabel="Địa chỉ hoặc link bản đồ"
-            placeholder="Địa chỉ hoặc dán link bản đồ"
+            accessibilityLabel="Địa chỉ"
+            placeholder="Địa chỉ"
             placeholderTextColor={c.muted}
-            value={item.place}
-            onChangeText={(place) => edit({ place })}
-            maxLength={500}
+            value={address}
+            onChangeText={typeAddress}
+          />
+          <IconButton icon="crosshairs-gps" label="Lấy vị trí đang đứng" disabled={locating} onPress={locate} />
+        </View>
+        <Divider />
+        <View style={styles.row}>
+          <Badge icon="google-maps" color="#1E7A3C" size={36} />
+          <TextInput
+            style={input}
+            accessibilityLabel="Link Google Maps"
+            placeholder="Dán link Google Maps"
+            placeholderTextColor={c.muted}
+            value={link}
+            onChangeText={(text) => setLink(splitPlace(text).link || text.trim())}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
           />
         </View>
-        {!!(item.name.trim() || item.place.trim()) && (
+        {!!(item.name.trim() || place) && (
           <View style={styles.maps}>
-            <TextButton label="Google Maps" onPress={() => map('google')} />
+            <TextButton label={link ? 'Mở Google Maps' : 'Tìm trên Google Maps'} onPress={() => map('google')} />
             <TextButton label={Platform.OS === 'android' ? 'App bản đồ khác' : 'Bản đồ Apple'} onPress={() => map('other')} />
           </View>
         )}
@@ -134,7 +172,7 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
         <Divider />
         <View style={styles.row}>
           <Text style={[styles.label, { color: c.text }]}>Nhắc trong Lịch</Text>
-          <Switch accessibilityLabel="Nhắc trong Lịch" value={remind} onValueChange={setRemind} trackColor={{ true: c.accent }} />
+          <Toggle accessibilityLabel="Nhắc trong Lịch" value={remind} onValueChange={setRemind} />
         </View>
       </Card>
       <Card>
@@ -162,11 +200,10 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
                   </Text>
                 )}
               </View>
-              <Switch
+              <Toggle
                 accessibilityLabel="Tính theo đầu người"
                 value={!!item.each}
                 onValueChange={(each) => edit({ each })}
-                trackColor={{ true: c.accent }}
               />
             </View>
           </>

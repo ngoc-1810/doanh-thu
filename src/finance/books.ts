@@ -10,6 +10,9 @@ export const current = (data: FinanceData) => ({ id: data.bookId ?? 'main', name
 /** Số khoản đã ghi trong mọi sổ. */
 export const countAll = (data: FinanceData) => booksOf(data).reduce((sum, b) => sum + entriesOf(b.data).length, 0);
 
+/** Cài đặt chung của cả app, không theo sổ. */
+export const SHARED = ['monthStart', 'weekStart', 'yearStart', 'hideMoney', 'defaultKind', 'rates', 'taskKinds', 'home', 'notify'] as const;
+
 /** Mở sổ khác: sổ đang mở cất vào `books`, sổ kia đưa ra ngoài. Cài đặt chung của app thì giữ nguyên. */
 export function openBook(data: FinanceData, id: string, today: string): FinanceData {
   const target = data.books?.find((b) => b.id === id);
@@ -17,9 +20,7 @@ export function openBook(data: FinanceData, id: string, today: string): FinanceD
   const { books = [], bookId: _id, bookName: _name, ...rest } = data;
   return {
     ...applyRecurring(target.data, today), // khoản lặp lại tới hạn trong lúc sổ đang cất
-    monthStart: data.monthStart, weekStart: data.weekStart, yearStart: data.yearStart,
-    hideMoney: data.hideMoney, defaultKind: data.defaultKind, rates: data.rates, taskKinds: data.taskKinds,
-    home: data.home,
+    ...Object.fromEntries(SHARED.map((key) => [key, data[key]])),
     bookId: target.id, bookName: target.name,
     books: [...books.filter((b) => b.id !== id), { ...current(data), data: rest }],
   };

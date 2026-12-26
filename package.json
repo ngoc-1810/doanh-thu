@@ -55,6 +55,7 @@
     "preset": "jest-expo",
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1",
+      "^react-native-gesture-handler$": "<rootDir>/src/testing/gesture.ts",
       "^react-native-reanimated/mock$": "<rootDir>/src/testing/reanimated.ts"
     }
   }

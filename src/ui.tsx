@@ -2,15 +2,16 @@ import {
   MaterialDesignIcons, type MaterialDesignIconsIconName,
 } from '@react-native-vector-icons/material-design-icons';
 import { reloadAsync, useUpdates } from 'expo-updates';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
-  type ColorValue,
+  KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, type SwitchProps, Text, useWindowDimensions, View,
+  type ColorValue, type ViewStyle,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { GLASS, Press, tap, useDuration } from './motion';
+import { BOUNCE, GLASS, Press, tap, useAppear, useDuration, usePop } from './motion';
 import { useColors } from './theme';
 
 export type IconName = MaterialDesignIconsIconName;
@@ -24,34 +25,55 @@ export function Icon(props: { name: IconName; color: ColorValue; size?: number }
   );
 }
 
+// Sáng ở góc trên, tối ở góc dưới, để ô màu có khối.
+const SHINE = 'linear-gradient(145deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.12))';
+
 /** Biểu tượng trong ô màu bo góc. */
 export function Badge({ icon, color, size = 40 }: { icon: IconName; color: string; size?: number }) {
-  const { dark } = useColors();
   return (
     <View
       style={[
         styles.center,
-        { width: size, height: size, borderRadius: size * 0.32, backgroundColor: dark ? color : `${color}22` },
+        { width: size, height: size, borderRadius: size * 0.32, borderCurve: 'continuous', backgroundColor: color, backgroundImage: SHINE, boxShadow: `0 3px 8px ${color}40` },
       ]}
     >
-      <Icon name={icon} color={dark ? '#fff' : color} size={size * 0.55} />
+      <Icon name={icon} color="#fff" size={size * 0.55} />
     </View>
   );
 }
 
+export const CARD_RADIUS = 24;
+
 export function Card({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <View style={[styles.card, { backgroundColor: c.card, boxShadow: c.shadow }]}>{children}</View>;
+  return <Animated.View style={[styles.card, { backgroundColor: c.card, boxShadow: c.shadow }, useAppear()]}>{children}</Animated.View>;
 }
 
 /** Thẻ nổi bật đầu trang: nền dải màu, chữ bên trong phải là màu trắng. */
 export function Hero({ children }: { children: ReactNode }) {
   return (
-    <View style={[styles.hero, useColors().hero]}>
-      <View style={[styles.bubble, { width: 180, height: 180, right: -50, top: -70 }]} />
-      <View style={[styles.bubble, { width: 110, height: 110, right: 70, bottom: -70 }]} />
+    <Animated.View style={[styles.hero, useColors().hero, useAppear()]}>
+      <Bubble size={180} place={{ right: -50, top: -70 }} drift={[-26, 18]} seconds={9} />
+      <Bubble size={120} place={{ right: 70, bottom: -70 }} drift={[34, -22]} seconds={12} />
+      <Bubble size={70} place={{ left: -20, bottom: -26 }} drift={[22, -14]} seconds={7} />
       {children}
-    </View>
+    </Animated.View>
+  );
+}
+
+/** Bong bóng trôi chậm qua lại trong thẻ nổi bật. */
+function Bubble({ size, place, drift: [x, y], seconds }: { size: number; place: ViewStyle; drift: [number, number]; seconds: number }) {
+  const duration = useDuration(seconds * 1000);
+  return (
+    <Animated.View
+      style={[
+        styles.bubble, place, { width: size, height: size, borderRadius: size / 2 },
+        duration > 0 && {
+          animationName: { to: { transform: [{ translateX: x }, { translateY: y }, { scale: 1.12 }] } },
+          animationDuration: duration, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out',
+        },
+      ]}
+    />
   );
 }
 
@@ -92,6 +114,43 @@ export function Row(props: {
       <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
       <Icon name={arrow[`${props.expanded}`]} color={c.muted} />
     </Press>
+  );
+}
+
+/** Công tắc bật tắt. Trên iPhone `Switch` tự dính lên mép trên của dòng nên phải kéo về giữa. */
+export function Toggle(props: SwitchProps) {
+  return <Switch trackColor={{ true: useColors().accent }} {...props} style={{ alignSelf: 'center' }} />;
+}
+
+/** Ô tròn tích được; dấu tích bật ra khi vừa tích. */
+export function Tick({ done }: { done: boolean }) {
+  const c = useColors();
+  const pop = usePop();
+  return (
+    <Animated.View
+      style={[
+        styles.tick, { borderColor: done ? c.accent : c.muted, backgroundColor: done ? c.accent : `${c.accent}00` },
+        { transitionProperty: ['backgroundColor', 'borderColor'], transitionDuration: useDuration(200) },
+      ]}
+    >
+      {done && <Animated.View style={pop}><Icon name="check" color={c.onAccent} size={20} /></Animated.View>}
+    </Animated.View>
+  );
+}
+
+/** Ô lớn mở được, xếp hai cột, cho các mục hay dùng. */
+export function Tile(props: { label: string; icon: IconName; color: string; onPress: () => void; value?: string }) {
+  const c = useColors();
+  return (
+    <Animated.View style={[styles.tilePlace, useAppear()]}>
+      <Press accessibilityRole="button" onPress={props.onPress} style={[styles.tile, { backgroundColor: c.card, boxShadow: c.shadow }]}>
+        <Badge icon={props.icon} color={props.color} />
+        <View>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{props.label}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>{props.value}</Text>
+        </View>
+      </Press>
+    </Animated.View>
   );
 }
 
@@ -168,14 +227,12 @@ export const FAB_SPACE = 96 + TAB_SPACE;
 export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <Press
-      accessibilityRole="button"
-      onPress={onPress}
-      style={[styles.fab, c.fill]}
-    >
-      <Icon name="plus" color={c.onAccent} />
-      <Text style={[styles.buttonText, { color: c.onAccent }]}>{label}</Text>
-    </Press>
+    <Animated.View style={[styles.fabPlace, usePop(260)]}>
+      <Press accessibilityRole="button" onPress={onPress} style={[styles.fab, c.fill]}>
+        <Icon name="plus" color={c.onAccent} />
+        <Text style={[styles.buttonText, { color: c.onAccent }]}>{label}</Text>
+      </Press>
+    </Animated.View>
   );
 }
 
@@ -194,7 +251,7 @@ export function Segmented<T extends string>(props: {
             {
               backgroundColor: c.raised, width: `${100 / props.options.length}%`,
               left: `${(props.options.findIndex((o) => o.value === props.value) * 100) / props.options.length}%`,
-              transitionProperty: 'left', transitionDuration: useDuration(220),
+              transitionProperty: 'left', transitionDuration: useDuration(320), transitionTimingFunction: BOUNCE,
             },
           ]}
         />
@@ -273,7 +330,7 @@ export function Screen({ children }: { children: ReactNode }) {
       edges={['top']}
       style={[
         styles.flex,
-        { backgroundColor: c.background, backgroundImage: `linear-gradient(180deg, ${c.tint}, ${c.accent}00 40%)` },
+        { backgroundColor: c.background, backgroundImage: c.page },
       ]}
     >
       <UpdateBanner />
@@ -290,35 +347,80 @@ export function Title({ children }: { children: string }) {
   );
 }
 
-/** Màn hình trượt lên, có nút đóng bên trái và (nếu cần) nút Lưu bên phải. Đổi `round` thì về đầu trang và mở lại ô nhập đầu tiên. */
+/**
+ * Trang con trượt vào từ bên phải. Quay lại bằng nút < hoặc vuốt từ mép trái, trang cũ hiện dần bên dưới.
+ * `onSave` thì có nút Lưu bên phải. `footer` nằm cố định ở đáy trang. Đổi `round` thì về đầu trang và mở lại ô nhập đầu tiên.
+ */
 export function Sheet(props: {
-  title: string; closeLabel: string; onClose: () => void; onSave?: () => void; busy?: boolean; round?: number;
-  children: ReactNode;
+  title: string; onClose: () => void; onSave?: () => void; busy?: boolean; round?: number; footer?: ReactNode; children: ReactNode;
 }) {
   const c = useColors();
+  const { onClose } = props;
+  const { width } = useWindowDimensions();
+  const slide = { duration: useDuration(260) };
+  const x = useSharedValue(width);
+  const leaving = useSharedValue(false);
+
+  useEffect(() => {
+    x.set(slide.duration ? withSpring(0, { damping: 30, stiffness: 260, overshootClamping: true }) : 0);
+    // Chỉ trượt vào một lần lúc mở.
+  }, []);
+
+  const leave = () => {
+    'worklet';
+    if (leaving.get()) return; // chạm hai lần liền thì chỉ quay lại một trang
+    leaving.set(true);
+    x.set(withTiming(width, slide, () => runOnJS(onClose)()));
+  };
+  const swipe = usePanGesture({
+    hitSlop: { left: 0, width: 60 },
+    activeOffsetX: 15,
+    failOffsetY: [-15, 15],
+    onUpdate: (e) => {
+      'worklet';
+      if (!leaving.get()) x.set(Math.max(0, e.translationX));
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      // Vuốt nhanh, hoặc kéo quá một phần ba màn hình rồi thả, thì quay lại.
+      if (e.velocityX > 500 || (e.translationX > width / 3 && e.velocityX > -100)) leave();
+      else if (!leaving.get()) x.set(withTiming(0, slide));
+    },
+  });
+  const page = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }], borderRadius: x.get() > 0 ? 32 : 0 }));
+  const shade = useAnimatedStyle(() => ({ opacity: 0.25 * (1 - x.get() / width) }));
+
   return (
-    <Modal animationType="slide" onRequestClose={props.onClose}>
-      <SafeAreaView style={[styles.flex, { backgroundColor: c.background }]}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <View style={styles.bar}>
-            <View style={styles.barSide}>
-              <TextButton label={props.closeLabel} onPress={props.onClose} />
-            </View>
-            <Text accessibilityRole="header" style={[styles.barTitle, { color: c.text }]}>
-              {props.title}
-            </Text>
-            <View style={[styles.barSide, { alignItems: 'flex-end' }]}>
-              {props.onSave && <TextButton label="Lưu" onPress={props.onSave} disabled={props.busy} />}
-            </View>
-          </View>
-          <ScrollView key={props.round} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
-            {props.children}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+    <Modal transparent animationType="fade" onRequestClose={leave}>
+      <GestureHandlerRootView style={styles.flex}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, shade]} />
+        <GestureDetector gesture={swipe}>
+          <Animated.View style={[styles.flex, styles.page, { backgroundColor: c.background, backgroundImage: c.page }, page]}>
+            <SafeAreaView style={styles.flex}>
+              <KeyboardAvoidingView
+                style={styles.flex}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+              >
+                <View style={styles.bar}>
+                  <View style={styles.barSide}>
+                    <IconButton icon="chevron-left" label="Quay lại" onPress={leave} />
+                  </View>
+                  <Text accessibilityRole="header" style={[styles.barTitle, { color: c.text }]}>
+                    {props.title}
+                  </Text>
+                  <View style={[styles.barSide, { alignItems: 'flex-end' }]}>
+                    {props.onSave && <TextButton label="Lưu" onPress={props.onSave} disabled={props.busy} />}
+                  </View>
+                </View>
+                <ScrollView key={props.round} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
+                  {props.children}
+                </ScrollView>
+                {props.footer && <View style={[styles.footer, { backgroundColor: c.card, boxShadow: c.shadow }]}>{props.footer}</View>}
+              </KeyboardAvoidingView>
+            </SafeAreaView>
+          </Animated.View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -346,13 +448,16 @@ export function ColorPicker<T extends string>(props: { colors: Record<T, string>
 }
 
 const styles = StyleSheet.create({
+  tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   color: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   colorDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  card: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 },
-  hero: { borderRadius: 24, paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
-  bubble: { position: 'absolute', borderRadius: 90, backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  card: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 4 },
+  tilePlace: { flexBasis: '47%', flexGrow: 1 },
+  tile: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', padding: 14, gap: 10 },
+  hero: { borderRadius: 28, borderCurve: 'continuous', paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
+  bubble: { position: 'absolute', backgroundColor: 'rgba(255, 255, 255, 0.1)', backgroundImage: 'linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0))' },
   update: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   section: {
@@ -369,8 +474,9 @@ const styles = StyleSheet.create({
   textButton: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   link: { fontSize: 16, fontWeight: '600' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  fabPlace: { position: 'absolute', right: 16, bottom: 16 + TAB_SPACE },
   fab: {
-    position: 'absolute', right: 16, bottom: 16 + TAB_SPACE, height: 56, borderRadius: 28, paddingHorizontal: 22,
+    height: 56, borderRadius: 28, paddingHorizontal: 22,
     flexDirection: 'row', alignItems: 'center', gap: 8,
   },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: 25 },
@@ -378,8 +484,10 @@ const styles = StyleSheet.create({
   thumb: { position: 'absolute', top: 0, bottom: 0, borderRadius: 22, boxShadow: '0 2px 6px rgba(16, 32, 56, 0.12)' },
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingVertical: 8 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
-  barSide: { width: 72 },
+  page: { boxShadow: '-4px 0 16px rgba(16, 32, 56, 0.18)' },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 16 },
+  barSide: { width: 66 },
   barTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
+  footer: { paddingHorizontal: 16, paddingVertical: 6, borderTopLeftRadius: CARD_RADIUS, borderTopRightRadius: CARD_RADIUS, borderCurve: 'continuous' },
   sheetContent: { padding: 16, paddingBottom: 40, gap: 12 },
 });

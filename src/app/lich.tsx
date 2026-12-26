@@ -14,10 +14,13 @@ import { kindOf, useKinds } from '@/schedule/kinds';
 import { TaskForm } from '@/schedule/task-form';
 import { TaskList } from '@/schedule/TaskList';
 import { WEEKDAYS, WeekSheet } from '@/schedule/WeekSheet';
+import { YearSheet } from '@/schedule/YearSheet';
 import { TaskRow } from '@/schedule/TaskRow';
 import { tap } from '../motion';
 import { useColors } from '@/theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, Segmented, TextButton, Title } from '@/ui';
+
+const VIEWS = [{ value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'year', label: 'Năm' }] as const;
 
 type Editing =
   | (Task & { on?: string }) // sửa việc; on là buổi vừa chạm
@@ -29,7 +32,7 @@ export default function LichScreen() {
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
   const [editing, setEditing] = useState<Editing | null>(null);
-  const [listing, setListing] = useState<'all' | 'week' | null>(null); // đang mở danh sách nào
+  const [listing, setListing] = useState<'all' | 'week' | 'year' | null>(null); // đang mở danh sách nào
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   // Trang chủ mở thẳng tới một ngày, ví dụ /lich?ngay=2026-12-31.
@@ -183,11 +186,12 @@ export default function LichScreen() {
         <View style={styles.top}>
           <Title>Lịch</Title>
           <View style={styles.icons}>
-            <IconButton icon="calendar-week" label="Lịch tuần" onPress={() => setListing('week')} />
             <IconButton icon="magnify" label="Mọi việc" onPress={() => setListing('all')} />
           </View>
         </View>
         <ErrorText>{error}</ErrorText>
+        {/* Tuần và Năm mở thành trang riêng, quay lại là về Tháng. */}
+        <Segmented options={VIEWS} value="month" onChange={(view) => view !== 'month' && setListing(view)} />
         <MonthCalendar weekStart={weekStart} mark={mark} day={day} today={today} onPick={go} />
         {late.length > 0 && (
           <View>
@@ -197,7 +201,10 @@ export default function LichScreen() {
         )}
         <View>
           <View style={styles.dayHeader}>
-            <View>
+            <View style={[styles.dayBadge, { backgroundColor: c.tint }]}>
+              <Text style={{ fontSize: 26, fontWeight: '800', color: c.accent }}>{date.getDate()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={[styles.dayText, { color: c.text }]}>
                 {relative ?? WEEKDAYS[date.getDay()]}
               </Text>
@@ -258,6 +265,15 @@ export default function LichScreen() {
           {form}
         </WeekSheet>
       )}
+      {listing === 'year' && (
+        <YearSheet
+          tasks={tasks ?? []} day={day} today={today} weekStart={weekStart} onClose={() => setListing(null)}
+          onPick={(target) => {
+            go(target);
+            setListing(null);
+          }}
+        />
+      )}
       {listing === 'all' && (
         <TaskList tasks={tasks ?? []} now={now} onPick={setEditing} onClose={() => setListing(null)}>
           {form}
@@ -277,8 +293,9 @@ const styles = StyleSheet.create({
   icons: { flexDirection: 'row' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dayHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8,
   },
+  dayBadge: { width: 56, height: 56, borderRadius: 18, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 18, fontWeight: '700' },
   lunar: { fontSize: 12, lineHeight: 14, marginTop: -2 },
   dots: { flexDirection: 'row', gap: 3, height: 5 },

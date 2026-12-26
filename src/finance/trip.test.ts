@@ -1,6 +1,6 @@
+import { planReminders } from '../summary/reminders';
 import { EMPTY_DATA, parseSaved, saveEvent, setWallets, totalBalance, type PlanItem, type Share } from './model';
-import { editEvent, mapUrls, perPerson, planOf, removePlanItem, savePlanItem, saveShares, settleShares, sharesText, tripText } from './trip';
-import { upcoming } from './upcoming';
+import { autoTripName, editEvent, mapUrls, nextTrip, perPerson, planOf, removePlanItem, savePlanItem, saveShares, settleShares, sharesText, splitPlace, tripText } from './trip';
 
 const item = (over: Partial<PlanItem>): PlanItem => ({
   id: 'a', type: 'eat', name: 'Bánh căn', place: '', date: '2027-01-02', time: '08:00', cost: 0, ...over,
@@ -21,9 +21,10 @@ test('kế hoạch: xếp theo ngày giờ, cộng tiền theo ngày và theo lo
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
   expect(planOf(removePlanItem(data, 'dl', 'c').events![0]).total).toBe(1_300_000);
 
-  expect(upcoming(data, '2026-12-24')).toEqual([]);
-  expect(upcoming(data, '2026-12-25')).toMatchObject([{ title: 'Đi Đà Lạt', date: '2027-01-01', amount: 2_200_000, page: 'events' }]);
-  expect(upcoming(data, '2027-01-02')).toEqual([]);
+  expect(nextTrip(data, '2026-12-24')).toMatchObject({ left: 8, length: 2, day: { date: '2027-01-01' } });
+  expect(nextTrip(data, '2027-01-02')).toMatchObject({ left: -1, day: { date: '2027-01-02' } });
+  expect(nextTrip(data, '2027-01-03')).toBeUndefined();
+  expect(nextTrip(editEvent(data, 'dl', () => ({ ended: true })), '2026-12-24')).toBeUndefined();
 });
 
 test('chia đầu người làm tròn lên nghìn, không bao giờ thiếu tiền', () => {
@@ -50,6 +51,8 @@ test('đường dẫn bản đồ: link dán vào, địa chỉ, hoặc tên ch�
   expect(decodeURIComponent(urls('').google)).toContain('query=Quán A&B, Đà Lạt');
   expect(urls('').google).toContain('A%26B');
   expect(urls('1 Trần Phú', 'android').other).toMatch(/^geo:0,0\?q=1%20/);
+  expect(decodeURIComponent(urls('1 Trần Phú https://maps.app.goo.gl/abc').other)).toContain('q=1 Trần Phú');
+  expect(splitPlace('1 Trần Phú https://maps.app.goo.gl/abc')).toEqual({ address: '1 Trần Phú', link: 'https://maps.app.goo.gl/abc' });
   expect(urls('https://maps.app.goo.gl/abc').other).toMatch(/^https:\/\/maps\.apple\.com\/\?q=Qu/);
 });
 
@@ -104,4 +107,22 @@ test('ví không tính vào tổng thì tổng tiền bỏ qua, tắt đi thì c
     setWallets(EMPTY_DATA, [...EMPTY_DATA.banks, { id: 'q', name: 'Quỹ lớp', excluded }], { ...EMPTY_DATA.openingBalances, cash: 100, q: 50 });
   expect(totalBalance(wallets(true))).toBe(100);
   expect(totalBalance(wallets(false))).toBe(150);
+});
+
+test('để trống tên thì tự đặt Chuyến đi 1, 2, bỏ qua số đã dùng', () => {
+  expect(autoTripName(EMPTY_DATA)).toBe('Chuyến đi 1');
+  const data = saveEvent(saveEvent(EMPTY_DATA, { id: 'a', name: 'chuyến đi 1' }), { id: 'b', name: 'Chuyến đi 3' });
+  expect(autoTripName(data)).toBe('Chuyến đi 2');
+});
+
+test('báo trước một ngày và từng ngày của chuyến, tắt thì thôi', () => {
+  let data = savePlanItem(trip, 'dl', item({ id: 'a', date: '2027-01-01', name: 'Xe', cost: 100_000 }));
+  data = savePlanItem(data, 'dl', item({ id: 'b', date: '2027-01-03', name: 'Săn mây', time: '05:00' }));
+  const plan = (d: typeof data) => planReminders(d, new Date(2026, 11, 26, 10)).filter((r) => r.id.includes('trip'));
+  expect(plan(data).map((r) => [r.at, r.title, r.body])).toEqual([
+    [new Date(2026, 11, 31, 9), 'Ngày mai đi Đà Lạt', 'Dự tính 100.000 đ.'],
+    [new Date(2027, 0, 1, 9), 'Hôm nay đi Đà Lạt', '08:00 Xe'],
+    [new Date(2027, 0, 3, 9), 'Đà Lạt, ngày 3', '05:00 Săn mây'],
+  ]);
+  expect(plan(editEvent(data, 'dl', () => ({ quiet: true })))).toEqual([]);
 });

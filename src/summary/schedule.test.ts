@@ -5,7 +5,10 @@ import { syncReminders } from './schedule';
 
 jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: {},
+  setNotificationCategoryAsync: jest.fn(),
   getPermissionsAsync: jest.fn(),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getAllScheduledNotificationsAsync: jest.fn(),
   cancelScheduledNotificationAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
@@ -70,7 +73,7 @@ test('nhắc 9 giờ sáng ngày hẹn trả nợ, gần hạn nhất trước, 
     debt('Nam', '2026-12-26'), debt('Hoa', '2027-02-01'),
   ] });
   const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
-  expect(debts.map((r) => r.identifier)).toEqual(['summary-debt-nam', 'summary-debt-lan', 'summary-debt-hoa', 'summary-debt-xa']);
+  expect(debts.map((r) => r.identifier)).toEqual(['summary-due-debt-nam', 'summary-due-debt-lan', 'summary-due-debt-hoa', 'summary-due-debt-xa']);
   expect(debts[0]).toMatchObject({
     content: { title: 'Hôm nay Nam hẹn trả bạn', body: 'Còn 50.000 đ.', data: { url: '/tai-khoan?mo=debts' } },
     trigger: { date: new Date(2026, 11, 26, 9) },
@@ -86,8 +89,8 @@ test('nhắc cả nợ ghi trong sổ đang cất, nói rõ sổ nào, hai sổ 
   });
   const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
   expect(debts.map((r) => [r.identifier, r.content.body, r.content.data!.url])).toEqual([
-    ['summary-debt-quan-lan', 'Còn 50.000 đ. Ghi trong sổ Quán.', '/tai-khoan?mo=debts&so=quan'],
-    ['summary-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.', '/tai-khoan?mo=debts&so=main'],
+    ['summary-due-debt-quan-lan', 'Còn 50.000 đ. Ghi trong sổ Quán.', '/tai-khoan?mo=debts&so=quan'],
+    ['summary-due-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.', '/tai-khoan?mo=debts&so=main'],
   ]);
 });
 
@@ -98,4 +101,38 @@ test('đang che số tiền thì thông báo ở màn hình khoá cũng không h
   const bodies = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r.content.body);
   expect(bodies).toContain('Còn ••••••.');
   expect(bodies.join()).not.toMatch(/\d/);
+});
+
+test('mọi thứ có ngày hẹn đều báo 9 giờ sáng ngày đó: khoản tự ghi, hoá đơn, mục tiêu, chốt sao kê, trả thẻ, chuyến đi', async () => {
+  permission(true);
+  const fixed = { kind: 'expense' as const, amount: 100_000, wallet: 'cash', categoryId: 'khac', day: 1, next: '2027-01-01' };
+  await syncReminders({
+    ...EMPTY_DATA,
+    banks: [{ id: 'quy', name: 'Quỹ xe', goal: 500_000, goalDate: '2027-01-04' }, { id: 'the', name: 'VIB', limit: 9_000_000, payDay: 15, closeDay: 31 }],
+    openingBalances: { cash: 0, quy: 200_000, the: -70_000 },
+    recurring: [{ ...fixed, id: 'r', note: 'Netflix' }, { ...fixed, id: 'l', note: 'Lương', kind: 'income', categoryId: null, next: '2027-01-02' }, { ...fixed, id: 'd', note: 'Tiền điện', bill: true, next: '2027-01-03' }],
+    events: [
+      { id: 'dl', name: 'Đà Lạt', plan: [{ id: 'p', type: 'go', name: 'Xe', place: '', date: '2027-01-05', time: '07:00', cost: 0 }] },
+      { id: 'cu', name: 'Huế', ended: true, plan: [{ id: 'q', type: 'go', name: 'Xe', place: '', date: '2027-01-06', time: '07:00', cost: 0 }] },
+    ],
+  });
+  const due = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('due'));
+  expect(due.map((r) => [(r.trigger as { date: Date }).date.getDate(), r.content.title, r.content.body])).toEqual([
+    [31, 'Hôm nay chốt sao kê thẻ VIB', 'Đang nợ 70.000 đ.'],
+    [1, 'Hôm nay tới ngày Netflix', 'App tự ghi chi 100.000 đ.'],
+    [2, 'Hôm nay tới ngày Lương', 'App tự ghi thu 100.000 đ.'],
+    [3, 'Hôm nay tới hạn Tiền điện', 'Lần trước 100.000 đ.'],
+    [4, 'Hôm nay tới hạn mục tiêu Quỹ xe', 'Còn thiếu 300.000 đ.'],
+    [4, 'Ngày mai đi Đà Lạt', '07:00 Xe'],
+    [5, 'Hôm nay đi Đà Lạt', '07:00 Xe'],
+    [15, 'Hôm nay trả nợ thẻ VIB', 'Còn 70.000 đ.'],
+  ]);
+  expect(due.every((r) => (r.trigger as { date: Date }).date.getHours() === 9)).toBe(true);
+});
+
+test('chưa có quyền mà có ngày hẹn thì hỏi quyền rồi đặt', async () => {
+  permission(false);
+  await syncReminders({ ...EMPTY_DATA, debts: [{ id: 'a', type: 'borrow', person: 'Lan', amount: 5, wallet: 'cash', note: '', date: '2026-12-01', due: '2027-01-02' }] });
+  expect(mocked.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith(expect.objectContaining({ content: expect.objectContaining({ title: 'Hôm nay bạn hẹn trả Lan' }) }));
 });

@@ -5,6 +5,7 @@ import { Appearance, Platform, useColorScheme, type ViewStyle } from 'react-nati
 
 const STORAGE_KEY = 'accent';
 const MODE_KEY = 'nen';
+const TONE_KEY = 'mau-nen';
 
 export const MODES = [{ value: 'auto', label: 'Theo máy' }, { value: 'light', label: 'Sáng' }, { value: 'dark', label: 'Tối' }] as const;
 export type Mode = (typeof MODES)[number]['value'];
@@ -34,6 +35,28 @@ export const ACCENTS = {
 };
 export type Accent = keyof typeof ACCENTS;
 
+/** Màu nền để chọn. Nền sáng, nền tối, thẻ và đường kẻ đều pha từ `mix`; không có thì giữ màu gốc. */
+export const TONES: Record<string, { name: string; mix?: string }> = {
+  plain: { name: 'Gốc' },
+  sky: { name: 'Trời', mix: '#2F8FE0' },
+  sea: { name: 'Biển', mix: '#0FA3B8' },
+  mint: { name: 'Bạc hà', mix: '#1FB57A' },
+  leaf: { name: 'Lá non', mix: '#7DB52A' },
+  cream: { name: 'Kem', mix: '#E0A92A' },
+  peach: { name: 'Đào', mix: '#F0803C' },
+  rose: { name: 'Hồng phấn', mix: '#EE5C8E' },
+  lilac: { name: 'Tím mơ', mix: '#B45CE0' },
+  lavender: { name: 'Oải hương', mix: '#7564F0' },
+  cocoa: { name: 'Ca cao', mix: '#9A6238' },
+  sakura: { name: 'Anh đào', mix: '#E0405A' },
+};
+
+const mixHex = (base: string, other: string, part: number) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(base.slice(i, i + 2), 16) * (1 - part) + parseInt(other.slice(i, i + 2), 16) * part).toString(16).padStart(2, '0')).join('')}`;
+
+/** Màu bạn: nửa giữa màu gốc và màu lệch một phần ba vòng màu. */
+const spin = (hex: string) => mixHex(hex, `#${hex.slice(5, 7)}${hex.slice(1, 3)}${hex.slice(3, 5)}`, 0.6);
+
 const light = {
   dark: false, background: '#F0F3F6', card: '#FFFFFF', text: '#1D1D21', muted: '#5F5F68',
   line: '#E8E8EC', field: '#E2E5EA', raised: '#FFFFFF', danger: '#C2352A', income: '#1E7A3C', onAccent: '#FFFFFF',
@@ -45,39 +68,59 @@ const dark: typeof light = {
 export type Colors = typeof light & {
   accent: string;
   tint: string;
+  page: string; // các quầng sáng màu trên nền trang
   shadow: string; // bóng của thẻ
   hero: ViewStyle; // thẻ nổi bật đầu trang, luôn dùng chữ trắng
   fill: ViewStyle; // nút chính, dùng chữ onAccent
 };
 
-const palette = (accent: Accent, isDark: boolean): Colors => {
+/** Bảng màu nền sau khi pha. Nền pha đậm hơn thẻ để thẻ vẫn nổi lên. */
+const toned = (tone: string, isDark: boolean): typeof light => {
+  const base = isDark ? dark : light;
+  const { mix } = TONES[tone];
+  if (!mix) return base;
+  const blend = (key: 'background' | 'card' | 'line' | 'field' | 'raised', part: number) => ({ [key]: mixHex(base[key], mix, part) });
+  return isDark
+    ? { ...base, ...blend('background', 0.12), ...blend('card', 0.14), ...blend('line', 0.16), ...blend('field', 0.16), ...blend('raised', 0.12) }
+    : { ...base, background: mixHex('#FFFFFF', mix, 0.12), ...blend('line', 0.1), ...blend('field', 0.14) };
+};
+
+export const palette = (accent: Accent, isDark: boolean, tone = 'plain'): Colors => {
   const { light: from, deep, [isDark ? 'dark' : 'light']: color } = ACCENTS[accent];
   const gradient = `linear-gradient(135deg, ${from}, ${deep})`;
   return {
-    ...(isDark ? dark : light),
+    ...toned(tone, isDark),
     accent: color,
     tint: `${color}22`,
-    shadow: isDark ? '0 1px 0 rgba(255, 255, 255, 0.06) inset' : '0 1px 2px rgba(16, 32, 56, 0.05), 0 6px 18px rgba(16, 32, 56, 0.07)',
-    hero: { backgroundColor: from, backgroundImage: gradient, boxShadow: `0 10px 24px ${from}${isDark ? '33' : '55'}` },
+    page: [
+      `radial-gradient(circle at 0% 0%, ${color}${isDark ? '3D' : '2B'} 0%, ${color}00 55%)`,
+      `radial-gradient(circle at 100% 8%, ${spin(color)}${isDark ? '2E' : '26'} 0%, ${spin(color)}00 45%)`,
+    ].join(', '),
+    shadow: isDark ? '0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 8px 24px rgba(0, 0, 0, 0.28)' : '0 1px 2px rgba(16, 32, 56, 0.06), 0 10px 28px rgba(16, 32, 56, 0.09)',
+    hero: { backgroundColor: from, backgroundImage: gradient, boxShadow: `0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 4px 10px ${from}33, 0 16px 32px ${from}${isDark ? '33' : '4D'}` },
     fill: {
       backgroundColor: color,
       backgroundImage: isDark ? undefined : gradient,
-      boxShadow: `0 6px 16px ${color}${isDark ? '33' : '55'}`,
+      boxShadow: `0 1px 0 rgba(255, 255, 255, 0.24) inset, 0 6px 16px ${color}${isDark ? '33' : '55'}`,
     },
   };
 };
 
-const DEFAULT = { accent: 'blue' as Accent, setAccent: (_: Accent) => {}, mode: 'auto' as Mode, setMode: (_: Mode) => {}, colors: palette('blue', false) };
+const DEFAULT = { accent: 'blue' as Accent, setAccent: (_: Accent) => {}, mode: 'auto' as Mode, setMode: (_: Mode) => {}, tone: 'plain', setTone: (_: string) => {}, colors: palette('blue', false) };
 const Context = createContext(DEFAULT);
 
 export function AppTheme({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>('auto');
   const isDark = (useColorScheme() === 'dark' && mode === 'auto') || mode === 'dark';
   const [accent, setAccent] = useState<Accent>('blue');
+  const [tone, setTone] = useState('plain');
 
   useEffect(() => {
     Storage.getItem(STORAGE_KEY)
       .then((saved) => saved && Object.hasOwn(ACCENTS, saved) && setAccent(saved as Accent))
+      .catch(console.error);
+    Storage.getItem(TONE_KEY)
+      .then((saved) => saved && Object.hasOwn(TONES, saved) && setTone(saved))
       .catch(console.error);
     Storage.getItem(MODE_KEY)
       .then((saved) => (saved === 'light' || saved === 'dark') && applyMode(saved))
@@ -99,10 +142,15 @@ export function AppTheme({ children }: { children: ReactNode }) {
     Storage.setItem(STORAGE_KEY, next).catch(console.error);
   };
 
-  const colors = palette(accent, isDark);
+  const chooseTone = (next: string) => {
+    setTone(next);
+    Storage.setItem(TONE_KEY, next).catch(console.error);
+  };
+
+  const colors = palette(accent, isDark, tone);
   const base = isDark ? DarkTheme : DefaultTheme;
   return (
-    <Context value={{ accent, setAccent: choose, mode, setMode: chooseMode, colors }}>
+    <Context value={{ accent, setAccent: choose, mode, setMode: chooseMode, tone, setTone: chooseTone, colors }}>
       <ThemeProvider
         value={{
           ...base,

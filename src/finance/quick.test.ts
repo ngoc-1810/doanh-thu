@@ -17,6 +17,12 @@ test.each([
   ['4g 100k', 100_000], ['mua 2 cái', 0], ['1.2.3', 0], ['99999999 tỷ', 0], ['', 0],
 ])('số tiền trong "%s"', (text, amount) => expect(read(text).amount).toBe(amount));
 
+test.each([
+  ['trà sữa 50k+10k', 60_000, 'trà sữa'], ['trà sữa 50k + 10k', 60_000, 'trà sữa'], ['tra sua 50+10k', 60_000, 'tra sua'],
+  ['50 nghìn + 10 nghìn trà sữa', 60_000, 'trà sữa'], ['1tr2+50k+5.000đ thuốc', 1_255_000, 'thuốc'], ['35.000+15.000 phở', 50_000, 'phở'],
+  ['combo 1+1 trà sữa 50k', 50_000, 'combo 1+1 trà sữa'], ['1.2.3+4k', 0, '1.2.3+4k'],
+])('cộng số trong "%s"', (text, amount, note) => expect(read(text)).toMatchObject({ amount, note }));
+
 test('chọn mục: từ dài hơn thắng, phân biệt dấu, gõ không dấu vẫn ra, không chắc thì để trống', () => {
   expect(read('trà sữa 30k').categoryId).toBe('an-uong');
   expect(read('sữa 30k').categoryId).toBe('sua');
@@ -64,4 +70,8 @@ test('hay ghi: từ 3 lần trong 60 ngày, không tính khoản cũ hay mục �
   data = add(data, 70_000, '2026-12-21', 5, 'di-lai');
   data = { ...data, categories: data.categories.map((c) => (c.id === 'di-lai' ? { ...c, deleted: true } : c)) };
   expect(frequent(data, '2026-12-25').map((t) => t.amount)).toEqual([50_000, 35_000]);
+});
+
+test('gõ chữ lạ như constructor thì ngày vẫn là hôm nay', () => {
+  expect(readQuick(EMPTY_DATA, 'constructor 35k', '2026-12-26')).toMatchObject({ amount: 35_000, date: '2026-12-26' });
 });

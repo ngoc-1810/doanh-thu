@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, type IconName } from '../ui';
+import { Badge, Card, Divider, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, Toggle, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -35,7 +35,7 @@ export function RecurringCard({ data }: { data: FinanceData }) {
       <Card>
         {items.length === 0 && (
           <Text style={[styles.empty, { color: c.muted }]}>
-            Chưa có. Khi ghi khoản, chọn Lặp lại để app tự ghi, ví dụ tiền nhà hoặc lương.
+            Chưa có khoản nào. Chọn Lặp lại khi ghi khoản để thêm.
           </Text>
         )}
         {items.map((r, i) => {
@@ -155,7 +155,7 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
   const income = item.kind === 'income';
 
   return (
-    <Sheet title={title} closeLabel="Huỷ" onClose={onClose} onSave={save}>
+    <Sheet title={title} onClose={onClose} onSave={save}>
       <ErrorText>{error}</ErrorText>
       <Card>
         <Text style={[styles.hint, { color: c.muted }]}>Số tiền {EVERY_NAME[every].toLowerCase()}</Text>
@@ -196,7 +196,7 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
         <View style={styles.row}>
           <Badge icon="receipt" color="#A65A00" size={36} />
           <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Số tiền mỗi lần mỗi khác</Text>
-          <Switch accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} trackColor={{ true: c.accent }} />
+          <Toggle accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} />
         </View>
         <Divider />
         <View style={styles.row}>

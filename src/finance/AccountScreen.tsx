@@ -7,9 +7,9 @@ import { ProfilePage, ProfileRow, SignOutButton } from '../account/ProfilePage';
 import { KindsCard } from '../schedule/KindsCard';
 import { ReminderCard } from '../summary/ReminderCard';
 import { Press } from '../motion';
-import { ACCENTS, MODES, useAccent, useColors, type Accent } from '../theme';
+import { ACCENTS, MODES, palette, TONES, useAccent, useColors, type Accent } from '../theme';
 import {
-  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title, type IconName,
+  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Tile, Title, type IconName,
 } from '../ui';
 import { current, openBook } from './books';
 import { BooksCard } from './BooksCard';
@@ -50,12 +50,13 @@ export function AccountScreen() {
     router.setParams({ so: undefined });
   }, [so, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const count = (n: number | undefined) => (n ? String(n) : undefined);
-  const groups: { title: string; pages: Page[] }[] = [
+  const count = (n: number | undefined, unit?: string) => (n ? `${n} ${unit ?? ''}`.trim() : unit && 'Chưa có');
+  const groups: { title: string; tiles?: boolean; pages: Page[] }[] = [
     ...(data
       ? [
           {
             title: 'Tiền của tôi',
+            tiles: true,
             pages: [
               {
                 id: 'wallets', title: 'Ví và quỹ', icon: 'wallet', color: '#A65A00', value: shownVnd(data, totalBalance(data)),
@@ -66,19 +67,19 @@ export function AccountScreen() {
                 body: <BooksCard data={data} />,
               },
               {
-                id: 'debts', title: 'Vay nợ', icon: 'handshake', color: '#6A4BB0', value: count(debtsByPerson(data).length),
+                id: 'debts', title: 'Vay nợ', icon: 'handshake', color: '#6A4BB0', value: count(debtsByPerson(data).length, 'người'),
                 body: <DebtsCard data={data} />,
               },
               {
-                id: 'recurring', title: 'Khoản lặp lại', icon: 'calendar-sync', color: '#1E7A3C', value: count(data.recurring?.length),
+                id: 'recurring', title: 'Khoản lặp lại', icon: 'calendar-sync', color: '#1E7A3C', value: count(data.recurring?.length, 'khoản'),
                 body: <RecurringCard data={data} />,
               },
               {
-                id: 'events', title: 'Chuyến đi, sự kiện', icon: 'bag-suitcase', color: '#B0306A', value: count(data.events?.length),
+                id: 'events', title: 'Chuyến đi, sự kiện', icon: 'bag-suitcase', color: '#B0306A', value: count(data.events?.length, 'chuyến'),
                 body: <EventsCard data={data} />,
               },
               {
-                id: 'shopping', title: 'Cần mua', icon: 'cart', color: '#1B6CB0', value: count(data.shopping?.length),
+                id: 'shopping', title: 'Cần mua', icon: 'cart', color: '#1B6CB0', value: count(data.shopping?.length, 'món'),
                 body: <ShoppingCard data={data} />,
               },
             ] satisfies Page[],
@@ -100,6 +101,18 @@ export function AccountScreen() {
         ]
       : []),
     {
+      title: 'Công cụ và dữ liệu',
+      pages: [
+        { id: 'interest', title: 'Tính lãi', icon: 'percent', color: '#A65A00', body: <InterestCard /> },
+        ...(data
+          ? [
+              { id: 'export', title: 'Nhập, xuất file', icon: 'file-export' as const, color: '#1E7A3C', body: <><ImportCard data={data} /><ExportCard data={data} /></> },
+              { id: 'trash', title: 'Khoản đã xoá', icon: 'delete-restore' as const, color: '#A8432F', value: count(data.trash?.length), body: <TrashCard data={data} /> },
+            ]
+          : []),
+      ],
+    },
+    {
       title: 'Ứng dụng',
       pages: [
         {
@@ -107,12 +120,9 @@ export function AccountScreen() {
           body: <><DailyReminderCard /><ReminderCard /></>,
         },
         { id: 'accent', title: 'Màu và nền', icon: 'palette', color: '#B0306A', value: ACCENTS[accent].name, body: <Accents /> },
-        { id: 'interest', title: 'Tính lãi', icon: 'percent', color: '#A65A00', body: <InterestCard /> },
         ...(data
           ? [
-              { id: 'home', title: 'Xếp Trang chủ', icon: 'home' as const, color: '#1B6CB0', body: <HomeSettings data={data} /> },
-              { id: 'export', title: 'Nhập, xuất file', icon: 'file-export' as const, color: '#4F6470', body: <><ImportCard data={data} /><ExportCard data={data} /></> },
-              { id: 'trash', title: 'Khoản đã xoá', icon: 'delete-restore' as const, color: '#A8432F', value: count(data.trash?.length), body: <TrashCard data={data} /> },
+              { id: 'home', title: 'Xếp Trang chủ', icon: 'home' as const, color: '#6A4BB0', body: <HomeSettings data={data} /> },
               { id: 'settings', title: 'Cài đặt', icon: 'cog' as const, color: '#4F6470', body: <SettingsCard data={data} /> },
             ]
           : []),
@@ -131,31 +141,39 @@ export function AccountScreen() {
         {groups.map((group) => (
           <View key={group.title}>
             <SectionTitle title={group.title} />
-            <Card>
-              {group.pages.map((page, i) => (
-                <View key={page.id}>
-                  {i > 0 && <Divider />}
-                  <Row
-                    label={page.title}
-                    icon={page.icon}
-                    color={page.color}
-                    value={page.value}
-                    onPress={() => open(page.id)}
-                  />
-                </View>
-              ))}
-            </Card>
+            {group.tiles ? (
+              <View style={styles.tiles}>
+                {group.pages.map((page) => (
+                  <Tile key={page.id} label={page.title} icon={page.icon} color={page.color} value={page.value} onPress={() => open(page.id)} />
+                ))}
+              </View>
+            ) : (
+              <Card>
+                {group.pages.map((page, i) => (
+                  <View key={page.id}>
+                    {i > 0 && <Divider />}
+                    <Row
+                      label={page.title}
+                      icon={page.icon}
+                      color={page.color}
+                      value={page.value}
+                      onPress={() => open(page.id)}
+                    />
+                  </View>
+                ))}
+              </Card>
+            )}
           </View>
         ))}
         <SignOutButton />
       </ScrollView>
       {mo === 'profile' && hasAccounts() && (
-        <Sheet title="Tài khoản của tôi" closeLabel="Đóng" onClose={() => open(undefined)}>
+        <Sheet title="Tài khoản của tôi" onClose={() => open(undefined)}>
           <ProfilePage />
         </Sheet>
       )}
       {opened && (
-        <Sheet title={opened.title} closeLabel="Đóng" onClose={() => open(undefined)}>
+        <Sheet title={opened.title} onClose={() => open(undefined)}>
           {opened.body}
         </Sheet>
       )}
@@ -251,40 +269,45 @@ function BudgetEditor(props: { label: string; budget: number; onSave: (amount: n
 }
 
 function Accents() {
-  const { accent, setAccent, mode, setMode, colors: c } = useAccent();
-  return (
-    <View style={styles.list}>
-    <Segmented options={MODES} value={mode} onChange={setMode} />
+  const { accent, setAccent, mode, setMode, tone, setTone, colors: c } = useAccent();
+  const swatches = (list: { id: string; name: string; color: string }[], value: string, onPick: (id: string) => void) => (
     <Card>
       <View accessibilityRole="radiogroup" style={styles.accents}>
-        {(Object.keys(ACCENTS) as Accent[]).map((key) => (
-          <Press
-            key={key}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: key === accent }}
-            onPress={() => setAccent(key)}
-            style={styles.accent}
-          >
-            <View style={[styles.dot, { backgroundColor: ACCENTS[key][c.dark ? 'dark' : 'light'] }]}>
-              {key === accent && <Icon name="check" color={c.onAccent} />}
+        {list.map(({ id, name, color }) => (
+          <Press key={id} accessibilityRole="radio" accessibilityState={{ checked: id === value }} onPress={() => onPick(id)} style={styles.accent}>
+            <View style={[styles.dot, { backgroundColor: color, borderColor: id === value ? c.accent : c.line }]}>
+              {id === value && <Icon name="check" color={list === tones ? c.accent : c.onAccent} />}
             </View>
-            <Text style={[styles.accentName, { color: c.text, fontWeight: key === accent ? '700' : '400' }]}>
-              {ACCENTS[key].name}
-            </Text>
+            <Text numberOfLines={1} style={[styles.accentName, { color: c.text, fontWeight: id === value ? '700' : '400' }]}>{name}</Text>
           </Press>
         ))}
       </View>
     </Card>
+  );
+  const accents = (Object.keys(ACCENTS) as Accent[]).map((id) => ({ id, name: ACCENTS[id].name, color: ACCENTS[id][c.dark ? 'dark' : 'light'] }));
+  const tones = Object.keys(TONES).map((id) => ({ id, name: TONES[id].name, color: palette(accent, c.dark, id).background }));
+  return (
+    <View style={styles.list}>
+      <Segmented options={MODES} value={mode} onChange={setMode} />
+      <View>
+        <SectionTitle title="Màu nền" />
+        {swatches(tones, tone, setTone)}
+      </View>
+      <View>
+        <SectionTitle title="Màu chính" />
+        {swatches(accents, accent, (id) => setAccent(id as Accent))}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40 + TAB_SPACE, gap: 8 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   accents: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingVertical: 12 },
   accent: { width: '25%', alignItems: 'center', gap: 6 },
   accentName: { fontSize: 12, textAlign: 'center' },
-  dot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   list: { gap: 12 },
   month: { paddingTop: 12, gap: 12 },
   money: { flexDirection: 'row', alignItems: 'center', gap: 12 },

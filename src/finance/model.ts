@@ -37,7 +37,8 @@ export type Transaction = {
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
-export type Event = { id: string; name: string; ended?: boolean; people?: number; plan?: PlanItem[]; packing?: PackItem[]; shares?: Share[] };
+/** Chuyến đi hoặc sự kiện. quiet: không báo vào các ngày đi. */
+export type Event = { id: string; name: string; ended?: boolean; people?: number; quiet?: boolean; plan?: PlanItem[]; packing?: PackItem[]; shares?: Share[] };
 /** Một món đồ cần mang. */
 export type PackItem = { id: string; name: string; done?: boolean };
 /** Một người trong nhóm và số tiền người đó đã trả giúp cả nhóm. Để riêng, không tính vào thu chi. */
@@ -96,6 +97,8 @@ export type Book = { id: string; name: string; data: FinanceData };
 /** Nhóm việc trong Lịch, dùng chung cho mọi sổ. */
 export type TaskKind = { id: string; name: string; color: string };
 
+export type NotifyKind = 'week' | 'month' | 'due';
+
 export type FinanceData = {
   version: 2;
   banks: Bank[];
@@ -118,6 +121,7 @@ export type FinanceData = {
   yearStart?: number; // tháng đầu năm, 1 đến 12; không có là 1
   defaultKind?: TransactionKind; // loại mở sẵn khi ghi khoản; không có là chi
   rates?: Record<string, number>; // tỷ giá nhập lần trước, 1 đơn vị ngoại tệ bằng bao nhiêu đồng
+  notify?: Partial<Record<NotifyKind, string>>; // giờ gửi thông báo "20:00", 'off' là tắt; không có là giờ mặc định
   weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
   taskKinds?: TaskKind[]; // nhóm việc trong Lịch; không có là các nhóm có sẵn
   home?: { id: string; hidden?: boolean }[]; // thứ tự và mục ẩn ở Trang chủ, xem home.ts
@@ -128,7 +132,7 @@ export type FinanceData = {
 };
 
 export const CASH = 'cash';
-const MAX_TRASH = 100;
+const MAX_TRASH = 500;
 export const MAX_MONTH_START = 28; // tháng nào cũng có ngày này
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
@@ -427,7 +431,9 @@ export function applyRecurring(data: FinanceData, today: string): FinanceData {
     let due = item.next;
     for (; due <= today; due = nextDue(due, item.day, item.every)) {
       const { every: _every, day: _day, next: _next, ...input } = item;
-      next = addTransaction(next, { ...input, date: due });
+      // Id tính từ khoản lặp và ngày, để hai máy cùng tự ghi một kỳ thì gộp lại vẫn là một khoản.
+      const id = `${item.id}-${due}`;
+      if (!next.transactions.some((t) => t.id === id)) next = addTransaction(next, { ...input, date: due }, id);
     }
     if (due !== item.next) {
       next = {
@@ -686,6 +692,8 @@ export function toDateString(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 /** Đọc dữ liệu đã lưu. Báo lỗi khi hỏng, để màn hình không ghi đè mất dữ liệu cũ. */
 export function parseSaved(json: string | null): FinanceData {
   if (json === null) return EMPTY_DATA;
@@ -704,6 +712,7 @@ export function parseSaved(json: string | null): FinanceData {
     allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate)) && isValidCard(w)) &&
     isMoney(data.budget ?? 0) && isMoney(data.weekBudget ?? 0) &&
     isMoney(data.monthStart ?? 1) && (data.monthStart ?? 1) >= 1 && (data.monthStart ?? 1) <= MAX_MONTH_START &&
+    (data.notify === undefined || (typeof data.notify === 'object' && data.notify !== null && Object.values(data.notify).every((t) => t === 'off' || (typeof t === 'string' && TIME.test(t))))) &&
     [0, 1].includes(data.weekStart ?? 1) &&
     Number.isInteger(data.yearStart ?? 1) && (data.yearStart ?? 1) >= 1 && (data.yearStart ?? 1) <= 12 &&
     [undefined, 'income', 'expense'].includes(data.defaultKind) &&
@@ -752,7 +761,7 @@ function isPlan({ people = 1, plan = [], packing = [], shares = [] }: Event): bo
     plan.every(
       (x) =>
         [x?.id, x?.name, x?.place].every((text) => typeof text === 'string') && PLAN_TYPES.includes(x.type) &&
-        isDate(x.date) && /^([01]\d|2[0-3]):[0-5]\d$/.test(x.time) && isMoney(x.cost),
+        isDate(x.date) && TIME.test(x.time) && isMoney(x.cost),
     )
   );
 }
