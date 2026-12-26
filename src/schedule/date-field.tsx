@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useTheme } from 'expo-router';
-import { Platform, Pressable, Text, TextInput } from 'react-native';
+import { Platform, Text, TextInput } from 'react-native';
 
+import { Press } from '../motion';
 import { toDate, toDay, type Day, type Time } from './model';
 
 type Props = { mode: 'date' | 'time'; day: Day; time: Time; onDay: (d: Day) => void; onTime: (t: Time) => void; max?: Date };
@@ -34,7 +35,7 @@ export function DateField({ mode, day, time, onDay, onTime, max }: Props) {
   }
   if (Platform.OS === 'android') {
     return (
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${mode === 'date' ? formatDay(day) : time}`}
         style={box}
@@ -42,7 +43,7 @@ export function DateField({ mode, day, time, onDay, onTime, max }: Props) {
           DateTimePickerAndroid.open({ mode, value: toDate(day, time), is24Hour: true, maximumDate: max, onValueChange: pick })
         }>
         <Text style={{ color: colors.text, fontSize: 16 }}>{mode === 'date' ? formatDay(day) : time}</Text>
-      </Pressable>
+      </Press>
     );
   }
   // Thư viện không hỗ trợ web; bản web chỉ để xem thử nên gõ tay.
