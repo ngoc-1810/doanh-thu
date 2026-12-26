@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Chuyển tiền giữa hai sổ, 26/12/2026
+
+- Sổ thu chi hiện tổng tiền, thu và chi tháng này gộp của mọi sổ.
+- Chuyển tiền sang sổ khác, không tính vào tổng thu chi.
+- Chạm thông báo hẹn trả nợ thì mở đúng sổ có khoản nợ đó.
+
 ## Ngoại tệ, nhắc nợ mọi sổ, 26/12/2026
 
 - Khi ghi khoản, bấm phím $ để nhập bằng USD, EUR, JPY, KRW, THB hoặc CNY. App đổi ra đồng theo tỷ giá bạn nhập và nhớ cho lần sau.

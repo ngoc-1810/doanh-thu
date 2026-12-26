@@ -85,8 +85,8 @@ test('nhắc cả nợ ghi trong sổ đang cất, nói rõ sổ nào, hai sổ 
     books: [{ id: 'main', name: 'Sổ chính', data: { ...EMPTY_DATA, debts: [{ ...lan, amount: 9_000 }] } }],
   });
   const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
-  expect(debts.map((r) => [r.identifier, r.content.body])).toEqual([
-    ['summary-debt-quan-lan', 'Còn 50.000 đ. Ghi trong sổ Quán.'],
-    ['summary-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.'],
+  expect(debts.map((r) => [r.identifier, r.content.body, r.content.data!.url])).toEqual([
+    ['summary-debt-quan-lan', 'Còn 50.000 đ. Ghi trong sổ Quán.', '/tai-khoan?mo=debts&so=quan'],
+    ['summary-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.', '/tai-khoan?mo=debts&so=main'],
   ]);
 });

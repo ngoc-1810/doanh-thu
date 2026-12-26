@@ -16,7 +16,7 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, entriesOf, formatVnd, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type PersonDebt, type Transaction, type TransactionKind, type WalletId,
 } from './model';
 import { ForeignMoney, type Foreign } from './ForeignMoney';
@@ -103,6 +103,8 @@ export function EntrySheet(props: {
       update((d) => {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
         const rest = entry ? removeEntry(d, entry.id) : d;
+        // Mở sổ khác hay tải dữ liệu mới trong lúc form còn mở thì khoản cũ không ở đây nữa, lưu sẽ thành ghi trùng.
+        if (entry && entriesOf(rest).length === entriesOf(d).length) throw new Error('Khoản này không còn trong sổ đang mở.');
         if (kind === 'transfer') {
           const charged = fee > 0 ? addTransaction(rest, { kind: 'expense', amount: fee, wallet, categoryId: 'khac', note: 'Phí chuyển tiền', date }) : rest;
           return addTransfer(charged, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);

@@ -14,7 +14,7 @@ export type Summary = Totals & {
   sources: CategorySpend[];
 };
 
-function totals(transactions: readonly Transaction[], period: { from: string; to: string }) {
+export function totals(transactions: readonly Transaction[], period: { from: string; to: string }) {
   let income = 0;
   let expense = 0;
   const spent = new Map<string | null, number>();
