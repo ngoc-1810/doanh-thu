@@ -24,7 +24,7 @@ import { GoalsCard } from './GoalsCard';
 import { HomeSettings } from './HomeSettings';
 import { ImportCard } from './ImportCard';
 import { InterestCard } from './InterestCard';
-import { debtsByPerson, formatVnd, inTree, rootOf, setMonthBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { debtsByPerson, formatVnd, inTree, rootOf, setMonthBudget, setWeekBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
@@ -161,8 +161,14 @@ export function AccountScreen() {
   );
 }
 
+const BUDGETS = [
+  { key: 'budget', label: 'Ngân sách cả tháng', set: setMonthBudget },
+  { key: 'weekBudget', label: 'Ngân sách cả tuần', set: setWeekBudget },
+] as const;
+
 function CategoryList({ data, income }: { data: FinanceData; income: boolean }) {
-  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, 'new', hoặc 'month' là ngân sách cả tháng
+  const [editing, setEditing] = useState<string | null>(null); // id khoản nhỏ, 'new', hoặc key của BUDGETS
+  const { update } = useFinance();
   const stop = () => setEditing(null);
   return (
     <View style={styles.list}>
@@ -170,17 +176,22 @@ function CategoryList({ data, income }: { data: FinanceData; income: boolean }) 
       {!editing && <Button soft icon="plus" label="Thêm khoản" onPress={() => setEditing('new')} />}
       {!income && (
         <Card>
-          {editing === 'month' ? (
-            <MonthBudgetEditor budget={data.budget ?? 0} onDone={stop} />
-          ) : (
-            <Row
-              label="Ngân sách cả tháng"
-              icon="chart-pie"
-              color="#1B6CB0"
-              value={data.budget ? formatVnd(data.budget) : 'Chưa đặt'}
-              onPress={() => !editing && setEditing('month')}
-            />
-          )}
+          {BUDGETS.map(({ key, label, set }, i) => (
+            <View key={key}>
+              {i > 0 && <Divider />}
+              {editing === key ? (
+                <BudgetEditor label={label} budget={data[key] ?? 0} onSave={(amount) => update((d) => set(d, amount))} onDone={stop} />
+              ) : (
+                <Row
+                  label={label}
+                  icon={i ? 'calendar-week' : 'chart-pie'}
+                  color="#1B6CB0"
+                  value={data[key] ? formatVnd(data[key]) : 'Chưa đặt'}
+                  onPress={() => !editing && setEditing(key)}
+                />
+              )}
+            </View>
+          ))}
         </Card>
       )}
       <Card>
@@ -207,16 +218,15 @@ function CategoryList({ data, income }: { data: FinanceData; income: boolean }) 
   );
 }
 
-function MonthBudgetEditor({ budget, onDone }: { budget: number; onDone: () => void }) {
+function BudgetEditor(props: { label: string; budget: number; onSave: (amount: number) => void; onDone: () => void }) {
   const c = useColors();
-  const { update } = useFinance();
-  const [amount, setAmount] = useState(budget);
+  const [amount, setAmount] = useState(props.budget);
   return (
     <View style={styles.month}>
-      <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách cả tháng, tính mọi khoản chi (để trống nếu không đặt)</Text>
+      <Text style={{ fontSize: 14, color: c.muted }}>{props.label}, tính mọi khoản chi (để trống nếu không đặt)</Text>
       <View style={styles.money}>
         <MoneyInput
-          label="Ngân sách cả tháng"
+          label={props.label}
           style={[styles.input, { color: c.text, backgroundColor: c.background }]}
           value={amount}
           onChange={setAmount}
@@ -227,12 +237,12 @@ function MonthBudgetEditor({ budget, onDone }: { budget: number; onDone: () => v
       <Button
         label="Lưu ngân sách"
         onPress={() => {
-          update((d) => setMonthBudget(d, amount));
-          onDone();
+          props.onSave(amount);
+          props.onDone();
         }}
       />
       <View style={{ alignItems: 'center' }}>
-        <TextButton label="Huỷ" onPress={onDone} />
+        <TextButton label="Huỷ" onPress={props.onDone} />
       </View>
     </View>
   );

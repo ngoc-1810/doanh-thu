@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme';
 import { fromDateString, periodOf } from '../summary/period';
 import { Badge, Card, Divider, IconButton, Progress, SectionTitle, TextButton } from '../ui';
-import { monthBudget } from './budget';
+import { monthBudget, weekBudget } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
 
@@ -17,7 +17,8 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   const now = new Date();
   const period = periodOf('month', now, offset, data);
   const { lines, budget, spent, daysLeft, perDay, forecast } = monthBudget(data, offset ? fromDateString(period.to) : now);
-  if (!budget) return null;
+  const week = offset && budget ? null : weekBudget(data, now);
+  if (!budget && !data.weekBudget) return null;
   const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
     spent > budget ? `Vượt ${formatVnd(spent - budget)}` : `Còn ${formatVnd(budget - spent)}`;
@@ -29,17 +30,21 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   return (
     <>
       <SectionTitle
-        title={offset ? `Ngân sách ${Number(period.from.slice(5, 7))}/${period.from.slice(0, 4)}` : 'Ngân sách tháng này'}
+        title={!budget ? 'Ngân sách' : offset ? `Ngân sách ${Number(period.from.slice(5, 7))}/${period.from.slice(0, 4)}` : 'Ngân sách tháng này'}
         right={
           <View style={{ flexDirection: 'row' }}>
-            <IconButton icon="chevron-left" label="Ngân sách tháng trước" onPress={() => setOffset(offset - 1)} />
-            <IconButton icon="chevron-right" label="Ngân sách tháng sau" disabled={offset === 0} onPress={() => setOffset(offset + 1)} />
+            {budget > 0 && (
+              <>
+                <IconButton icon="chevron-left" label="Ngân sách tháng trước" onPress={() => setOffset(offset - 1)} />
+                <IconButton icon="chevron-right" label="Ngân sách tháng sau" disabled={offset === 0} onPress={() => setOffset(offset + 1)} />
+              </>
+            )}
             <TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan?mo=expense')} />
           </View>
         }
       />
       <Card>
-        <View style={styles.block}>
+        {budget > 0 && <View style={styles.block}>
             <Text style={[styles.total, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
             {bar(budget, spent, c.accent)}
             <Text style={[styles.small, { color: c.muted }]}>
@@ -52,7 +57,22 @@ export function BudgetCard({ data }: { data: FinanceData }) {
                 Cứ chi như từ đầu tháng thì cả tháng hết khoảng {formatVnd(forecast)}{forecast > budget && `, vượt ${formatVnd(forecast - budget)}`}.
               </Text>
             )}
-        </View>
+        </View>}
+        {week && (
+          <>
+            {budget > 0 && <Divider />}
+            <View style={styles.block}>
+              <View style={styles.line}>
+                <Text style={[styles.name, styles.text, { color: c.text }]}>Cả tuần này</Text>
+                <Text style={[styles.text, { color: color(week.budget, week.spent) }]}>{left(week.budget, week.spent)}</Text>
+              </View>
+              {bar(week.budget, week.spent, c.accent)}
+              <Text style={[styles.small, { color: c.muted }]}>
+                Đã chi {formatVnd(week.spent)} trong {formatVnd(week.budget)}. {week.daysLeft ? `Còn ${week.daysLeft} ngày` : 'Hôm nay là ngày cuối tuần'}.
+              </Text>
+            </View>
+          </>
+        )}
         {shown.map(({ category, budget, spent }) => {
           const look = lookOf(category);
           return (

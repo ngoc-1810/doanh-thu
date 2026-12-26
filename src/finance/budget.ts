@@ -1,5 +1,5 @@
 import { daysIn, fromDateString, periodOf } from '../summary/period';
-import { summarize } from '../summary/summary';
+import { summarize, totals } from '../summary/summary';
 import { familyOf, formatVnd, rootOf, toDateString, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
@@ -34,7 +34,18 @@ export function monthBudget(data: FinanceData, today: Date) {
   };
 }
 
-/** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Xét khoản nhỏ và cả tháng. Chưa đặt ngân sách thì null. */
+/** Ngân sách của tuần chứa `today`, tính mọi khoản chi. Chưa đặt thì null. */
+export function weekBudget(data: FinanceData, today: Date) {
+  if (!data.weekBudget) return null;
+  const period = periodOf('week', today, 0, data);
+  return {
+    budget: data.weekBudget,
+    spent: totals(data.transactions, period).expense,
+    daysLeft: daysIn({ from: toDateString(today), to: period.to }) - 1,
+  };
+}
+
+/** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Xét khoản nhỏ, cả tháng và cả tuần. Chưa đặt ngân sách thì null. */
 export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
   const { lines, budget, spent } = monthBudget(data, fromDateString(date));
   const root = rootOf(data.categories, categoryId);
@@ -43,12 +54,14 @@ export function budgetNotice(data: FinanceData, categoryId: string | null, amoun
   const month = `tháng ${Number(periodOf('month', fromDateString(date), 0, data).from.slice(5, 7))}`;
   const notice = (name: string, budget: number, spent: number) => {
     const left = budget - spent - amount;
-    if (left < 0) return { over: true, text: `Vượt ngân sách ${name}${month}: ${formatVnd(-left)}.` };
-    const text = `Ngân sách ${name}${month} còn ${formatVnd(left)}.`;
+    if (left < 0) return { over: true, text: `Vượt ngân sách ${name}: ${formatVnd(-left)}.` };
+    const text = `Ngân sách ${name} còn ${formatVnd(left)}.`;
     return { over: false, text: left <= budget * 0.2 ? `Sắp hết. ${text}` : text };
   };
-  const one = line ? notice(`${line.category.name} `, line.budget, line.spent) : null;
-  const all = data.budget ? notice('', budget, spent) : null;
+  const one = line ? notice(`${line.category.name} ${month}`, line.budget, line.spent) : null;
+  const all = data.budget ? notice(month, budget, spent) : null;
+  const week = weekBudget(data, fromDateString(date));
+  const found = [one, all, week && notice('tuần', week.budget, week.spent)].filter((x) => x !== null);
   // Chỉ báo một câu: vượt thì ưu tiên, còn lại thì báo khoản nhỏ trước.
-  return one?.over || !all?.over ? (one ?? all) : all;
+  return found.find((x) => x.over) ?? found[0] ?? null;
 }

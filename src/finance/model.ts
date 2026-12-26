@@ -104,6 +104,7 @@ export type FinanceData = {
   events?: Event[];
   shopping?: ShopItem[];
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
+  weekBudget?: number; // như trên, cho mỗi tuần
   bookId?: string; // sổ đang mở; không có là Sổ chính
   bookName?: string;
   books?: Book[]; // các sổ khác
@@ -503,6 +504,12 @@ export function setMonthBudget(data: FinanceData, budget: number): FinanceData {
   return { ...data, budget };
 }
 
+/** Đặt ngân sách cả tuần. 0 là bỏ. */
+export function setWeekBudget(data: FinanceData, weekBudget: number): FinanceData {
+  if (!isMoney(weekBudget)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
+  return { ...data, weekBudget };
+}
+
 /** Đưa một khoản nhỏ lên đầu danh sách chọn. */
 export function moveCategoryFirst(data: FinanceData, id: string): FinanceData {
   const isIt = (c: Category) => c.id === id;
@@ -647,7 +654,7 @@ export function parseSaved(json: string | null): FinanceData {
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
     ) &&
     allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate)) && isValidCard(w)) &&
-    isMoney(data.budget ?? 0) &&
+    isMoney(data.budget ?? 0) && isMoney(data.weekBudget ?? 0) &&
     isMoney(data.monthStart ?? 1) && (data.monthStart ?? 1) >= 1 && (data.monthStart ?? 1) <= MAX_MONTH_START &&
     [0, 1].includes(data.weekStart ?? 1) &&
     Number.isInteger(data.yearStart ?? 1) && (data.yearStart ?? 1) >= 1 && (data.yearStart ?? 1) <= 12 &&

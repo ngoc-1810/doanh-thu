@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Ngân sách tuần, đặt việc theo ngày âm, 26/12/2026
+
+- Tài khoản > Khoản chi và ngân sách: đặt được ngân sách cả tuần. Sắp vượt thì báo ngay khi ghi khoản.
+- Thêm việc trong Lịch hiểu "giỗ ông 10/3 âm hằng năm", "rằm tháng 7", "mùng 1 hằng tháng".
+
 ## Mục lớn và mục con, 26/12/2026
 
 - Sửa một khoản nhỏ, chọn Nằm trong mục, ví dụ Cà phê nằm trong Ăn uống. Tổng kết gộp theo mục lớn, chạm vào thì thấy từng mục con.

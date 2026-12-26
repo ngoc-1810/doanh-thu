@@ -1,5 +1,5 @@
-import { budgetNotice, monthBudget } from './budget';
-import { addTransaction, EMPTY_DATA, parseSaved, saveCategory, setMonthBudget } from './model';
+import { budgetNotice, monthBudget, weekBudget } from './budget';
+import { addTransaction, EMPTY_DATA, parseSaved, saveCategory, setMonthBudget, setWeekBudget } from './model';
 
 const spend = (categoryId: string, amount: number, date: string) => ({
   kind: 'expense' as const, amount, wallet: 'cash', categoryId, note: '', date,
@@ -66,4 +66,16 @@ test('tháng bắt đầu ngày 5 thì ngân sách tính theo tháng đó', () =
   expect(budgetNotice(data, 'khac', 0, '2027-01-02')?.text).toBe('Ngân sách tháng 12 còn 300.000 đ.');
   expect(parseSaved(JSON.stringify(data)).monthStart).toBe(5);
   expect(() => parseSaved(JSON.stringify({ ...data, monthStart: 31 }))).toThrow();
+});
+
+test('ngân sách tuần: tính từ đầu tuần, vượt tuần thì báo trước khi tháng còn', () => {
+  expect(weekBudget(EMPTY_DATA, new Date(2026, 11, 25))).toBeNull();
+  let data = setWeekBudget(setMonthBudget(EMPTY_DATA, 1_000_000), 100_000);
+  data = addTransaction(data, spend('sua', 60_000, '2026-12-21')); // thứ hai
+  data = addTransaction(data, spend('sua', 50_000, '2026-12-20')); // tuần trước
+  expect(weekBudget(data, new Date(2026, 11, 25))).toEqual({ budget: 100_000, spent: 60_000, daysLeft: 2 });
+  expect(budgetNotice(data, 'sua', 10_000, '2026-12-25')?.text).toContain('tháng 12 còn');
+  expect(budgetNotice(data, 'sua', 50_000, '2026-12-25')).toEqual({ over: true, text: 'Vượt ngân sách tuần: 10.000 đ.' });
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+  expect(() => setWeekBudget(data, -1)).toThrow();
 });
