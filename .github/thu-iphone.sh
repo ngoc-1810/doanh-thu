@@ -13,7 +13,8 @@ xcrun simctl spawn "$PHONE" defaults write com.apple.launchservices.schemeapprov
 xcrun simctl install "$PHONE" "$1"
 
 shot() { sleep "${2:-6}"; xcrun simctl io "$PHONE" screenshot "$OUT/$1.png" > /dev/null; }
-alive() { xcrun simctl spawn "$PHONE" launchctl list | grep -q "$ID" || { echo "::error::App tự tắt ở bước $1"; find ~/Library/Logs/DiagnosticReports -name 'Quanly*' -exec head -c 6000 {} \; ; exit 1; }; }
+# Đọc hết danh sách rồi mới tìm: grep -q dừng sớm làm lệnh trước bị ngắt, với pipefail thì thành báo nhầm app đã tắt.
+alive() { local ds; ds=$(xcrun simctl spawn "$PHONE" launchctl list); grep -q "$ID" <<< "$ds" || { echo "::error::App tự tắt ở bước $1"; find ~/Library/Logs/DiagnosticReports -name 'Quanly*' -exec head -c 6000 {} \; ; exit 1; }; }
 start() { xcrun simctl launch "$PHONE" "$ID" > /dev/null; }
 
 start; shot dang-nhap 25; alive "đăng nhập"
