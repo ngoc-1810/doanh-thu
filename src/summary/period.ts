@@ -2,14 +2,19 @@ import { toDateString } from '../finance/model';
 
 export type PeriodKind = 'week' | 'month' | 'quarter' | 'year';
 
-/** Kỳ dài thì biểu đồ chia theo tháng, kỳ ngắn chia theo ngày. */
-export const isMonthly = (kind: PeriodKind) => kind === 'quarter' || kind === 'year';
-
 /** Một kỳ tổng kết. `from` và `to` là ngày địa phương YYYY-MM-DD, cả hai đều nằm trong kỳ. */
-export type Period = { kind: PeriodKind; from: string; to: string };
+export type Period = { kind: PeriodKind | 'range'; from: string; to: string }; // range: khoảng ngày tự chọn
 
-// TỰ ĐOÁN: tuần bắt đầu từ thứ Hai (0 = Chủ nhật, 1 = thứ Hai).
-export const WEEK_START: number = 1;
+const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+/** Số ngày từ `from` đến `to`, tính cả hai đầu. */
+export const daysIn = ({ from, to }: { from: string; to: string }) => dayNumber(to) - dayNumber(from) + 1;
+
+/** Kỳ dài thì biểu đồ chia theo tháng, kỳ ngắn chia theo ngày. */
+export const isMonthly = (period: Period) =>
+  period.kind === 'quarter' || period.kind === 'year' || (period.kind === 'range' && daysIn(period) > 31);
+
+/** Người dùng chọn trong Cài đặt: ngày bắt đầu tháng (1 đến 28), thứ bắt đầu tuần (0 = Chủ nhật, 1 = thứ Hai). */
+export type Starts = { monthStart?: number; weekStart?: number };
 
 /** Đổi YYYY-MM-DD thành Date theo giờ của máy. */
 export function fromDateString(date: string, hour = 0): Date {
@@ -17,32 +22,30 @@ export function fromDateString(date: string, hour = 0): Date {
   return new Date(year, month - 1, day, hour);
 }
 
-/** Kỳ chứa `date`, dịch đi `offset` kỳ (-1 là kỳ trước, 1 là kỳ sau). */
-export function periodOf(kind: PeriodKind, date: Date, offset = 0): Period {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  if (kind === 'month') {
-    return {
-      kind,
-      from: toDateString(new Date(year, month + offset, 1)),
-      // Ngày 0 của tháng sau chính là ngày cuối của tháng này.
-      to: toDateString(new Date(year, month + offset + 1, 0)),
-    };
+/** Kỳ chứa `date`, dịch đi `offset` kỳ (-1 là kỳ trước, 1 là kỳ sau). Tháng 12 bắt đầu ngày 5 là 05/12 đến 04/01. */
+export function periodOf(kind: PeriodKind, date: Date, offset = 0, { monthStart = 1, weekStart = 1 }: Starts = {}): Period {
+  if (kind === 'week') {
+    const first = date.getDate() - ((date.getDay() - weekStart + 7) % 7) + offset * 7;
+    const day = (n: number) => toDateString(new Date(date.getFullYear(), date.getMonth(), first + n));
+    return { kind, from: day(0), to: day(6) };
   }
-  if (kind === 'quarter') {
-    const first = month - (month % 3) + offset * 3;
-    return { kind, from: toDateString(new Date(year, first, 1)), to: toDateString(new Date(year, first + 3, 0)) };
+  const length = { month: 1, quarter: 3, year: 12 }[kind];
+  // Chưa tới ngày bắt đầu thì vẫn thuộc tháng trước.
+  const start = new Date(date.getFullYear(), date.getMonth() - (date.getDate() < monthStart ? 1 : 0), 1);
+  const month = start.getMonth() - (start.getMonth() % length) + offset * length;
+  const day = (m: number, d: number) => toDateString(new Date(start.getFullYear(), m, d));
+  // Ngày 0 chính là ngày cuối của tháng trước đó.
+  return { kind, from: day(month, monthStart), to: day(month + length, monthStart - 1) };
+}
+
+/** Kỳ liền trước. Với khoảng tự chọn là số ngày bằng vậy, ngay trước đó. */
+export function periodBefore(period: Period): Period {
+  const first = fromDateString(period.from);
+  if (period.kind !== 'range') {
+    return periodOf(period.kind, first, -1, { monthStart: first.getDate(), weekStart: first.getDay() });
   }
-  if (kind === 'year') {
-    return { kind, from: toDateString(new Date(year + offset, 0, 1)), to: toDateString(new Date(year + offset, 11, 31)) };
-  }
-  const daysIntoWeek = (date.getDay() - WEEK_START + 7) % 7;
-  const first = date.getDate() - daysIntoWeek + offset * 7;
-  return {
-    kind,
-    from: toDateString(new Date(year, month, first)),
-    to: toDateString(new Date(year, month, first + 6)),
-  };
+  const back = (n: number) => toDateString(new Date(first.getFullYear(), first.getMonth(), first.getDate() - n));
+  return { kind: 'range', from: back(daysIn(period)), to: back(1) };
 }
 
 /** Ngày ứng với `date` ở kỳ trước: 25/12 thành 25/11 khi xem theo tháng. Tháng trước ngắn hơn thì lấy ngày cuối tháng. */

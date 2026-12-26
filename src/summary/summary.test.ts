@@ -1,7 +1,7 @@
 import type { Transaction } from '../finance/model';
 import { periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
-import { spendingBars, summarize } from './summary';
+import { averageBefore, spendingBars, summarize } from './summary';
 
 const tx = (date: string, kind: Transaction['kind'], amount: number, categoryId = 'khac') =>
   ({
@@ -126,4 +126,45 @@ test('khoản không tính vào báo cáo: tổng thu chi, khoản nhỏ và bi�
   const week = periodOf('week', new Date(2026, 11, 23));
   expect(summarize(list, week)).toMatchObject({ expense: 30_000, categories: [{ amount: 30_000 }] });
   expect(spendingBars(list, week)[1].amount).toBe(30_000);
+});
+
+test('khoảng tự chọn: so với số ngày bằng vậy ngay trước đó; dài hơn 31 ngày thì chia theo tháng, cắt đúng hai đầu', () => {
+  const short = { kind: 'range', from: '2026-12-11', to: '2026-12-20' } as const;
+  const list = [
+    tx('2026-11-30', 'expense', 1), tx('2026-12-01', 'expense', 10), tx('2026-12-10', 'expense', 20),
+    tx('2026-12-11', 'expense', 300), tx('2026-12-20', 'expense', 400), tx('2026-12-21', 'expense', 5_000),
+  ];
+  expect(summarize(list, short, '2026-12-15')).toMatchObject({
+    expense: 700, previous: { expense: 30, period: { from: '2026-12-01', to: '2026-12-10' } },
+  });
+  expect(spendingBars(list, short)).toHaveLength(10);
+  const long = { kind: 'range', from: '2026-11-30', to: '2027-01-02' } as const;
+  expect(spendingBars(list, long).map((b) => [b.from, b.amount])).toEqual([['2026-11-30', 1], ['2026-12-01', 5_730], ['2027-01-01', 0]]);
+});
+
+test('tháng bắt đầu ngày 5: kỳ, kỳ trước và các cột của năm đều cắt đúng ngày; tuần bắt đầu chủ nhật', () => {
+  const starts = { monthStart: 5, weekStart: 0 };
+  const at = (day: string) => new Date(`${day}T00:00:00`);
+  expect(periodOf('month', at('2027-01-04'), 0, starts)).toEqual({ kind: 'month', from: '2026-12-05', to: '2027-01-04' });
+  expect(periodOf('month', at('2026-12-05'), 1, starts)).toEqual({ kind: 'month', from: '2027-01-05', to: '2027-02-04' });
+  expect(periodOf('quarter', at('2027-01-04'), 0, starts)).toEqual({ kind: 'quarter', from: '2026-10-05', to: '2027-01-04' });
+  expect(periodOf('year', at('2027-01-04'), 0, starts)).toEqual({ kind: 'year', from: '2026-01-05', to: '2027-01-04' });
+  expect(periodOf('week', at('2026-12-26'), 0, starts)).toEqual({ kind: 'week', from: '2026-12-20', to: '2026-12-26' });
+
+  const list = [tx('2026-12-04', 'expense', 1), tx('2026-12-05', 'expense', 10), tx('2027-01-04', 'expense', 100)];
+  const month = periodOf('month', at('2026-12-26'), 0, starts);
+  expect(summarize(list, month)).toMatchObject({ expense: 110, previous: { expense: 1, period: { from: '2026-11-05', to: '2026-12-04' } } });
+  expect(summarize([], periodOf('week', at('2026-12-26'), 0, starts)).previous.period).toEqual({ kind: 'week', from: '2026-12-13', to: '2026-12-19' });
+  const bars = spendingBars(list, periodOf('year', at('2026-12-26'), 0, starts));
+  expect(bars.map((b) => b.amount)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 110]);
+});
+
+test('trung bình các tháng trước chỉ chia cho số tháng đã ghi, nhiều nhất 3', () => {
+  const december = { kind: 'month', from: '2026-12-01', to: '2026-12-31' } as const;
+  const list = [tx('2026-12-02', 'expense', 999)];
+  expect(averageBefore(list, december)).toBeNull();
+  list.push(tx('2026-11-30', 'expense', 300), tx('2026-10-15', 'expense', 100));
+  expect(averageBefore(list, december)).toBe(200);
+  list.push(tx('2026-09-01', 'expense', 200), tx('2026-08-31', 'expense', 9_000));
+  expect(averageBefore(list, december)).toBe(200);
 });

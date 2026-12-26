@@ -1,5 +1,5 @@
 import { debtsByPerson, formatVnd, type Debt, type Transaction } from '../finance/model';
-import { fromDateString, periodOf } from './period';
+import { fromDateString, periodOf, type Starts } from './period';
 import { summarize } from './summary';
 
 // TỰ ĐOÁN: gửi lúc 20 giờ ngày cuối kỳ (Chủ nhật, và ngày cuối tháng).
@@ -24,12 +24,12 @@ export type SummaryReminder = {
  * Nội dung bị chốt lúc đặt, nên phải đặt lại mỗi khi giao dịch thay đổi thì con số mới đúng.
  */
 export function planReminders(
-  transactions: readonly Transaction[], debts: Debt[], now: Date,
+  transactions: readonly Transaction[], debts: Debt[], now: Date, starts?: Starts,
 ): SummaryReminder[] {
   const reminders: SummaryReminder[] = [];
   for (const kind of ['week', 'month'] as const) {
     for (let offset = 0; offset < AHEAD[kind]; offset++) {
-      const period = periodOf(kind, now, offset);
+      const period = periodOf(kind, now, offset, starts);
       const at = fromDateString(period.to, REMINDER_HOUR);
       if (at <= now) continue;
       const { income, expense, net } = summarize(transactions, period);

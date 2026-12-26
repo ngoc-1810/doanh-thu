@@ -8,6 +8,7 @@ import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type T
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, onTasksChanged, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
+import { useFinance } from '@/finance/FinanceContext';
 import { MonthCalendar } from '@/schedule/month-calendar';
 import { TaskForm } from '@/schedule/task-form';
 import { TaskRow } from '@/schedule/TaskRow';
@@ -137,7 +138,7 @@ export default function LichScreen() {
       <ScrollView ref={scroll} contentContainerStyle={styles.content}>
         <Title>Lịch</Title>
         <ErrorText>{error}</ErrorText>
-        <MonthCalendar mark={mark} day={day} today={today} onPick={go} />
+        <MonthCalendar weekStart={useFinance().data?.weekStart} mark={mark} day={day} today={today} onPick={go} />
         {late.length > 0 && (
           <View>
             <SectionTitle title="Chưa hoàn thành" />

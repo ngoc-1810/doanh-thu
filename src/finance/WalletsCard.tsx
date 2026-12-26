@@ -8,7 +8,7 @@ import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  adjustBalance, CASH, entriesOf, formatVnd, searchEntries, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
+  adjustBalance, CASH, entriesOf, formatVnd, searchEntries, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 import { WalletsSheet } from './WalletsSheet';
@@ -26,7 +26,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
     entriesOf(data).length === 0 && Object.values(data.openingBalances).every((v) => v === 0);
 
   const amount = (value: number) => (
-    <Text style={[styles.amount, { color: value < 0 ? c.danger : c.text }]}>{formatVnd(value)}</Text>
+    <Text style={[styles.amount, { color: value < 0 ? c.danger : c.text }]}>{shownVnd(data, value)}</Text>
   );
 
   return (

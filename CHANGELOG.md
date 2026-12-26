@@ -2,6 +2,17 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Cài đặt, tách khoản, gộp mục, tổng kết tự chọn ngày, 26/12/2026
+
+- Khi ghi hoặc sửa một khoản, tách được một phần sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
+- Chuyển tiền giữa hai ví ghi được luôn phí chuyển.
+- Gộp một khoản nhỏ vào khoản khác: các khoản đã ghi chuyển theo.
+- Tổng kết xem được theo khoảng ngày tự chọn hoặc từ trước đến nay; có mức chi trung bình mỗi ngày, trung bình các tháng trước và biểu đồ số dư.
+- Mục Cài đặt mới: chọn ngày bắt đầu tháng, thứ bắt đầu tuần, xoá tất cả dữ liệu.
+- Chạm hình con mắt ở thẻ tổng tiền để che số tiền.
+- Ngân sách lùi lại xem được các tháng trước.
+- Bật trong một chuyến đi để khoản mới tự gắn vào chuyến đó.
+
 ## Không tính vào báo cáo, 26/12/2026
 
 - Khi ghi khoản, bật Không tính vào báo cáo cho tiền mua hộ hay tiền được hoàn: ví vẫn đổi, tổng thu chi và ngân sách thì không.

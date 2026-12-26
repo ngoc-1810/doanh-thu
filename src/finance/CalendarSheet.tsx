@@ -46,16 +46,17 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
       ),
     };
   };
-  const month = summarize(data.transactions, periodOf('month', new Date(`${day}T00:00:00`)));
+  const period = periodOf('month', new Date(`${day}T00:00:00`), 0, data);
+  const month = summarize(data.transactions, period);
   const chosen = totalsOf(day);
   const entries = entriesOf(data).filter((t) => t.date === day);
   const sums = (t: { income: number; expense: number }) => `Chi ${formatVnd(t.expense)}, thu ${formatVnd(t.income)}`;
 
   return (
     <Sheet title="Thu chi theo lịch" closeLabel="Đóng" onClose={onClose}>
-      <MonthCalendar mark={mark} day={day} today={today} onPick={setDay} />
+      <MonthCalendar weekStart={data.weekStart} mark={mark} day={day} today={today} onPick={setDay} />
       <Text style={{ fontSize: 14, color: c.muted }}>
-        Cả tháng {Number(day.slice(5, 7))}: {sums(month)}.
+        {period.from.endsWith('-01') ? `Cả tháng ${Number(day.slice(5, 7))}` : `Từ ${formatDate(period.from)} đến ${formatDate(period.to)}`}: {sums(month)}.
       </Text>
       <View>
         <SectionTitle title={`Ngày ${formatDate(day)}`} />

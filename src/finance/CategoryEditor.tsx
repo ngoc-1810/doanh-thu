@@ -3,10 +3,10 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, ErrorText, Icon, TextButton } from '../ui';
+import { Badge, Button, Card, ErrorText, Icon, OptionRow, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
-import { moveCategoryFirst, newId, removeCategory, saveCategory, type Category } from './model';
+import { mergeCategory, moveCategoryFirst, newId, removeCategory, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
 
 /** Thêm khoản nhỏ mới (`income`: mục thu), hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
@@ -17,14 +17,18 @@ export function CategoryEditor(props: {
   onCancel: () => void;
 }) {
   const c = useColors();
-  const { update } = useFinance();
+  const { data, update } = useFinance();
   const [name, setName] = useState(props.category?.name ?? '');
   const [look, setLook] = useState(() => lookOf(props.category));
   const [budget, setBudget] = useState(props.category?.budget ?? 0);
   const [confirming, setConfirming] = useState(false);
+  const [merging, setMerging] = useState<string | null>(null); // '' là đang chọn mục để gộp vào
   const [error, setError] = useState<string | null>(null);
 
   const income = props.category ? props.category.income : props.income;
+  const others = data!.categories.filter((x) => !x.deleted && x.id !== props.category?.id && !!x.income === !!income);
+  const target = others.find((x) => x.id === merging);
+  const count = data!.transactions.filter((t) => t.categoryId === props.category?.id).length;
 
   const save = () => {
     const id = props.category?.id ?? newId();
@@ -115,10 +119,40 @@ export function CategoryEditor(props: {
               }}
             />
           )}
+          {props.category && !confirming && others.length > 0 && (
+            <TextButton label="Gộp vào mục khác" onPress={() => setMerging(merging === null ? '' : null)} />
+          )}
           {props.category && !confirming && (
             <TextButton danger label="Xoá khoản nhỏ" onPress={() => setConfirming(true)} />
           )}
         </View>
+        {props.category && !confirming && merging !== null && (
+          <View>
+            <View accessibilityRole="radiogroup">
+              {(target ? [target] : others).map((x) => (
+                <OptionRow key={x.id} label={x.name} {...lookOf(x)} selected={x === target} onPress={() => setMerging(target ? '' : x.id)} />
+              ))}
+            </View>
+            {target && (
+              <>
+                <Text style={{ fontSize: 14, color: c.danger }}>
+                  Chuyển {count} khoản sang "{target.name}" rồi bỏ "{props.category.name}". Không tách lại được.
+                </Text>
+                <View style={styles.actions}>
+                  <TextButton label="Không gộp" onPress={() => setMerging(null)} />
+                  <TextButton
+                    danger
+                    label="Gộp"
+                    onPress={() => {
+                      update((d) => mergeCategory(d, props.category!.id, target.id));
+                      props.onCancel();
+                    }}
+                  />
+                </View>
+              </>
+            )}
+          </View>
+        )}
         {props.category && confirming && (
           <View style={styles.actions}>
             <Text style={{ fontSize: 14, color: c.text }}>

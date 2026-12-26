@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { addDays, toDate } from '../schedule/model';
@@ -140,6 +140,20 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
           <IconButton icon="plus" label="Thêm một người" disabled={people >= 99} onPress={() => setPeople(people + 1)} />
         </View>
         <Divider />
+        {!event.ended && (
+          <>
+            <View style={styles.row}>
+              <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Khoản mới tự gắn vào chuyến này</Text>
+              <Switch
+                accessibilityLabel="Khoản mới tự gắn vào chuyến này"
+                value={data.travelId === event.id}
+                onValueChange={(on) => update((d) => ({ ...d, travelId: on ? event.id : undefined }))}
+                trackColor={{ true: c.accent }}
+              />
+            </View>
+            <Divider />
+          </>
+        )}
         <View style={styles.total}>
           {total > 0 && (
             <>
