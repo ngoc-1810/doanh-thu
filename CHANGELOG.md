@@ -2,6 +2,15 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Bản 1.1.0, phải cài file mới, 26/12/2026
+
+- Đính ảnh hoá đơn vào khoản: chụp hoặc chọn thẳng từ thư viện ảnh. App đọc chữ trong ảnh ngay trên máy để điền số tiền, ngày và cửa hàng.
+- Có đăng nhập thì ảnh cũng được lưu lên tài khoản, sang máy khác vẫn xem được.
+- Tổng kết: xuất báo cáo PDF.
+- Nhập khoản từ file Excel (.xlsx), trước đây chỉ có CSV.
+- Ngoại tệ: bấm Lấy tỷ giá hôm nay, không phải tự tra.
+- Biểu tượng app mới. Rung nhẹ khi lưu khoản và khi tích việc.
+
 ## Nhắc được nhiều khoản hơn, 26/12/2026
 
 - App đặt trước 10 lời nhắc gần nhất cho nợ, thẻ và hoá đơn, trước đây chỉ 3.
