@@ -3,12 +3,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Icon } from '../ui';
+import { kindOf } from './kinds';
 import { repeatName, type Day, type Occurrence } from './model';
 
 /** Một việc: ô tích, tên và giờ. Việc không thuộc ngày `day` thì hiện thêm ngày. */
 export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: () => void; onPress: () => void }) {
   const c = useColors();
   const { o } = props;
+  const kind = kindOf(o.task.kind);
+  const until = o.task.until && ` đến ${o.task.until.split('-').reverse().join('/')}`;
   const isLate = !o.done && o.at <= props.now;
   return (
     <View style={styles.row}>
@@ -28,9 +31,10 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
           {!!o.task.note && (
             <Text numberOfLines={2} style={{ fontSize: 14, color: c.muted }}>{o.task.note}</Text>
           )}
-          {(isLate || o.task.repeat !== 'none') && (
+          {(isLate || kind || o.task.repeat !== 'none') && (
             <Text style={{ fontSize: 14, color: isLate ? c.danger : c.muted }}>
-              {[repeatName(o.task.repeat), isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+              {kind && <Text style={{ color: kind.color }}>● </Text>}
+              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
             </Text>
           )}
         </View>

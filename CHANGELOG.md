@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Lịch học, nhóm việc, tìm việc, 26/12/2026
+
+- Việc lặp đặt được ngày kết thúc, ví dụ lịch học tới hết học kỳ thì tự dừng.
+- Xếp việc vào nhóm Học tập, Công việc, Gia đình, Cá nhân; mỗi nhóm một màu trên lịch.
+- Bấm kính lúp ở tab Lịch để xem mọi việc, tìm theo tên, ghi chú hoặc nhóm.
+
 ## Chuyển tiền giữa hai sổ, 26/12/2026
 
 - Sổ thu chi hiện tổng tiền, thu và chi tháng này gộp của mọi sổ.
