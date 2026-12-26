@@ -10,7 +10,7 @@ import { addTask, deleteTask, listTasks, moveOccurrence, onTasksChanged, saveDon
 import { syncReminders } from '@/schedule/sync';
 import { useFinance } from '@/finance/FinanceContext';
 import { MonthCalendar } from '@/schedule/month-calendar';
-import { kindOf } from '@/schedule/kinds';
+import { kindOf, useKinds } from '@/schedule/kinds';
 import { TaskForm } from '@/schedule/task-form';
 import { TaskList } from '@/schedule/TaskList';
 import { WEEKDAYS, WeekSheet } from '@/schedule/WeekSheet';
@@ -84,6 +84,7 @@ export default function LichScreen() {
   useFocusEffect(useCallback(() => void refresh(), [refresh])); // việc có thể vừa được tích ở Trang chủ
 
   const weekStart = useFinance().data?.weekStart;
+  const kinds = useKinds();
   const today = toDay(now);
   const day = picked ?? today;
   const late = tasks ? overdue(tasks, now).filter((o) => o.day !== day) : [];
@@ -101,7 +102,7 @@ export default function LichScreen() {
     const lunar = lunarOf(d);
     const names = festivalsOn(d);
     const dots = works.slice(0, 3).map((o, i) => (
-      <View key={i} style={[styles.dot, { backgroundColor: kindOf(o.task.kind)?.color ?? c.accent }]} />
+      <View key={i} style={[styles.dot, { backgroundColor: kindOf(kinds, o.task.kind)?.color ?? c.accent }]} />
     ));
     return {
       label: [`âm lịch ${lunar.day}/${lunar.month}`, ...names, count > 0 && `${count} việc`].filter(Boolean).join(', '),

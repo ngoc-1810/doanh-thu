@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, ErrorText, Icon, OptionRow, TextButton } from '../ui';
+import { Badge, Button, Card, ColorPicker, ErrorText, Icon, OptionRow, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
 import { mergeCategory, moveCategoryFirst, newId, removeCategory, saveCategory, type Category } from './model';
@@ -90,22 +90,7 @@ export function CategoryEditor(props: {
           ))}
         </View>
         <Text style={{ fontSize: 14, color: c.muted }}>Màu</Text>
-        <View accessibilityRole="radiogroup" style={styles.colors}>
-          {Object.entries(CATEGORY_COLORS).map(([color, label]) => (
-            <Press
-              key={color}
-              accessibilityRole="radio"
-              accessibilityLabel={label}
-              accessibilityState={{ checked: color === look.color }}
-              onPress={() => setLook({ ...look, color })}
-              style={styles.color}
-            >
-              <View style={[styles.dot, { backgroundColor: color }]}>
-                {color === look.color && <Icon name="check" color="#fff" size={20} />}
-              </View>
-            </Press>
-          ))}
-        </View>
+        <ColorPicker colors={CATEGORY_COLORS} value={look.color} onChange={(color) => setLook({ ...look, color })} />
         <ErrorText>{error}</ErrorText>
         <Button label="Lưu khoản nhỏ" onPress={save} />
         <View style={styles.actions}>
@@ -184,7 +169,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 24 },
-  colors: { flexDirection: 'row' },
-  color: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

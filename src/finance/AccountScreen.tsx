@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { hasAccounts } from '../account/config';
 import { ProfilePage, ProfileRow } from '../account/ProfilePage';
+import { KindsCard } from '../schedule/KindsCard';
 import { ReminderCard } from '../summary/ReminderCard';
 import { Press } from '../motion';
 import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
@@ -84,6 +85,7 @@ export function AccountScreen() {
                 id: 'income', title: 'Mục thu', icon: 'cash-plus', color: '#1E7A3C',
                 body: <CategoryList data={data} income />,
               },
+              { id: 'task-kinds', title: 'Nhóm việc', icon: 'tag', color: '#1B6CB0', body: <KindsCard /> },
             ] satisfies Page[],
           },
         ]

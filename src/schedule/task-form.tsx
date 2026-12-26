@@ -6,7 +6,7 @@ import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
-import { KindPicker } from './kinds';
+import { KindPicker, useKinds } from './kinds';
 import { lunarOf } from './lunar';
 import { addDays, repeatName, skipDay, stepDone, stepsOf, stepsText, toDate, validateTask, weekdaysOf, type Day, type Repeat, type Step } from './model';
 import type { TaskInput } from './store';
@@ -44,6 +44,7 @@ const hourLater = (time: string) =>
 
 export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const c = useColors();
+  const hasKinds = useKinds().length > 0;
   const [task, setTask] = useState(initial);
   const [step, setStep] = useState(''); // bước đang gõ, chưa bấm Thêm
   const [moved, setMoved] = useState<Day>(); // đang dời buổi này sang ngày khác
@@ -239,11 +240,15 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
           )}
         </View>
         <Divider />
-        <View style={styles.repeat}>
-          <Text style={text}>Nhóm</Text>
-          <KindPicker value={task.kind} onChange={(kind) => edit({ kind })} />
-        </View>
-        <Divider />
+        {hasKinds && (
+          <>
+            <View style={styles.repeat}>
+              <Text style={text}>Nhóm</Text>
+              <KindPicker value={task.kind} onChange={(kind) => edit({ kind })} />
+            </View>
+            <Divider />
+          </>
+        )}
         <View style={styles.repeat}>
           <Text style={text}>Nhắc trước</Text>
           <Segmented
