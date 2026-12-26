@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { hasAccounts } from '../account/config';
-import { ProfilePage, ProfileRow } from '../account/ProfilePage';
+import { ProfilePage, ProfileRow, SignOutButton } from '../account/ProfilePage';
 import { KindsCard } from '../schedule/KindsCard';
 import { ReminderCard } from '../summary/ReminderCard';
 import { Press } from '../motion';
@@ -135,6 +135,7 @@ export function AccountScreen() {
             </Card>
           </View>
         ))}
+        <SignOutButton />
       </ScrollView>
       {mo === 'profile' && hasAccounts() && (
         <Sheet title="Tài khoản của tôi" closeLabel="Đóng" onClose={() => open(undefined)}>

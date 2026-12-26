@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nút Đăng xuất ở cuối tab Tài khoản, 26/12/2026
+
+- Nút Đăng xuất chuyển ra cuối tab Tài khoản, bấm hai lần để tránh chạm nhầm.
+
 ## Nhóm việc tự đặt, 26/12/2026
 
 - Vào Tài khoản, Nhóm việc để thêm, đổi tên, đổi màu hoặc xoá nhóm, ví dụ mỗi môn học một nhóm một màu.
