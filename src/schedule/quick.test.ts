@@ -15,6 +15,10 @@ test.each([
   ['đá bóng chủ nhật tuần sau', { title: 'đá bóng', day: '2027-01-03' }],
   ['thi thứ 2 tuần sau', { title: 'thi', day: '2026-12-28' }],
   ['thi vi mo 8h sang thu 6', { title: 'thi vi mo', time: '08:00', day: '2027-01-01' }],
+  ['nộp bài 3 ngày nữa lúc 9h', { title: 'nộp bài', time: '09:00', day: '2026-12-29' }],
+  ['khám răng 2 tuần nữa', { title: 'khám răng', day: '2027-01-09' }],
+  ['về quê cuối tuần', { title: 'về quê', day: TODAY }],
+  ['về quê sáng cuối tuần sau', { title: 'về quê', time: '08:00', day: '2027-01-02' }],
   ['ăn tối 7h mai', { title: 'ăn tối', time: '19:00', day: '2026-12-27' }],
 ])('đọc "%s"', (text, found) => expect(readTask(text, TODAY)).toEqual(found));
 

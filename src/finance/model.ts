@@ -108,6 +108,7 @@ export type FinanceData = {
   rates?: Record<string, number>; // tỷ giá nhập lần trước, 1 đơn vị ngoại tệ bằng bao nhiêu đồng
   weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
   taskKinds?: TaskKind[]; // nhóm việc trong Lịch; không có là các nhóm có sẵn
+  home?: { id: string; hidden?: boolean }[]; // thứ tự và mục ẩn ở Trang chủ, xem home.ts
   hideMoney?: boolean; // che số tiền ở Trang chủ và Thu chi
   travelId?: string; // chuyến đi đang bật: khoản mới tự gắn vào chuyến này
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
@@ -594,6 +595,7 @@ export function parseSaved(json: string | null): FinanceData {
     [0, 1].includes(data.weekStart ?? 1) &&
     Number.isInteger(data.yearStart ?? 1) && (data.yearStart ?? 1) >= 1 && (data.yearStart ?? 1) <= 12 &&
     [undefined, 'income', 'expense'].includes(data.defaultKind) &&
+    Array.isArray(data.home ?? []) && (data.home ?? []).every((x) => typeof x?.id === 'string') &&
     Object.values(data.rates ?? {}).every((rate) => Number.isFinite(rate) && rate > 0) &&
     (data.taskKinds ?? []).every((k) => /^#[0-9a-f]{6}$/i.test(k.color)) &&
     (data.events ?? []).every(isPlan) &&
