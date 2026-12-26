@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Press } from '../motion';
+import { Press, tap } from '../motion';
 import { addDays, toDate } from '../schedule/model';
 import { notifyTime } from '../summary/reminders';
+import { SwipeToDelete } from '../SwipeToDelete';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton, Toggle } from '../ui';
 import { EntryRow } from './EntryRow';
@@ -15,7 +16,7 @@ import {
 import { PackingSheet } from './PackingSheet';
 import { forgetTasks, openMap, PlanItemSheet } from './PlanItemSheet';
 import { SharesSheet } from './SharesSheet';
-import { autoTripName, costOf, editEvent, perPerson, PLAN_LOOK, planOf, splitPlace, tripDates, tripText } from './trip';
+import { autoTripName, costOf, editEvent, perPerson, PLAN_LOOK, planOf, removePlanItem, splitPlace, tripDates, tripText } from './trip';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -41,6 +42,12 @@ export function EventsCard({ data }: { data: FinanceData }) {
     setOpenId(id);
   };
 
+  const remove = (event: Event) => {
+    update((d) => removeEvent(d, event.id));
+    forgetTasks(event.plan ?? []).catch(() => {}); // lần mở Lịch sau tự đặt lại lời nhắc
+    tap();
+  };
+
   return (
     <View>
       <Card>
@@ -48,15 +55,17 @@ export function EventsCard({ data }: { data: FinanceData }) {
         {events.map((e) => (
           <View key={e.id}>
             <Divider />
-            <Press accessibilityRole="button" onPress={() => setOpenId(e.id)} style={styles.row}>
-              <Badge icon="bag-suitcase" color="#B0306A" size={36} />
-              <View style={styles.flex}>
-                <Text style={[styles.text, { color: c.text }]}>{e.name}</Text>
-                <TripNote event={e} />
-              </View>
-              <Text style={[styles.text, { color: c.text }]}>{formatVnd(totals(data, e.id).expense)}</Text>
-              <Icon name="chevron-right" color={c.muted} />
-            </Press>
+            <SwipeToDelete onDelete={() => remove(e)}>
+              <Press accessibilityRole="button" onPress={() => setOpenId(e.id)} style={styles.row}>
+                <Badge icon="bag-suitcase" color="#B0306A" size={36} />
+                <View style={styles.flex}>
+                  <Text style={[styles.text, { color: c.text }]}>{e.name}</Text>
+                  <TripNote event={e} />
+                </View>
+                <Text style={[styles.text, { color: c.text }]}>{formatVnd(totals(data, e.id).expense)}</Text>
+                <Icon name="chevron-right" color={c.muted} />
+              </Press>
+            </SwipeToDelete>
           </View>
         ))}
       </Card>
@@ -69,7 +78,7 @@ export function EventsCard({ data }: { data: FinanceData }) {
 function TripNote({ event }: { event: Event }) {
   const c = useColors();
   const { days, total } = planOf(event);
-  const note = event.ended ? 'Đã kết thúc' : days.length > 0 && `${formatDate(days[0].date)} · dự tính ${shortVnd(total)}`;
+  const note = event.ended ? 'Đã kết thúc' : days.length > 0 && formatDate(days[0].date) + (total > 0 ? ` · dự tính ${shortVnd(total)}` : '');
   return note ? <Text style={{ fontSize: 14, color: c.muted }}>{note}</Text> : null;
 }
 
@@ -93,6 +102,12 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
     id: newId(), type: days.length > 0 ? 'eat' : 'go', name: '', place: '', time: '08:00', cost: 0,
     date: days.at(-1)?.date ?? addDays(toDateString(new Date()), 1),
   });
+
+  const removeItem = (item: PlanItem) => {
+    update((d) => removePlanItem(d, event.id, item.id));
+    forgetTasks([item]).catch(() => {}); // lần mở Lịch sau tự đặt lại lời nhắc
+    tap();
+  };
 
   const save = (change: Partial<Event>) => {
     try {
@@ -201,22 +216,24 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
             {day.items.map((x, i) => (
               <View key={x.id}>
                 {i > 0 && <Divider />}
-                <View style={styles.row}>
-                  <Press accessibilityRole="button" onPress={() => setEditing(x)} style={[styles.row, styles.flex]}>
-                    <Badge icon={PLAN_LOOK[x.type].icon} color={PLAN_LOOK[x.type].color} size={36} />
-                    <View style={styles.flex}>
-                      <Text style={[styles.text, { color: c.text }]}>{x.name}</Text>
-                      <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>
-                        {[x.time, x.cost > 0 && formatVnd(costOf(x, people)), splitPlace(x.place).address].filter(Boolean).join(' · ')}
-                      </Text>
-                    </View>
-                  </Press>
-                  <IconButton
-                    icon="google-maps"
-                    label={`Mở bản đồ ${x.name}`}
-                    onPress={() => openMap(x, event.name).catch(() => setError('Máy chưa mở được app bản đồ.'))}
-                  />
-                </View>
+                <SwipeToDelete onDelete={() => removeItem(x)}>
+                  <View style={styles.row}>
+                    <Press accessibilityRole="button" onPress={() => setEditing(x)} style={[styles.row, styles.flex]}>
+                      <Badge icon={PLAN_LOOK[x.type].icon} color={PLAN_LOOK[x.type].color} size={36} />
+                      <View style={styles.flex}>
+                        <Text style={[styles.text, { color: c.text }]}>{x.name}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>
+                          {[x.time, x.cost > 0 && formatVnd(costOf(x, people)), splitPlace(x.place).address].filter(Boolean).join(' · ')}
+                        </Text>
+                      </View>
+                    </Press>
+                    <IconButton
+                      icon="google-maps"
+                      label={`Mở bản đồ ${x.name}`}
+                      onPress={() => openMap(x, event.name).catch(() => setError('Máy chưa mở được app bản đồ.'))}
+                    />
+                  </View>
+                </SwipeToDelete>
               </View>
             ))}
           </Card>

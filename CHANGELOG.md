@@ -2,8 +2,9 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**; riêng 1.2.0 phải cài file mới.
 
-## Đổi tên tài khoản, 26/12/2026
+## Đổi tên tài khoản, vuốt xoá chuyến đi, 26/12/2026
 
+- Vuốt sang trái để xoá chuyến đi và từng chỗ trong kế hoạch, giống khoản thu chi. Tiền đã ghi vẫn giữ nguyên.
 - Đổi tên tài khoản thành MB Bank, Vietcombank hay tên bạn muốn: tab Thu chi, chạm Tiền tài khoản, chạm tài khoản rồi bấm Đổi tên.
 - Có sẵn danh sách ngân hàng để chạm chọn, không phải gõ.
 - Dưới dòng Tiền tài khoản hiện tên các ngân hàng của bạn.
