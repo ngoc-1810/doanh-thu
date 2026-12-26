@@ -4,7 +4,7 @@ import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Icon } from '../ui';
 import { kindOf } from './kinds';
-import { repeatName, type Day, type Occurrence } from './model';
+import { repeatName, stepDone, stepsOf, type Day, type Occurrence } from './model';
 
 /** Một việc: ô tích, tên và giờ. Việc không thuộc ngày `day` thì hiện thêm ngày. */
 export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boolean; onToggle: () => void; onPress: () => void }) {
@@ -12,6 +12,8 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boo
   const { o } = props;
   const kind = kindOf(o.task.kind);
   const until = o.task.until && ` đến ${o.task.until.split('-').reverse().join('/')}`;
+  const steps = stepsOf(o.task.steps);
+  const progress = steps.length > 0 && `Bước ${steps.filter((s) => stepDone(o.task, s, o.day)).length}/${steps.length}`;
   const alert = props.clash && 'Trùng giờ';
   const isLate = !o.done && o.at <= props.now;
   return (
@@ -32,10 +34,10 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boo
           {!!o.task.note && (
             <Text numberOfLines={2} style={{ fontSize: 14, color: c.muted }}>{o.task.note}</Text>
           )}
-          {(isLate || alert || kind || o.task.repeat !== 'none') && (
+          {(isLate || alert || kind || progress || o.task.repeat !== 'none') && (
             <Text style={{ fontSize: 14, color: isLate || alert ? c.danger : c.muted }}>
               {kind && <Text style={{ color: kind.color }}>● </Text>}
-              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), alert, isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), progress, alert, isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
             </Text>
           )}
         </View>

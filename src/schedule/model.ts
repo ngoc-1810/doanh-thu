@@ -28,6 +28,8 @@ export type Task = {
   end?: Time;
   /** Những buổi nghỉ của việc lặp, các ngày cách nhau bằng dấu phẩy. */
   skips?: string;
+  /** Các bước nhỏ, mỗi dòng một bước: ngày đã tích, dấu tab, tên. */
+  steps?: string;
   /** Nhóm việc, mã trong kinds.tsx; không có hoặc rỗng là chưa xếp nhóm. */
   kind?: string;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */
@@ -135,6 +137,13 @@ export const clashes = (o: Occurrence, list: Occurrence[]) =>
 
 /** Cho nghỉ thêm một buổi của việc lặp. */
 export const skipDay = (skips: string | undefined, day: Day) => [...new Set([...(skips?.split(',').filter(Boolean) ?? []), day])].sort().join(',');
+
+export type Step = { name: string; done: Day | '' };
+export const stepsOf = (steps = ''): Step[] =>
+  steps.split('\n').filter(Boolean).map((line) => ({ done: line.split('\t')[0], name: line.slice(line.indexOf('\t') + 1) }));
+export const stepsText = (steps: Step[]) => steps.map((s) => `${s.done}\t${s.name.trim().replace(/\s+/g, ' ')}`).join('\n');
+/** Việc lặp thì mỗi buổi tích lại từ đầu. shortcut: chỉ nhớ lần tích gần nhất, cần xem lại các buổi cũ thì lưu theo từng ngày. */
+export const stepDone = (task: Pick<Task, 'repeat'>, step: Step, day: Day) => (task.repeat === 'none' ? !!step.done : step.done === day);
 
 export function setDone(task: Task, day: Day, done: boolean): Task {
   const others = task.doneDays.filter((d) => d !== day);

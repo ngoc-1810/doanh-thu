@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { CheckList } from '../CheckList';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker } from './kinds';
 import { lunarOf } from './lunar';
-import { addDays, repeatName, skipDay, toDate, validateTask, weekdaysOf, type Day, type Repeat } from './model';
+import { addDays, repeatName, skipDay, stepDone, stepsOf, stepsText, toDate, validateTask, weekdaysOf, type Day, type Repeat, type Step } from './model';
 import type { TaskInput } from './store';
 
 type Props = {
@@ -44,6 +45,7 @@ const hourLater = (time: string) =>
 export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const c = useColors();
   const [task, setTask] = useState(initial);
+  const [step, setStep] = useState(''); // bước đang gõ, chưa bấm Thêm
   const [moved, setMoved] = useState<Day>(); // đang dời buổi này sang ngày khác
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -56,6 +58,9 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const byDate = cycle === 'monthly' || cycle === 'yearly';
   const lunar = lunarOf(task.day);
   const skips = task.skips?.split(',').filter(Boolean) ?? [];
+  const steps = stepsOf(task.steps);
+  const setSteps = (next: Step[]) => edit({ steps: stepsText(next) });
+  const withTyped = () => (step.trim() ? [...steps, { name: step, done: '' }] : steps);
   const short = (day: Day) => day.slice(5).split('-').reverse().join('/');
 
   const edit = (change: Partial<TaskInput>) => {
@@ -74,7 +79,12 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const save = () => {
     const problem = validateTask(task.repeat === 'none' ? { ...task, until: '' } : task);
     if (problem) setError(problem);
-    else run(() => onSave(task, moved));
+    else {
+      // Từ việc lặp thành việc một lần (đổi hẳn hoặc dời một buổi) thì chỉ giữ dấu tích của buổi đang xem.
+      const single = initial.repeat !== 'none' && task.repeat === 'none';
+      const kept = withTyped().map((s) => (single && s.done !== on ? { ...s, done: '' } : s));
+      run(() => onSave({ ...task, steps: stepsText(kept) }, moved));
+    }
   };
 
   return (
@@ -101,6 +111,24 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
           style={[text, styles.input, styles.note]}
         />
       </Card>
+      <CheckList
+        label="Bước nhỏ"
+        placeholder="Thêm bước nhỏ"
+        text={step}
+        onText={setStep}
+        onAdd={() => {
+          setSteps(withTyped());
+          setStep('');
+        }}
+        items={steps.map((s) => ({ name: s.name, done: stepDone(task, s, on ?? task.day) }))}
+        // Mở việc lặp từ danh sách Mọi việc thì không biết là buổi nào nên không tích.
+        onToggle={
+          on || task.repeat === 'none'
+            ? (i) => setSteps(steps.map((s, j) => (j !== i ? s : { ...s, done: stepDone(task, s, on ?? task.day) ? '' : (on ?? task.day) })))
+            : undefined
+        }
+        onRemove={(i) => setSteps(steps.filter((_, j) => j !== i))}
+      />
       <Card>
         {(['date', 'time'] as const).map((mode) => (
           <View key={mode}>

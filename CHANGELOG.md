@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Bước nhỏ trong một việc, 26/12/2026
+
+- Chia một việc thành nhiều bước rồi tích dần, ví dụ Báo cáo cuối kỳ: tìm tài liệu, viết bài, làm slide. Dòng việc hiện Bước 1/3.
+- Việc lặp thì mỗi buổi tích lại từ đầu.
+
 ## Thanh tab kính thật của iPhone, 26/12/2026
 
 - iPhone từ iOS 26 dùng thanh tab kính do chính hệ thống vẽ, như app Điện thoại: giữ rồi kéo thì giọt kính chạy theo ngón tay. Bỏ thanh kính tự vẽ trước đây vì hay giật.
