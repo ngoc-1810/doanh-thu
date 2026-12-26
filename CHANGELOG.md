@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nhắc được nhiều khoản hơn, 26/12/2026
+
+- App đặt trước 10 lời nhắc gần nhất cho nợ, thẻ và hoá đơn, trước đây chỉ 3.
+
 ## Hoá đơn, khoản đã xoá, sao kê thẻ, 26/12/2026
 
 - Khoản lặp lại có lựa chọn Số tiền mỗi lần mỗi khác, dùng cho tiền điện, tiền nước. Tới hạn thì app nhắc để nhập số tiền thật thay vì tự ghi.

@@ -1,7 +1,7 @@
 import { nextOccurrence, overdue, toDay, upcoming, type Day, type Occurrence, type Task } from './model';
 
-// iPhone chỉ giữ 64 thông báo đặt trước cho mỗi app; dành 7 chỗ cho tổng kết thu chi, 1 cho nhắc ghi, 3 cho hẹn trả nợ.
-export const BUDGET = 53;
+// iPhone chỉ giữ 64 thông báo đặt trước cho mỗi app; dành 7 chỗ cho tổng kết thu chi, 1 cho nhắc ghi, 10 cho hẹn trả nợ, ngày trả thẻ và hoá đơn.
+export const BUDGET = 46;
 export const EVERY_MINUTES = 5;
 const MAX_PER_TASK = 12;
 const MIN_PER_TASK = 3;
