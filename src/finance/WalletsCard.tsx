@@ -72,7 +72,10 @@ export function WalletsCard({ data }: { data: FinanceData }) {
             style={styles.bank}
           >
             <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
-            <Text style={[styles.name, { color: c.text }]}>{b.name}</Text>
+            <View style={styles.flex}>
+              <Text style={[styles.text, { color: c.text }]}>{b.name}</Text>
+              {b.excluded && <Text style={{ fontSize: 12, color: c.muted }}>Không tính vào tổng</Text>}
+            </View>
             {amount(balances[b.id])}
           </Press>
         ))}
