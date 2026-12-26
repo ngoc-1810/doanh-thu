@@ -6,7 +6,7 @@ import { lookOf } from '../finance/category-look';
 import { EntryRow } from '../finance/EntryRow';
 import { useFinance } from '../finance/FinanceContext';
 import {
-  balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
+  balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type Transaction, type TransactionKind,
 } from '../finance/model';
 import { Press } from '../motion';
 import { DateField } from '../schedule/date-field';
@@ -18,7 +18,7 @@ import {
 import { Donut } from './Donut';
 import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
-import { averageBefore, isPartial, spendingBars, summarize, type CategorySpend, type SpendingBar, type Summary } from './summary';
+import { averageBefore, isPartial, recentMonths, spendingBars, summarize, type CategorySpend, type SpendingBar, type Summary } from './summary';
 
 const KIND_NAME: Record<Period['kind'], string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm', range: 'khoảng' };
 const MAX_BARS = 31; // nhiều cột hơn thì quá mảnh, không chạm được
@@ -160,12 +160,28 @@ export function SummaryScreen() {
 
         {bars.length <= MAX_BARS && <BalanceCard data={data} bars={bars} period={period} today={today} />}
 
+        <TrendCard transactions={data.transactions} period={period} />
+
         <CategoryList title="Chi theo khoản nhỏ" kind="expense" data={data} summary={summary} />
         {summary.sources.length > 0 && (
           <CategoryList title="Thu theo mục" kind="income" data={data} summary={summary} />
         )}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** So nhiều tháng liền nhau. Chỉ có khi xem theo tháng và đã ghi từ 2 tháng. */
+function TrendCard({ transactions, period }: { transactions: Transaction[]; period: Period }) {
+  const bars = period.kind === 'month' ? recentMonths(transactions, period) : [];
+  if (bars.length < 2) return null;
+  return (
+    <View>
+      <SectionTitle title={`${bars.length} tháng gần đây`} />
+      <Card>
+        <SpendingChart key={period.from} bars={bars} period={{ kind: 'range', from: bars[0].from, to: period.to }} />
+      </Card>
+    </View>
   );
 }
 
@@ -256,6 +272,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
               />
             </Card>
           )}
+          {!income && <TrendCard transactions={data.transactions.filter((t) => t.categoryId === picked)} period={period} />}
           <Card>
             {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
             {entries.map((t, i) => (

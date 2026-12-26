@@ -1,7 +1,7 @@
 import { EMPTY_DATA, type Transaction } from '../finance/model';
 import { periodBefore, periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
-import { averageBefore, spendingBars, summarize } from './summary';
+import { averageBefore, recentMonths, spendingBars, summarize } from './summary';
 
 const tx = (date: string, kind: Transaction['kind'], amount: number, categoryId = 'khac') =>
   ({
@@ -177,4 +177,20 @@ test('năm bắt đầu từ tháng đã chọn, năm trước cũng vậy, quý
   expect(periodBefore(year)).toMatchObject({ from: '2024-09-01', to: '2025-08-31' });
   expect(periodOf('quarter', new Date(2026, 7, 31), 0, starts).from).toBe('2026-07-01');
   expect(spendingBars([], year).map((b) => b.from)).toHaveLength(12);
+});
+
+test('các tháng gần đây: tối đa 6 tháng, theo ngày bắt đầu tháng, bỏ tháng đầu chưa ghi gì', () => {
+  const list = [
+    tx('2026-01-10', 'expense', 1), // quá 6 tháng
+    tx('2026-10-05', 'expense', 40_000),
+    tx('2026-12-04', 'expense', 70_000), // tháng bắt đầu ngày 5 nên vẫn là tháng 11
+    tx('2026-12-05', 'income', 90_000),
+  ];
+  const month = periodOf('month', new Date(2026, 11, 25), 0, { monthStart: 5 });
+  expect(recentMonths(list, month)).toEqual([
+    { from: '2026-10-05', amount: 40_000, income: 0 },
+    { from: '2026-11-05', amount: 70_000, income: 0 },
+    { from: '2026-12-05', amount: 0, income: 90_000 },
+  ]);
+  expect(recentMonths([], month)).toEqual([]);
 });
