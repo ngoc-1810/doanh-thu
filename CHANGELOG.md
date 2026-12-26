@@ -6,6 +6,8 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 
 - Đăng nhập bằng email và mật khẩu, hoặc bằng Google trên iPhone. Quên mật khẩu thì lấy lại qua email. Thu chi và lịch tự lưu lên tài khoản, đổi máy đăng nhập lại là có.
 - Trang tài khoản có thông tin cá nhân. Hai máy có dữ liệu khác nhau thì app hỏi giữ bản nào.
+- Chạm ảnh đại diện để chọn hình. Đăng nhập Google thì lấy sẵn ảnh Gmail.
+- Xác minh email, xoá hẳn tài khoản.
 - Bỏ mục iCloud.
 
 ## Nhắc trước, ghi chú, lịch sử vay nợ, 26/12/2026

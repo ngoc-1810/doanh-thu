@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Image, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { formatDate, toDateString } from '../finance/model';
 import { Press } from '../motion';
@@ -7,9 +7,10 @@ import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
 import { Button, Card, Divider, ErrorText, Icon, IconButton, SectionTitle, Segmented, TextButton } from '../ui';
 import { useAccount } from './AccountContext';
-import { sendPasswordEmail, type Profile, type Session } from './firebase';
+import { BLANK_PROFILE as BLANK, isVerified, sendPasswordEmail, sendVerifyEmail, type Profile, type Session } from './firebase';
 
-const BLANK: Profile = { name: '', phone: '', birthday: '' };
+// Trống là chữ đầu của tên. App chưa chọn được ảnh trong máy, vì cần thêm phần gốc và phải cài lại.
+const AVATARS = ['', '😀', '😎', '🥰', '🤓', '🐱', '🐶', '🐼', '🦊', '🐰', '🌸', '⚽'];
 const MIN_PASSWORD = 8;
 
 const timeText = (iso: string) => {
@@ -17,12 +18,15 @@ const timeText = (iso: string) => {
   return `${[d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':')} ngày ${formatDate(toDateString(d))}`;
 };
 
-function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+function Avatar({ name, avatar, size = 48 }: { name: string; avatar?: string; size?: number }) {
   const c = useColors();
+  if (avatar?.startsWith('https://')) {
+    return <Image source={{ uri: avatar }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.tint }} />;
+  }
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: c.tint }]}>
       {name ? (
-        <Text style={{ fontSize: size > 60 ? 30 : 18, fontWeight: '700', color: c.accent }}>{[...name][0].toUpperCase()}</Text>
+        <Text style={{ fontSize: size > 60 ? 30 : 18, fontWeight: '700', color: c.accent }}>{avatar || [...name][0].toUpperCase()}</Text>
       ) : (
         <Icon name="account" color={c.accent} size={size * 0.6} />
       )}
@@ -39,7 +43,7 @@ export function ProfileRow({ onPress }: { onPress: () => void }) {
   return (
     <Card>
       <Press accessibilityRole="button" onPress={onPress} style={styles.row}>
-        <Avatar name={session ? profile?.name || session.email : ''} />
+        <Avatar name={session ? profile?.name || session.email : ''} avatar={session ? profile?.avatar : ''} />
         <View style={styles.flex}>
           <Text numberOfLines={1} style={[styles.strong, { color: c.text }]}>
             {session ? profile?.name || session.email : 'Đăng nhập'}
@@ -148,7 +152,11 @@ function SignedIn({ session }: { session: Session }) {
   const c = useColors();
   const account = useAccount();
   const { profile, choice, busy } = account;
-  const saved = profile ?? BLANK;
+  const saved = { ...BLANK, ...profile };
+  const [picking, setPicking] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [verified, setVerified] = useState(true); // chưa hỏi được máy chủ thì không nhắc
   const [draft, setDraft] = useState<Partial<Profile>>({});
   const info = { ...saved, ...draft };
   const [error, setError] = useState<string | null>(null);
@@ -159,6 +167,14 @@ function SignedIn({ session }: { session: Session }) {
     setMessage(null);
   };
   const changed = (Object.keys(BLANK) as (keyof Profile)[]).some((k) => info[k] !== saved[k]);
+
+  // Bấm đường dẫn trong email xong quay lại app thì xem lại.
+  useEffect(() => {
+    const check = () => isVerified(session).then(setVerified).catch(() => {});
+    check();
+    const app = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => app.remove();
+  }, [session]);
 
   const save = async () => {
     const next = { ...info, name: info.name.trim().normalize('NFC'), phone: info.phone.trim() };
@@ -172,17 +188,51 @@ function SignedIn({ session }: { session: Session }) {
       setError((e as Error).message);
     }
   };
-  const changePassword = () =>
-    sendPasswordEmail(session.email)
-      .then(() => setMessage(`Đã gửi email đổi mật khẩu tới ${session.email}.`))
-      .catch((e: Error) => setError(e.message));
+  /** Chạy một việc cần mạng rồi báo kết quả ở dưới. */
+  const run = async (action: () => Promise<unknown>, done: string | null) => {
+    setError(null);
+    setMessage(null);
+    try {
+      await action();
+      setMessage(done);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  const pick = (avatar: string) => {
+    setPicking(false);
+    run(() => account.saveProfile({ ...saved, avatar }), null);
+  };
+  const remove = async () => {
+    setDeleting(true);
+    await run(account.deleteAccount, null);
+    setDeleting(false);
+    setConfirming(false);
+  };
 
   return (
     <View style={styles.page}>
       <View style={[styles.center, { gap: 6 }]}>
-        <Avatar name={saved.name || session.email} size={84} />
+        <Press accessibilityRole="button" accessibilityLabel="Đổi ảnh đại diện" onPress={() => setPicking(!picking)}>
+          <Avatar name={saved.name || session.email} avatar={saved.avatar} size={84} />
+        </Press>
+        {picking && (
+          <View style={styles.actions}>
+            {AVATARS.map((avatar) => (
+              <Press key={avatar} accessibilityRole="button" accessibilityLabel={avatar || 'Chữ đầu của tên'} onPress={() => pick(avatar)}>
+                <Avatar name={saved.name || session.email} avatar={avatar} />
+              </Press>
+            ))}
+          </View>
+        )}
         {!!saved.name && <Text style={{ fontSize: 18, fontWeight: '700', color: c.text }}>{saved.name}</Text>}
         <Text style={{ fontSize: 14, color: c.muted }}>{session.email}</Text>
+        {!verified && (
+          <TextButton
+            label="Xác minh email"
+            onPress={() => run(() => sendVerifyEmail(session), `Đã gửi email xác minh tới ${session.email}. Không thấy thì xem mục Thư rác.`)}
+          />
+        )}
       </View>
       {choice ? (
         <Card>
@@ -225,10 +275,27 @@ function SignedIn({ session }: { session: Session }) {
       <ErrorText>{error}</ErrorText>
       {message && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>{message}</Text>}
       {changed && <Button label="Lưu thông tin" onPress={save} />}
-      <View style={styles.actions}>
-        <TextButton label="Đổi mật khẩu" onPress={changePassword} />
-        <TextButton danger label="Đăng xuất" onPress={account.signOut} />
-      </View>
+      {confirming ? (
+        <Card>
+          <View style={styles.choice}>
+            <Text style={[styles.strong, { color: c.text }]}>Xoá hẳn tài khoản này?</Text>
+            <Text style={{ fontSize: 14, color: c.danger }}>Dữ liệu trên tài khoản mất hẳn, không lấy lại được. Dữ liệu trong máy vẫn còn.</Text>
+            <View style={styles.actions}>
+              <TextButton label="Không xoá" disabled={deleting} onPress={() => setConfirming(false)} />
+              <TextButton danger label={deleting ? 'Đang xoá…' : 'Xoá hẳn'} disabled={deleting} onPress={remove} />
+            </View>
+          </View>
+        </Card>
+      ) : (
+        <View style={styles.actions}>
+          <TextButton
+            label="Đổi mật khẩu"
+            onPress={() => run(() => sendPasswordEmail(session.email), `Đã gửi email đổi mật khẩu tới ${session.email}.`)}
+          />
+          <TextButton label="Đăng xuất" onPress={account.signOut} />
+          <TextButton danger label="Xoá tài khoản" onPress={() => setConfirming(true)} />
+        </View>
+      )}
     </View>
   );
 }

@@ -34,6 +34,8 @@ type Account = {
   /** Mở Safari để chọn tài khoản Google; đăng nhập xong Safari đưa về app. */
   openGoogle: () => Promise<void>;
   signOut: () => void;
+  /** Xoá tài khoản và dữ liệu trên máy chủ. Dữ liệu trong máy vẫn còn. */
+  deleteAccount: () => Promise<void>;
   saveProfile: (profile: Profile) => Promise<void>;
   /** Không có `side` thì tự xét; có thì theo lựa chọn của người dùng. */
   sync: (side?: 'push' | 'pull') => void;
@@ -88,6 +90,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const mark = digest(text);
     const last = synced.current;
     const remote = await firebase.getRemote(s);
+    if (!remote && last) await firebase.isVerified(s); // máy khác vừa xoá tài khoản thì dừng ở đây, không lưu lại lên
     if (left()) return;
     const localEmpty = isEmpty(local);
     const action = side ?? decide({ base: last?.base, changed: mark !== last?.digest, localEmpty, remote });
@@ -174,33 +177,33 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
 
-  /** newName: tên để ghi nếu tài khoản chưa có thông tin cá nhân. */
-  const enter = async (s: Session, newName?: string) => {
+  /** from: tên và ảnh để điền vào chỗ còn trống của thông tin cá nhân. */
+  const enter = async (s: Session, from: Partial<Profile> = {}) => {
     const last = await Storage.getItem(SYNC_KEY);
     await Storage.setItem(SESSION_KEY, JSON.stringify(s));
     open(s, last && JSON.parse(last));
     try {
-      let info = await firebase.getProfile(s);
-      if (!info && newName) {
-        info = { name: newName, phone: '', birthday: '' };
-        await firebase.saveProfile(s, info);
-      }
-      if (info) keepProfile(info);
+      const old = await firebase.getProfile(s);
+      const info = { ...firebase.BLANK_PROFILE, ...old };
+      info.name ||= from.name ?? '';
+      info.avatar ||= from.avatar ?? '';
+      if (info.name !== (old?.name ?? '') || info.avatar !== (old?.avatar ?? '')) await firebase.saveProfile(s, info);
+      keepProfile(info);
     } catch (e) {
       setError((e as Error).message); // đã vào được tài khoản, chỉ thiếu thông tin cá nhân
     }
     sync();
   };
   const signIn: Account['signIn'] = async (email, password, name) =>
-    enter(await firebase.signIn(email, password, name !== undefined), name);
+    enter(await firebase.signIn(email, password, name !== undefined), { name });
 
   const finishGoogle = async (url: string | null) => {
     try {
       const exchange = url && (await readReturn(url));
       if (!exchange) return;
       setBusy(true);
-      const { session: s, name } = await firebase.signInGoogle(exchange);
-      await enter(s, name);
+      const { session: s, ...from } = await firebase.signInGoogle(exchange);
+      await enter(s, from);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -218,13 +221,27 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await Linking.openURL(await googleUrl());
   };
 
+  const deleteAccount = () => {
+    clearTimeout(timer.current);
+    // Xếp sau lần lưu đang chạy, để nó không lưu lại dữ liệu vừa xoá.
+    const work = running.current.then(async () => {
+      await firebase.deleteAccount(current.current!);
+      signOut();
+      await Storage.removeItem(SYNC_KEY);
+    });
+    running.current = work.catch(() => {});
+    return work;
+  };
+
   const saveProfile = async (next: Profile) => {
     await firebase.saveProfile(current.current!, next);
     keepProfile(next);
   };
 
   return (
-    <AccountContext value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, saveProfile, sync }}>
+    <AccountContext
+      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, deleteAccount, saveProfile, sync }}
+    >
       {children}
     </AccountContext>
   );
