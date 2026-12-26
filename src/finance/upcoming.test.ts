@@ -50,3 +50,13 @@ test('hoá đơn: tới hạn không tự ghi mà nhắc, trả rồi thì chờ
     { title: 'Hôm nay tới hạn Điện', body: 'Lần trước 320.000 đ.', url: '/tai-khoan?mo=recurring', at: new Date(2026, 11, 31, 9) },
   ]);
 });
+
+test('nhắc trước tối đa 10 hoá đơn gần nhất', () => {
+  let data = EMPTY_DATA;
+  for (let i = 1; i <= 12; i++) {
+    const input = { kind: 'expense' as const, amount: 1_000, wallet: 'cash', categoryId: 'dien-nuoc', note: `Số ${i}`, date: `2026-12-${String(i).padStart(2, '0')}` };
+    data = addRecurring(data, input, 'month', '2026-12-26', true);
+  }
+  const plan = planReminders(data, new Date(2026, 11, 26, 10)).filter((r) => r.id.includes('bill'));
+  expect(plan.map((r) => r.title.split('Số ')[1])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+});

@@ -7,7 +7,7 @@ import { summarize } from './summary';
 export const REMINDER_HOUR = 20;
 
 // iOS chỉ giữ 64 thông báo đặt trước cho cả app, phần còn lại dành cho lịch hằng ngày.
-const AHEAD = { week: 4, month: 3, debt: 3 };
+const AHEAD = { week: 4, month: 3, debt: 10 };
 const DEBT_HOUR = 9;
 
 export const REMINDER_ID_PREFIX = 'summary-';
