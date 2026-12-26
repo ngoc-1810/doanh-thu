@@ -2,7 +2,7 @@
 
 App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc việc, và thu chi cá nhân.
 
-App có năm tab: **Lịch**, **Thu chi**, **Trang chủ**, **Tổng kết** và **Tài khoản**. Mở app là vào Trang chủ: tổng tiền, lịch đã hẹn, biểu đồ chi tuần này, khoản sắp tới hạn và các khoản vừa ghi. Chạm từng mục để xem chi tiết. Tab Tài khoản là chỗ quản lý ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, nhắc nhở, xuất file, màu app, cài đặt và cập nhật.
+App có năm tab: **Lịch**, **Thu chi**, **Trang chủ**, **Tổng kết** và **Tài khoản**. Mở app là vào Trang chủ: tổng tiền, lịch đã hẹn, biểu đồ chi tuần này, khoản sắp tới hạn và các khoản vừa ghi. Chạm từng mục để xem chi tiết. Tab Tài khoản là chỗ quản lý các sổ thu chi, ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, nhắc nhở, xuất file, màu app, cài đặt và cập nhật.
 
 Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày. Ô này cũng nhận chữ quét hoặc chép từ hóa đơn.
 

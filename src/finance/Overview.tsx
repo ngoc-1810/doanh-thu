@@ -5,6 +5,7 @@ import { Press } from '../motion';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { Hero, Icon } from '../ui';
+import { current } from './books';
 import { useFinance } from './FinanceContext';
 import { shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 
@@ -35,7 +36,7 @@ export function Overview({ data }: { data: FinanceData }) {
       >
         <Hero>
           <View style={styles.block}>
-            <Text style={styles.heroText}>Tổng tiền hiện có</Text>
+            <Text numberOfLines={1} style={[styles.heroText, styles.label]}>Tổng tiền hiện có{data.books?.length ? ` · ${current(data).name}` : ''}</Text>
             <Text
               style={styles.total}
               adjustsFontSizeToFit
@@ -66,6 +67,7 @@ export function Overview({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  label: { paddingRight: 36 }, // chừa chỗ hình con mắt
   eye: { position: 'absolute', top: 4, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: '#fff' },
   block: { paddingVertical: 12, gap: 2 },

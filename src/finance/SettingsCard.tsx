@@ -4,8 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme';
 import { Badge, Card, Divider, ErrorText, IconButton, Segmented, TextButton } from '../ui';
 import { applyBackup } from './backup';
+import { countAll } from './books';
 import { useFinance } from './FinanceContext';
-import { entriesOf, MAX_MONTH_START, parseSaved, type FinanceData } from './model';
+import { MAX_MONTH_START, parseSaved, type FinanceData } from './model';
 
 const WEEK_STARTS = [{ value: '1', label: 'Thứ hai' }, { value: '0', label: 'Chủ nhật' }] as const;
 
@@ -54,7 +55,7 @@ export function SettingsCard({ data }: { data: FinanceData }) {
         {confirming ? (
           <View style={styles.week}>
             <Text style={{ fontSize: 14, color: c.danger }}>
-              Xoá {entriesOf(data).length} khoản thu chi, mọi ví, ngân sách, chuyến đi và việc trong lịch trên máy này. Không lấy lại
+              Xoá {countAll(data)} khoản thu chi, mọi sổ, ví, ngân sách, chuyến đi và việc trong lịch trên máy này. Không lấy lại
               được. Bản đã lưu trên tài khoản thì chưa bị xoá, app sẽ hỏi bạn giữ bản nào.
             </Text>
             <View style={styles.actions}>

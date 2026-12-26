@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nhiều sổ thu chi, 26/12/2026
+
+- Tài khoản có mục Sổ thu chi: tạo nhiều sổ tách riêng, ví dụ cá nhân và cửa hàng. Mỗi sổ có ví, khoản, ngân sách, vay nợ và chuyến đi riêng. Dữ liệu đang có nằm trong Sổ chính.
+- Lưu theo tài khoản lưu cả các sổ.
+
 ## Cài đặt, tách khoản, gộp mục, tổng kết tự chọn ngày, 26/12/2026
 
 - Khi ghi hoặc sửa một khoản, tách được một phần sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.

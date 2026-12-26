@@ -9,6 +9,7 @@ export type Backup = { finance: FinanceData; tasks: Task[] };
 /** Việc trong lịch được cấp mã mới khi thay, nên kế hoạch chuyến đi phải trỏ theo mã mới; không có thì bỏ, để không xoá nhầm việc khác. */
 export const relinkTasks = (data: FinanceData, ids: Map<number, number>): FinanceData => ({
   ...data,
+  books: data.books?.map((b) => ({ ...b, data: relinkTasks(b.data, ids) })),
   events: data.events?.map((e) => ({
     ...e,
     plan: e.plan?.map((x) => ({ ...x, taskId: x.taskId === undefined ? undefined : ids.get(x.taskId) })),

@@ -1,16 +1,20 @@
 // Phần tính toán của đồng bộ, không đụng tới mạng hay màn hình.
+import { booksOf, countAll } from '../finance/books';
 import { entriesOf, formatVnd, totalBalance } from '../finance/model';
 import type { Backup } from '../finance/backup';
 
 /** Bản đang nằm trên tài khoản. time đổi mỗi lần có máy nào đó lưu. */
 export type Remote = { time: string; empty: boolean; summary: string; savedAt: string; rev: string; parts: number };
 
-export const isEmpty = ({ finance, tasks = [] }: Backup) =>
+export const isEmpty = ({ finance, tasks = [] }: Backup): boolean =>
+  !finance.books?.length &&
   entriesOf(finance).length + tasks.length + (finance.events?.length ?? 0) + (finance.recurring?.length ?? 0) === 0 &&
   Object.values(finance.openingBalances).every((v) => v === 0);
 
 export const describe = ({ finance, tasks = [] }: Backup) =>
-  `${entriesOf(finance).length} khoản, tổng ${formatVnd(totalBalance(finance))}, ${tasks.length} việc trong lịch`;
+  `${finance.books?.length ? `${finance.books.length + 1} sổ, ` : ''}${countAll(finance)} khoản, tổng ${formatVnd(
+    booksOf(finance).reduce((sum, b) => sum + totalBalance(b.data), 0),
+  )}, ${tasks.length} việc trong lịch`;
 
 /**
  * Lưu lên, tải xuống, hay phải hỏi. base là time của lần đồng bộ trước trên máy này, changed là máy đã đổi từ lần đó.
