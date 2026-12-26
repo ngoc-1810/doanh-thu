@@ -7,11 +7,13 @@ import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker } from './kinds';
 import { lunarOf } from './lunar';
-import { addDays, repeatName, toDate, validateTask, weekdaysOf, type Repeat } from './model';
+import { addDays, repeatName, toDate, validateTask, weekdaysOf, type Day, type Repeat } from './model';
 import type { TaskInput } from './store';
 
 type Props = {
   initial: TaskInput;
+  /** Buổi đang xem của việc lặp, để cho nghỉ riêng buổi này. */
+  on?: Day;
   /** Có khi đang sửa việc cũ, không có khi thêm mới. */
   onDelete?: () => Promise<void>;
   onSave: (input: TaskInput) => Promise<void>;
@@ -34,7 +36,11 @@ const EARLY = [
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const weekly = (days: number[]): Repeat => `weekly:${days.join(',')}`;
 
-export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
+/** Gợi ý giờ xong: một giờ sau, không quá nửa đêm. */
+const hourLater = (time: string) =>
+  time >= '23:00' ? '23:59' : `${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}${time.slice(2)}`;
+
+export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const c = useColors();
   const [task, setTask] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +53,8 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
   const cycle = (task.repeat.startsWith('weekly') ? 'weekly' : task.repeat.replace('lunar-', '')) as (typeof REPEATS)[number]['value'];
   const byDate = cycle === 'monthly' || cycle === 'yearly';
   const lunar = lunarOf(task.day);
+  const skips = task.skips?.split(',').filter(Boolean) ?? [];
+  const short = (day: Day) => day.slice(5).split('-').reverse().join('/');
 
   const edit = (change: Partial<TaskInput>) => {
     setTask({ ...task, ...change });
@@ -107,6 +115,19 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
             <Divider />
           </View>
         ))}
+        <View style={styles.row}>
+          <Text style={[text, { flex: 1 }]}>Giờ xong</Text>
+          {!!task.end && (
+            <DateField mode="time" day={task.day} time={task.end} onDay={() => {}} onTime={(end) => edit({ end })} />
+          )}
+          <Switch
+            accessibilityLabel="Có giờ xong"
+            value={!!task.end}
+            onValueChange={(on) => edit({ end: on ? hourLater(task.time) : '' })}
+            trackColor={{ true: c.accent }}
+          />
+        </View>
+        <Divider />
         <View style={styles.repeat}>
           <Text style={text}>Lặp lại</Text>
           <Segmented
@@ -167,6 +188,15 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
                 trackColor={{ true: c.accent }}
               />
             </View>
+          )}
+          {task.repeat !== 'none' && skips.length > 0 && (
+            <View style={styles.row}>
+              <Text style={{ flex: 1, fontSize: 14, color: c.muted }}>Nghỉ: {skips.map(short).join(', ')}</Text>
+              <TextButton label="Bỏ nghỉ" onPress={() => edit({ skips: '' })} />
+            </View>
+          )}
+          {on && task.repeat !== 'none' && !skips.includes(on) && (
+            <TextButton label={`Nghỉ buổi ${short(on)}`} onPress={() => edit({ skips: [...skips, on].sort().join(',') })} />
           )}
         </View>
         <Divider />
