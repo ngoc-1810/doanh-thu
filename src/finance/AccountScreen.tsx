@@ -10,6 +10,8 @@ import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
 import {
   Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
 } from '../ui';
+import { current } from './books';
+import { BooksCard } from './BooksCard';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { DailyReminderCard } from './DailyReminderCard';
@@ -45,6 +47,10 @@ export function AccountScreen() {
               {
                 id: 'wallets', title: 'Ví và quỹ', icon: 'wallet', color: '#A65A00', value: shownVnd(data, totalBalance(data)),
                 body: <><WalletsCard data={data} /><GoalsCard data={data} /></>,
+              },
+              {
+                id: 'books', title: 'Sổ thu chi', icon: 'notebook', color: '#1E7A3C', value: current(data).name,
+                body: <BooksCard data={data} />,
               },
               {
                 id: 'debts', title: 'Vay nợ', icon: 'handshake', color: '#6A4BB0', value: count(debtsByPerson(data).length),

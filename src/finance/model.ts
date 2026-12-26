@@ -78,6 +78,9 @@ export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
   next: string; // lần ghi tới, YYYY-MM-DD
 };
 
+/** Một sổ đang cất. Các cài đặt chung của app trong `data` không dùng tới, lấy theo sổ đang mở. */
+export type Book = { id: string; name: string; data: FinanceData };
+
 export type FinanceData = {
   version: 2;
   banks: Bank[];
@@ -90,6 +93,9 @@ export type FinanceData = {
   recurring?: Recurring[];
   events?: Event[];
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
+  bookId?: string; // sổ đang mở; không có là Sổ chính
+  bookName?: string;
+  books?: Book[]; // các sổ khác
   monthStart?: number; // ngày bắt đầu tháng, 1 đến 28; không có là 1
   weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
   hideMoney?: boolean; // che số tiền ở Trang chủ và Thu chi
@@ -552,7 +558,7 @@ export function parseSaved(json: string | null): FinanceData {
       : saved;
   const valid =
     data?.version === 2 &&
-    [data.banks, data.categories, data.events ?? []].every(
+    [data.banks, data.categories, data.events ?? [], data.books ?? []].every(
       (list) =>
         Array.isArray(list) &&
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
@@ -583,7 +589,7 @@ export function parseSaved(json: string | null): FinanceData {
         (r.kind === 'income' || data.categories.some((c) => c.id === r.categoryId)),
     );
   if (!valid) throw new Error('Dữ liệu thu chi đã lưu không đọc được.');
-  return addPresets(data);
+  return addPresets(data.books ? { ...data, books: data.books.map((b) => ({ ...b, data: parseSaved(JSON.stringify(b.data)) })) } : data);
 }
 
 function checkEntry(input: { amount: number; date: string }) {
