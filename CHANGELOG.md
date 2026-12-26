@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sao lưu lên iCloud, 26/12/2026
+
+- Tài khoản có mục iCloud (Android: Sao lưu): tải thu chi và lịch lên, tải bản cũ xuống, có hoàn tác.
+
 ## Mượt hơn khi dùng âm lịch, 26/12/2026
 
 - Việc lặp theo âm lịch tính nhanh hơn khoảng 10 lần, để mở app và lật tháng không bị khựng.
