@@ -56,6 +56,25 @@ export function ProfileRow({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Nút cuối tab Tài khoản. Bấm hai lần, vì dễ chạm nhầm lúc cuộn. */
+export function SignOutButton() {
+  const { session, signOut } = useAccount();
+  const [confirming, setConfirming] = useState(false);
+  if (!session) return null;
+  return (
+    <View style={styles.center}>
+      <TextButton
+        danger
+        label={confirming ? 'Bấm lần nữa để đăng xuất' : 'Đăng xuất'}
+        onPress={() => {
+          setConfirming(!confirming);
+          if (confirming) signOut();
+        }}
+      />
+    </View>
+  );
+}
+
 export function ProfilePage() {
   const { session } = useAccount();
   return session ? <SignedIn key={session.uid} session={session} /> : <SignIn />;
@@ -292,7 +311,6 @@ function SignedIn({ session }: { session: Session }) {
             label="Đổi mật khẩu"
             onPress={() => run(() => sendPasswordEmail(session.email), `Đã gửi email đổi mật khẩu tới ${session.email}.`)}
           />
-          <TextButton label="Đăng xuất" onPress={account.signOut} />
           <TextButton danger label="Xoá tài khoản" onPress={() => setConfirming(true)} />
         </View>
       )}
