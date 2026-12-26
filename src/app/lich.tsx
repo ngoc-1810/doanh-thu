@@ -4,7 +4,7 @@ import { AppState, Platform, ScrollView, StyleSheet, Text, View, type ScrollView
 
 import { onReminderDone } from '@/reminders';
 import { festivalsOn, lunarOf, lunarText, nextFestivals } from '@/schedule/lunar';
-import { addDays, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
+import { addDays, clashes, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, onTasksChanged, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
@@ -24,7 +24,7 @@ export default function LichScreen() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
-  const [editing, setEditing] = useState<Task | { title: string } | null>(null); // chỉ có title là đang thêm mới
+  const [editing, setEditing] = useState<(Task & { on?: string }) | { title: string } | null>(null); // on: buổi vừa chạm; chỉ có title là đang thêm mới
   const [listing, setListing] = useState(false); // đang mở danh sách mọi việc
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -133,13 +133,14 @@ export default function LichScreen() {
   const row = (o: Occurrence, i: number) => (
     <View key={`${o.task.id}-${o.day}`}>
       {i > 0 && <Divider />}
-      <TaskRow o={o} day={day} now={now} onToggle={() => toggle(o)} onPress={() => setEditing(o.task)} />
+      <TaskRow o={o} day={day} now={now} onToggle={() => toggle(o)} clash={clashes(o, list)} onPress={() => setEditing({ ...o.task, on: o.day })} />
     </View>
   );
 
   const form = editing && (
     <TaskForm
       initial={'id' in editing ? editing : { ...editing, day, time: day === today ? nextHour(now) : '08:00', repeat: 'none' }}
+      on={'id' in editing ? editing.on : undefined}
       onClose={() => setEditing(null)}
       onSave={async (input: TaskInput) => {
         await ('id' in editing ? updateTask(editing.id, input) : addTask(input));

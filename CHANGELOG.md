@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Giờ xong, nghỉ một buổi, trùng giờ, 26/12/2026
+
+- Việc có thêm giờ xong, ví dụ học từ 07:30 đến 09:30. Hai việc chung khoảng giờ thì báo Trùng giờ.
+- Việc lặp cho nghỉ riêng được một buổi: chạm buổi đó, bấm Nghỉ buổi rồi Lưu. Các buổi khác giữ nguyên.
+
 ## Lịch học, nhóm việc, tìm việc, 26/12/2026
 
 - Việc lặp đặt được ngày kết thúc, ví dụ lịch học tới hết học kỳ thì tự dừng.

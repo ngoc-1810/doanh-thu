@@ -24,6 +24,10 @@ export type Task = {
   early?: number;
   /** Ngày cuối còn lặp, ví dụ ngày hết học kỳ; không có hoặc rỗng là lặp mãi. */
   until?: Day;
+  /** Giờ xong, cùng ngày; không có hoặc rỗng là chỉ có giờ bắt đầu. */
+  end?: Time;
+  /** Những buổi nghỉ của việc lặp, các ngày cách nhau bằng dấu phẩy. */
+  skips?: string;
   /** Nhóm việc, mã trong kinds.tsx; không có hoặc rỗng là chưa xếp nhóm. */
   kind?: string;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */
@@ -53,11 +57,14 @@ export function addDays(day: Day, n: number): Day {
 
 const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && toDay(toDate(day)) === day;
 
+const isTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
 /** Trả về câu báo lỗi để hiện cho người dùng, hoặc null nếu hợp lệ. */
-export function validateTask(input: Pick<Task, 'title' | 'day' | 'time' | 'repeat' | 'until'>): string | null {
+export function validateTask(input: Pick<Task, 'title' | 'day' | 'time' | 'repeat' | 'until' | 'end'>): string | null {
   if (!input.title.trim()) return 'Hãy nhập tên việc.';
   if (!isDay(input.day)) return 'Ngày không hợp lệ.';
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return 'Giờ không hợp lệ.';
+  if (!isTime(input.time)) return 'Giờ không hợp lệ.';
+  if (input.end && (!isTime(input.end) || input.end <= input.time)) return 'Giờ xong phải sau giờ bắt đầu.';
   if (!/^(none|daily|(lunar-)?(monthly|yearly)|weekly:[0-6](,[0-6])*)$/.test(input.repeat)) return 'Hãy chọn ít nhất một thứ trong tuần.';
   if (input.until && (!isDay(input.until) || input.until < input.day)) return 'Ngày kết thúc phải từ ngày bắt đầu trở đi.';
   return null;
@@ -81,7 +88,11 @@ export function repeatName(repeat: Repeat): string {
     .join(', ');
 }
 
-function happensOn(task: Task, day: Day): boolean {
+const isSkipped = (task: Task, day: Day) => task.repeat !== 'none' && !!task.skips?.includes(day);
+const happensOn = (task: Task, day: Day) => !isSkipped(task, day) && plannedOn(task, day);
+
+/** Đúng ngày theo cách lặp, kể cả buổi đã cho nghỉ. */
+function plannedOn(task: Task, day: Day): boolean {
   if (task.repeat === 'none') return task.day === day;
   if (day < task.day || (task.until && day > task.until)) return false;
   if (task.repeat === 'daily') return true;
@@ -116,6 +127,12 @@ export function occurrencesOn(tasks: Task[], day: Day): Occurrence[] {
     .sort(byTime);
 }
 
+/** Có việc khác cùng ngày, chưa xong, chung một khoảng giờ. Chỉ xét việc có giờ xong. */
+export const clashes = (o: Occurrence, list: Occurrence[]) =>
+  !!o.task.end && !o.done && list.some(
+    (x) => x.task.id !== o.task.id && x.day === o.day && !x.done && !!x.task.end && x.task.time < o.task.end! && o.task.time < x.task.end,
+  );
+
 export function setDone(task: Task, day: Day, done: boolean): Task {
   const others = task.doneDays.filter((d) => d !== day);
   return { ...task, doneDays: done ? [...others, day] : others };
@@ -135,7 +152,8 @@ export function overdue(tasks: Task[], now: Date): Occurrence[] {
       // Hai lần của việc hằng tháng cách nhau nhiều nhất 31 ngày.
       for (let i = 0; i <= 31; i++) {
         const day = addDays(today, -i);
-        if (happensOn(t, day) && toDate(day, t.time) <= now) return occurrence(t, day);
+        // Lần gần nhất đã cho nghỉ thì thôi, không quay lại nhắc lần trước nữa.
+        if (plannedOn(t, day) && toDate(day, t.time) <= now) return isSkipped(t, day) ? [] : occurrence(t, day);
       }
       return [];
     })

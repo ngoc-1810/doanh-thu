@@ -7,11 +7,12 @@ import { kindOf } from './kinds';
 import { repeatName, type Day, type Occurrence } from './model';
 
 /** Một việc: ô tích, tên và giờ. Việc không thuộc ngày `day` thì hiện thêm ngày. */
-export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: () => void; onPress: () => void }) {
+export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boolean; onToggle: () => void; onPress: () => void }) {
   const c = useColors();
   const { o } = props;
   const kind = kindOf(o.task.kind);
   const until = o.task.until && ` đến ${o.task.until.split('-').reverse().join('/')}`;
+  const alert = props.clash && 'Trùng giờ';
   const isLate = !o.done && o.at <= props.now;
   return (
     <View style={styles.row}>
@@ -31,16 +32,17 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
           {!!o.task.note && (
             <Text numberOfLines={2} style={{ fontSize: 14, color: c.muted }}>{o.task.note}</Text>
           )}
-          {(isLate || kind || o.task.repeat !== 'none') && (
-            <Text style={{ fontSize: 14, color: isLate ? c.danger : c.muted }}>
+          {(isLate || alert || kind || o.task.repeat !== 'none') && (
+            <Text style={{ fontSize: 14, color: isLate || alert ? c.danger : c.muted }}>
               {kind && <Text style={{ color: kind.color }}>● </Text>}
-              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), alert, isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
             </Text>
           )}
         </View>
         <Text style={[styles.time, { color: isLate ? c.danger : c.text }]}>
           {o.day !== props.day && `${o.day.split('-').reverse().slice(0, 2).join('/')} · `}
           {o.task.time}
+          {!!o.task.end && <Text style={styles.end}>{`\n${o.task.end}`}</Text>}
         </Text>
       </Press>
     </View>
@@ -54,5 +56,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 8 },
   title: { fontSize: 16, fontWeight: '600' },
   done: { textDecorationLine: 'line-through' },
-  time: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  end: { fontSize: 14, fontWeight: '400' },
+  time: { textAlign: 'right', fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

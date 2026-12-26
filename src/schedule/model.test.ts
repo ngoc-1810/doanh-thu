@@ -1,4 +1,4 @@
-import { addDays, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
+import { addDays, clashes, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -114,4 +114,24 @@ test('tìm việc không dấu, theo ghi chú và theo nhóm', () => {
   ];
   const ids = (query: string, kind = '') => findTasks(tasks, query, kind).map((t) => t.id);
   expect([ids(''), ids('do'), ids('do an'), ids('phong'), ids('do', 'lam'), ids('', 'hoc'), ids('xyz')]).toEqual([[1, 2, 3], [1, 2, 3], [1], [2], [2], [1], []]);
+});
+
+test('nghỉ một buổi: buổi khác vẫn có, và không quay lại nhắc buổi trước', () => {
+  const lesson: Task = { id: 1, title: 'Học', day: '2026-12-07', time: '07:30', repeat: 'weekly:1', skips: '2026-12-21', doneDays: [] };
+  expect(['2026-12-14', '2026-12-21', '2026-12-28'].map((d) => occurrencesOn([lesson], d).length)).toEqual([1, 0, 1]);
+  expect(nextOccurrence(lesson, new Date(2026, 11, 20))?.day).toBe('2026-12-28');
+  expect(overdue([lesson], new Date(2026, 11, 20)).map((o) => o.day)).toEqual(['2026-12-14']);
+  expect(overdue([lesson], new Date(2026, 11, 22))).toEqual([]);
+  expect(occurrencesOn([{ ...lesson, repeat: 'none', skips: '2026-12-07' }], '2026-12-07')).toHaveLength(1);
+});
+
+test('trùng giờ: chung khoảng giờ mới tính, nối đuôi nhau thì không, việc đã xong thì thôi', () => {
+  const at = (id: number, time: string, end?: string, doneDays: string[] = []): Task => ({ id, title: 'a', day: '2026-12-07', time, end, repeat: 'none', doneDays });
+  const check = (...tasks: Task[]) => { const list = occurrencesOn(tasks, '2026-12-07'); return list.map((o) => clashes(o, list)); };
+  expect(check(at(1, '07:30', '09:30'), at(2, '09:00', '10:00'))).toEqual([true, true]);
+  expect(check(at(1, '07:30', '09:30'), at(2, '09:30', '10:00'))).toEqual([false, false]);
+  expect(check(at(1, '07:30', '09:30'), at(2, '08:00'))).toEqual([false, false]);
+  expect(check(at(1, '07:30', '09:30'), at(2, '08:00', '09:00', ['2026-12-07']))).toEqual([false, false]);
+  expect(validateTask(at(1, '09:30', '09:30'))).toBe('Giờ xong phải sau giờ bắt đầu.');
+  expect(validateTask(at(1, '07:30', ''))).toBeNull();
 });
