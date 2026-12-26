@@ -60,6 +60,17 @@ export function spendingBars(transactions: readonly Transaction[], period: Perio
   return bars;
 }
 
+/** Thu chi của tháng đang xem và tối đa 5 tháng trước, bỏ các tháng đầu chưa ghi gì. */
+export function recentMonths(transactions: readonly Transaction[], month: Period): SpendingBar[] {
+  const bars: SpendingBar[] = [];
+  for (let p = month; bars.length < 6; p = periodBefore(p)) {
+    const { expense, income } = totals(transactions, p);
+    bars.unshift({ from: p.from, amount: expense, income });
+  }
+  const first = bars.findIndex((b) => b.amount > 0 || b.income > 0);
+  return first < 0 ? [] : bars.slice(first);
+}
+
 /** Mức chi trung bình của tối đa 3 tháng trước, chỉ tính từ tháng bắt đầu ghi. Chưa có tháng nào thì null. */
 export function averageBefore(transactions: readonly Transaction[], period: Period): number | null {
   const first = transactions.reduce((min, t) => (t.date < min ? t.date : min), period.from);

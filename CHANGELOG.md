@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Xu hướng 6 tháng, 26/12/2026
+
+- Tổng kết theo tháng có biểu đồ thu chi các tháng gần đây. Chạm một khoản nhỏ thì thấy riêng khoản đó tăng hay giảm qua từng tháng.
+
 ## Đếm ngược tới ngày thi, hạn nộp, 26/12/2026
 
 - Mở một việc trong Lịch, bật Đếm ngược ở Trang chủ: Trang chủ hiện còn bao nhiêu ngày, ví dụ Còn 12 ngày.
