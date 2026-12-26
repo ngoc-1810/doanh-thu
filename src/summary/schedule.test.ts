@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 
+import { EMPTY_DATA } from '../finance/model';
 import { syncReminders } from './schedule';
 
 jest.mock('expo-notifications', () => ({
@@ -29,13 +30,13 @@ const permission = (granted: boolean) =>
 
 test('chỉ hủy thông báo tổng kết cũ, giữ nguyên lời nhắc lịch', async () => {
   permission(true);
-  await syncReminders([]);
+  await syncReminders(EMPTY_DATA);
   expect(mocked.cancelScheduledNotificationAsync.mock.calls).toEqual([['summary-week-2026-12-14']]);
 });
 
 test('thông báo cuối tháng mở đúng màn hình của tháng đó', async () => {
   permission(true);
-  await syncReminders([]);
+  await syncReminders(EMPTY_DATA);
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledTimes(7);
   expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -48,14 +49,14 @@ test('thông báo cuối tháng mở đúng màn hình của tháng đó', async
 
 test('chưa có quyền thông báo thì không đặt gì', async () => {
   permission(false);
-  await syncReminders([]);
+  await syncReminders(EMPTY_DATA);
   expect(mocked.scheduleNotificationAsync).not.toHaveBeenCalled();
 });
 
 test('đặt lỗi giữa chừng thì chưa hủy thông báo nào đang có', async () => {
   permission(true);
   mocked.scheduleNotificationAsync.mockRejectedValueOnce(new Error('lỗi hệ điều hành'));
-  await expect(syncReminders([])).rejects.toThrow('lỗi hệ điều hành');
+  await expect(syncReminders(EMPTY_DATA)).rejects.toThrow('lỗi hệ điều hành');
   expect(mocked.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
 });
 
@@ -64,14 +65,28 @@ test('nhắc 9 giờ sáng ngày hẹn trả nợ, chỉ 3 người gần hạn 
   const debt = (person: string, due?: string) => ({
     id: person, type: 'lend' as const, person, amount: 50_000, wallet: 'cash', note: '', date: '2026-12-01', due,
   });
-  await syncReminders([], [
+  await syncReminders({ ...EMPTY_DATA, debts: [
     debt('Xa', '2027-05-01'), debt('Lan', '2027-01-02'), debt('Cũ', '2026-12-24'), debt('Không hẹn'),
     debt('Nam', '2026-12-26'), debt('Hoa', '2027-02-01'),
-  ]);
+  ] });
   const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
   expect(debts.map((r) => r.identifier)).toEqual(['summary-debt-nam', 'summary-debt-lan', 'summary-debt-hoa']);
   expect(debts[0]).toMatchObject({
     content: { title: 'Hôm nay Nam hẹn trả bạn', body: 'Còn 50.000 đ.', data: { url: '/tai-khoan?mo=debts' } },
     trigger: { date: new Date(2026, 11, 26, 9) },
   });
+});
+
+test('nhắc cả nợ ghi trong sổ đang cất, nói rõ sổ nào, hai sổ trùng tên người vẫn đủ hai lời nhắc', async () => {
+  permission(true);
+  const lan = { id: 'a', type: 'lend' as const, person: 'Lan', amount: 50_000, wallet: 'cash', note: '', date: '2026-12-01', due: '2027-01-02' };
+  await syncReminders({
+    ...EMPTY_DATA, debts: [lan], bookId: 'quan', bookName: 'Quán',
+    books: [{ id: 'main', name: 'Sổ chính', data: { ...EMPTY_DATA, debts: [{ ...lan, amount: 9_000 }] } }],
+  });
+  const debts = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r).filter((r) => r.identifier!.includes('debt'));
+  expect(debts.map((r) => [r.identifier, r.content.body])).toEqual([
+    ['summary-debt-quan-lan', 'Còn 50.000 đ. Ghi trong sổ Quán.'],
+    ['summary-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.'],
+  ]);
 });

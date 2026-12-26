@@ -19,6 +19,7 @@ import {
   addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, formatVnd, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type PersonDebt, type Transaction, type TransactionKind, type WalletId,
 } from './model';
+import { ForeignMoney, type Foreign } from './ForeignMoney';
 import { MoneyInput } from './MoneyInput';
 import { frequent, isReceipt, readQuick } from './quick';
 
@@ -58,7 +59,7 @@ export function EntrySheet(props: {
   const { update } = useFinance();
   const [today] = useState(() => new Date());
   const [kind, setKind] = useState<EntryKind>(
-    transfer ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? 'expense'),
+    transfer ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? (prefill ? 'expense' : (data.defaultKind ?? 'expense'))),
   );
   const [typed, setTyped] = useState(source?.amount ?? prefill?.amount ?? Math.abs(settle?.owed ?? 0));
   const [pending, setPending] = useState<Pending>(null);
@@ -72,7 +73,7 @@ export function EntrySheet(props: {
   const [person, setPerson] = useState(debt?.person ?? settle?.person ?? '');
   const [due, setDue] = useState(debt?.due);
   const [every, setEvery] = useState<Every | 'none'>('none');
-  const [note, setNote] = useState(source?.note ?? prefill?.note ?? '');
+  const [typedNote, setNote] = useState(source?.note ?? prefill?.note ?? '');
   const [date, setDate] = useState(() => source?.date ?? prefill?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(
     source ? transaction?.eventId : (prefill?.eventId ?? data.events?.find((e) => e.id === data.travelId && !e.ended)?.id),
@@ -81,6 +82,7 @@ export function EntrySheet(props: {
   const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
   // Phần tách sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
   const [part, setPart] = useState<{ amount: number; categoryId: string | null } | null>(null);
+  const [foreign, setForeign] = useState<Foreign | 'open' | null>(null); // đang nhập bằng ngoại tệ
   const [quick, setQuick] = useState('');
   const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
   const [message, setMessage] = useState<string | null>(null);
@@ -94,13 +96,16 @@ export function EntrySheet(props: {
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
   const save = (done: () => void) => {
+    // Số tiền sửa tay sau khi đổi thì không còn khớp ngoại tệ, nên thôi ghi.
+    const paid = foreign && foreign !== 'open' && foreign.vnd > 0 && foreign.vnd === amount ? foreign : null;
+    const note = paid ? `${paid.text} ${paid.code}${typedNote.trim() && `, ${typedNote.trim()}`}`.slice(0, 100) : typedNote;
     try {
       update((d) => {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
         const rest = entry ? removeEntry(d, entry.id) : d;
         if (kind === 'transfer') {
-          const paid = fee > 0 ? addTransaction(rest, { kind: 'expense', amount: fee, wallet, categoryId: 'khac', note: 'Phí chuyển tiền', date }) : rest;
-          return addTransfer(paid, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
+          const charged = fee > 0 ? addTransaction(rest, { kind: 'expense', amount: fee, wallet, categoryId: 'khac', note: 'Phí chuyển tiền', date }) : rest;
+          return addTransfer(charged, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
         }
         if (kind === 'debt') {
           return addDebt(
@@ -118,6 +123,7 @@ export function EntrySheet(props: {
           ? addTransaction(rest, input, entry?.id)
           : addRecurring(rest, input, every, toDateString(new Date()));
       });
+      if (paid) update((d) => ({ ...d, rates: { ...d.rates, [paid.code]: paid.rate } }));
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
       if (canDue && due) requestNotificationPermission().catch(console.error);
       done();
@@ -136,6 +142,7 @@ export function EntrySheet(props: {
     setEvery('none');
     setUnreported(false);
     setPart(null);
+    setForeign(null);
     setError(null);
     setRound(round + 1);
     setMessage('Đã lưu. Ghi khoản tiếp theo.');
@@ -376,7 +383,19 @@ export function EntrySheet(props: {
           {key('−', 'Trừ', () => operate('−'))}
           {key('×', 'Nhân', () => operate('×'))}
           {key('=', 'Tính', () => operate(null))}
+          {key('$', 'Nhập bằng ngoại tệ', () => setForeign(foreign ? null : 'open'))}
         </View>
+        {foreign && (
+          <ForeignMoney
+            rates={data.rates}
+            onChange={(money) => {
+              setForeign(money);
+              setPending(null);
+              setTyped(money.vnd);
+              setError(null);
+            }}
+          />
+        )}
         {notice && (
           <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: notice.over ? c.danger : c.muted }]}>
             {notice.text}
@@ -498,7 +517,7 @@ export function EntrySheet(props: {
             accessibilityLabel="Ghi chú"
             placeholder="Ghi chú (không bắt buộc)"
             placeholderTextColor={c.muted}
-            value={note}
+            value={typedNote}
             onChangeText={setNote}
             maxLength={100}
           />

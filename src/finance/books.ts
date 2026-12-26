@@ -17,7 +17,8 @@ export function openBook(data: FinanceData, id: string, today: string): FinanceD
   const { books = [], bookId: _id, bookName: _name, ...rest } = data;
   return {
     ...applyRecurring(target.data, today), // khoản lặp lại tới hạn trong lúc sổ đang cất
-    monthStart: data.monthStart, weekStart: data.weekStart, hideMoney: data.hideMoney,
+    monthStart: data.monthStart, weekStart: data.weekStart, yearStart: data.yearStart,
+    hideMoney: data.hideMoney, defaultKind: data.defaultKind, rates: data.rates,
     bookId: target.id, bookName: target.name,
     books: [...books.filter((b) => b.id !== id), { ...current(data), data: rest }],
   };

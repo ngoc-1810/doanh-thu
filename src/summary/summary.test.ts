@@ -1,5 +1,5 @@
-import type { Transaction } from '../finance/model';
-import { periodOf, sameDayBefore } from './period';
+import { EMPTY_DATA, type Transaction } from '../finance/model';
+import { periodBefore, periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
 import { averageBefore, spendingBars, summarize } from './summary';
 
@@ -64,8 +64,7 @@ test('chưa có giao dịch thì mọi số bằng 0', () => {
 describe('thông báo tổng kết', () => {
   test('đặt lúc 20 giờ Chủ nhật và 20 giờ ngày cuối tháng, kèm số của đúng kỳ', () => {
     const plan = planReminders(
-      [tx('2026-12-01', 'income', 2_000_000), tx('2026-12-25', 'expense', 150_000)],
-      [],
+      { ...EMPTY_DATA, transactions: [tx('2026-12-01', 'income', 2_000_000), tx('2026-12-25', 'expense', 150_000)] },
       new Date(2026, 11, 25, 9),
     );
     expect(plan.map((r) => [r.id, r.at])).toEqual([
@@ -82,7 +81,7 @@ describe('thông báo tổng kết', () => {
     expect(plan[1].body).toBe('Chưa ghi khoản thu chi nào.');
   });
   test('đúng 20 giờ ngày cuối kỳ thì không đặt lại thông báo của kỳ đó', () => {
-    const ids = planReminders([], [], new Date(2026, 11, 31, 20)).map((r) => r.id);
+    const ids = planReminders(EMPTY_DATA, new Date(2026, 11, 31, 20)).map((r) => r.id);
     expect(ids).not.toContain('summary-month-2026-12-01');
     expect(ids).toContain('summary-week-2026-12-28');
   });
@@ -167,4 +166,15 @@ test('trung bình các tháng trước chỉ chia cho số tháng đã ghi, nhi�
   expect(averageBefore(list, december)).toBe(200);
   list.push(tx('2026-09-01', 'expense', 200), tx('2026-08-31', 'expense', 9_000));
   expect(averageBefore(list, december)).toBe(200);
+});
+
+test('năm bắt đầu từ tháng đã chọn, năm trước cũng vậy, quý không đổi', () => {
+  const starts = { yearStart: 9 };
+  const year = periodOf('year', new Date(2026, 7, 31), 0, starts);
+  expect([year.from, year.to]).toEqual(['2025-09-01', '2026-08-31']);
+  expect(periodOf('year', new Date(2026, 8, 1), 0, starts).from).toBe('2026-09-01');
+  expect(periodOf('year', new Date(2026, 8, 1), 0, { yearStart: 9, monthStart: 5 }).from).toBe('2025-09-05');
+  expect(periodBefore(year)).toMatchObject({ from: '2024-09-01', to: '2025-08-31' });
+  expect(periodOf('quarter', new Date(2026, 7, 31), 0, starts).from).toBe('2026-07-01');
+  expect(spendingBars([], year).map((b) => b.from)).toHaveLength(12);
 });

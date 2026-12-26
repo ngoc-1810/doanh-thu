@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, IconButton, Segmented, TextButton } from '../ui';
+import { Badge, Card, Divider, ErrorText, IconButton, Segmented, TextButton, type IconName } from '../ui';
 import { applyBackup } from './backup';
 import { countAll } from './books';
 import { useFinance } from './FinanceContext';
@@ -10,14 +10,15 @@ import { MAX_MONTH_START, parseSaved, type FinanceData } from './model';
 
 const WEEK_STARTS = [{ value: '1', label: 'Thứ hai' }, { value: '0', label: 'Chủ nhật' }] as const;
 
-/** Ngày bắt đầu tháng, thứ bắt đầu tuần, và xoá tất cả dữ liệu. */
+const KINDS = [{ value: 'expense', label: 'Chi' }, { value: 'income', label: 'Thu' }] as const;
+
+/** Ngày đầu tháng, tháng đầu năm, thứ đầu tuần, loại mở sẵn khi ghi khoản, và xoá tất cả dữ liệu. */
 export function SettingsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const { monthStart = 1, weekStart = 1 } = data;
-  const setMonthStart = (day: number) => update((d) => ({ ...d, monthStart: day }));
+  const { monthStart = 1, yearStart = 1, weekStart = 1, defaultKind = 'expense' } = data;
 
   const erase = async () => {
     setConfirming(false);
@@ -32,16 +33,15 @@ export function SettingsCard({ data }: { data: FinanceData }) {
   return (
     <View style={styles.list}>
       <Card>
-        <View style={styles.row}>
-          <Badge icon="calendar-month" color="#1B6CB0" size={36} />
-          <Text style={[styles.text, { color: c.text }]}>Ngày đầu tháng</Text>
-          <IconButton icon="minus" label="Lùi một ngày" disabled={monthStart <= 1} onPress={() => setMonthStart(monthStart - 1)} />
-          <Text accessibilityLabel={`Ngày ${monthStart}`} style={[styles.number, { color: c.text }]}>{monthStart}</Text>
-          <IconButton
-            icon="plus" label="Tới một ngày" disabled={monthStart >= MAX_MONTH_START}
-            onPress={() => setMonthStart(monthStart + 1)}
-          />
-        </View>
+        <Stepper
+          icon="calendar-month" label="Ngày đầu tháng" unit="ngày" max={MAX_MONTH_START} value={monthStart}
+          onChange={(day) => update((d) => ({ ...d, monthStart: day }))}
+        />
+        <Divider />
+        <Stepper
+          icon="calendar-star" label="Tháng đầu năm" unit="tháng" max={12} value={yearStart}
+          onChange={(month) => update((d) => ({ ...d, yearStart: month }))}
+        />
         <Divider />
         <View style={styles.week}>
           <Text style={{ fontSize: 16, color: c.text }}>Ngày đầu tuần</Text>
@@ -49,6 +49,11 @@ export function SettingsCard({ data }: { data: FinanceData }) {
             options={WEEK_STARTS} value={weekStart === 0 ? '0' : '1'}
             onChange={(value) => update((d) => ({ ...d, weekStart: Number(value) }))}
           />
+        </View>
+        <Divider />
+        <View style={styles.week}>
+          <Text style={{ fontSize: 16, color: c.text }}>Mở sẵn khi ghi khoản</Text>
+          <Segmented options={KINDS} value={defaultKind} onChange={(kind) => update((d) => ({ ...d, defaultKind: kind }))} />
         </View>
       </Card>
       <Card>
@@ -68,6 +73,21 @@ export function SettingsCard({ data }: { data: FinanceData }) {
         )}
         <ErrorText>{message}</ErrorText>
       </Card>
+    </View>
+  );
+}
+
+/** Một dòng chọn số từ 1 đến `max` bằng nút trừ và cộng. */
+function Stepper(props: { icon: IconName; label: string; unit: string; max: number; value: number; onChange: (value: number) => void }) {
+  const c = useColors();
+  const { unit, value, onChange } = props;
+  return (
+    <View style={styles.row}>
+      <Badge icon={props.icon} color="#1B6CB0" size={36} />
+      <Text style={[styles.text, { color: c.text }]}>{props.label}</Text>
+      <IconButton icon="minus" label={`Lùi một ${unit}`} disabled={value <= 1} onPress={() => onChange(value - 1)} />
+      <Text accessibilityLabel={`${props.label}: ${value}`} style={[styles.number, { color: c.text }]}>{value}</Text>
+      <IconButton icon="plus" label={`Tới một ${unit}`} disabled={value >= props.max} onPress={() => onChange(value + 1)} />
     </View>
   );
 }

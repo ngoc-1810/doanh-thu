@@ -97,6 +97,9 @@ export type FinanceData = {
   bookName?: string;
   books?: Book[]; // các sổ khác
   monthStart?: number; // ngày bắt đầu tháng, 1 đến 28; không có là 1
+  yearStart?: number; // tháng đầu năm, 1 đến 12; không có là 1
+  defaultKind?: TransactionKind; // loại mở sẵn khi ghi khoản; không có là chi
+  rates?: Record<string, number>; // tỷ giá nhập lần trước, 1 đơn vị ngoại tệ bằng bao nhiêu đồng
   weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
   hideMoney?: boolean; // che số tiền ở Trang chủ và Thu chi
   travelId?: string; // chuyến đi đang bật: khoản mới tự gắn vào chuyến này
@@ -567,6 +570,9 @@ export function parseSaved(json: string | null): FinanceData {
     isMoney(data.budget ?? 0) &&
     isMoney(data.monthStart ?? 1) && (data.monthStart ?? 1) >= 1 && (data.monthStart ?? 1) <= MAX_MONTH_START &&
     [0, 1].includes(data.weekStart ?? 1) &&
+    Number.isInteger(data.yearStart ?? 1) && (data.yearStart ?? 1) >= 1 && (data.yearStart ?? 1) <= 12 &&
+    [undefined, 'income', 'expense'].includes(data.defaultKind) &&
+    Object.values(data.rates ?? {}).every((rate) => Number.isFinite(rate) && rate > 0) &&
     (data.events ?? []).every(isPlan) &&
     [data.transactions, data.transfers, data.debts ?? []].every(
       (list) =>

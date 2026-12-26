@@ -100,7 +100,7 @@ export function FinanceScreen() {
       <Fab label="Ghi khoản" onPress={() => setAdding(true)} />
       {searching && <SearchSheet data={data} onClose={() => setSearching(false)} />}
       {calendar && <CalendarSheet data={data} onClose={() => setCalendar(false)} />}
-      {adding && <EntrySheet data={data} initialKind="expense" onClose={() => setAdding(false)} />}
+      {adding && <EntrySheet data={data} onClose={() => setAdding(false)} />}
     </Screen>
   );
 }

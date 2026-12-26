@@ -6,12 +6,12 @@ import { syncReminders } from './schedule';
 
 /** Giữ thông báo tổng kết khớp với giao dịch. Đặt một lần bên trong FinanceProvider. */
 export function SummaryReminders() {
-  const { transactions, debts, monthStart, weekStart } = useFinance().data ?? {};
+  const { data } = useFinance();
 
   useEffect(() => {
-    if (!transactions) return;
+    if (!data) return;
     const sync = () => {
-      syncReminders(transactions, debts, { monthStart, weekStart }).catch((e) => console.warn('Chưa đặt được thông báo tổng kết', e));
+      syncReminders(data).catch((e) => console.warn('Chưa đặt được thông báo tổng kết', e));
     };
     sync();
     // Mở lại app thì đặt tiếp cho các kỳ sau, và nhận quyền thông báo vừa được bật trong Cài đặt.
@@ -19,7 +19,7 @@ export function SummaryReminders() {
       if (state === 'active') sync();
     });
     return () => subscription.remove();
-  }, [transactions, debts, monthStart, weekStart]);
+  }, [data]);
 
   return null;
 }
