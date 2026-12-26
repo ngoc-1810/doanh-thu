@@ -121,7 +121,7 @@ export type FinanceData = {
   weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
   taskKinds?: TaskKind[]; // nhóm việc trong Lịch; không có là các nhóm có sẵn
   home?: { id: string; hidden?: boolean }[]; // thứ tự và mục ẩn ở Trang chủ, xem home.ts
-  hideMoney?: boolean; // che số tiền ở Trang chủ và Thu chi
+  hideMoney?: boolean; // che số tiền ở Trang chủ, Thu chi và thông báo
   travelId?: string; // chuyến đi đang bật: khoản mới tự gắn vào chuyến này
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
   hasIncomePresets?: boolean; // như trên, với mục thu

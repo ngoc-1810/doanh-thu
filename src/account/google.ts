@@ -3,6 +3,7 @@ import { uuid } from 'expo';
 import Storage from 'expo-sqlite/kv-store';
 
 import { FIREBASE } from './config';
+import { sha256 } from './sha256';
 
 const PENDING_KEY = 'account-google';
 // App đã cài nhận sẵn đường này, vì nó là mã app. Google chỉ chấp nhận đúng mã app đã đăng ký.
@@ -20,7 +21,7 @@ export async function googleUrl(sheet?: boolean): Promise<string> {
   await Storage.setItem(PENDING_KEY, JSON.stringify(pending));
   const query = {
     client_id: FIREBASE.googleClientId, redirect_uri: RETURN, response_type: 'code', scope: sheet ? SHEET_SCOPE : 'openid email profile',
-    state: pending.state, code_challenge: pending.verifier, code_challenge_method: 'plain', prompt: 'select_account',
+    state: pending.state, code_challenge: sha256(pending.verifier), code_challenge_method: 'S256', prompt: 'select_account',
   };
   return `https://accounts.google.com/o/oauth2/v2/auth?${Object.entries(query).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 }

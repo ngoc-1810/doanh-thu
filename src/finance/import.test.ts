@@ -86,3 +86,20 @@ test('nhập lại file của chính app: mục đã xoá hoặc khoản thu kh�
   data = removeCategory(data, 'sua');
   expect(readImport(data, toCsv(data))).toMatchObject({ transactions: [], categories: [], banks: [], duplicates: 2 });
 });
+
+test('ghi chú giống công thức: Excel không chạy, nhập lại vẫn đúng như cũ', () => {
+  const data = addTransaction(EMPTY_DATA, { kind: 'expense', amount: 5_000, wallet: 'cash', categoryId: 'sua', note: '=HYPERLINK("http://x")', date: '2026-12-20' });
+  expect(toCsv(data)).toContain(`"'=HYPERLINK(`);
+  expect(toCsv(data)).toContain('"-5000"'); // số âm vẫn là số
+  expect(readImport(data, toCsv(data)).duplicates).toBe(1);
+  expect(readImport(EMPTY_DATA, toCsv(data)).transactions[0].note).toBe('=HYPERLINK("http://x")');
+});
+
+test('file Excel cố tình làm hỏng: không treo, không phình bộ nhớ', () => {
+  const open = (sheet: string) => readXlsx(zipSync({ 'xl/worksheets/sheet1.xml': strToU8(sheet) }));
+  const start = Date.now();
+  expect(open('<row>'.repeat(300_000))).toEqual([]);
+  expect(open(`<row>${'<c '.repeat(300_000)}</row>`)).toEqual([[]]);
+  expect(open('<row><c r="ZZZZZ1"><v>1</v></c><c r="B1"/><c r="C1"><v>5</v></c></row>')).toEqual([['', '', '5']]);
+  expect(Date.now() - start).toBeLessThan(2_000);
+});

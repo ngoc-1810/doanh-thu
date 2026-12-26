@@ -1,5 +1,5 @@
 import { booksOf } from '../finance/books';
-import { cardDues, debtsByPerson, describeEntry, formatVnd, toDateString, type FinanceData } from '../finance/model';
+import { cardDues, debtsByPerson, describeEntry, shownVnd, toDateString, type FinanceData } from '../finance/model';
 import { fromDateString, periodOf } from './period';
 import { summarize } from './summary';
 
@@ -38,7 +38,7 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
         title: kind === 'week' ? 'Tổng kết thu chi tuần này' : 'Tổng kết thu chi tháng này',
         body:
           income || expense
-            ? `Thu ${formatVnd(income)}, chi ${formatVnd(expense)}, chênh lệch ${formatVnd(net)}.`
+            ? `Thu ${shownVnd(data, income)}, chi ${shownVnd(data, expense)}, chênh lệch ${shownVnd(data, net)}.`
             : 'Chưa ghi khoản thu chi nào.',
         url: `/tong-ket?kind=${kind}&date=${period.from}`,
       });
@@ -69,7 +69,7 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
       id: `${REMINDER_ID_PREFIX}${key}`,
       at,
       title,
-      body: `${page === 'recurring' ? 'Lần trước' : 'Còn'} ${formatVnd(Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
+      body: `${page === 'recurring' ? 'Lần trước' : 'Còn'} ${shownVnd(data, Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
       url: `/tai-khoan?mo=${page}${data.books?.length ? `&so=${book.id}` : ''}`,
     });
   }

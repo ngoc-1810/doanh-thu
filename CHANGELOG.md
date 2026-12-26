@@ -2,6 +2,14 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Tăng bảo mật, 26/12/2026
+
+- Đăng nhập Google an toàn hơn: mã bí mật của lần đăng nhập không còn nằm trên đường dẫn.
+- Đang che số tiền thì thông báo ở màn hình khoá cũng che.
+- Ghi chú viết giống công thức không còn chạy khi mở file CSV bằng Excel.
+- Nhập file Excel cố tình làm hỏng không còn làm app đứng.
+- Đường dẫn mở Tổng kết với năm vô lý không còn làm app đứng.
+
 ## Sửa lỗi ảnh hoá đơn, vị trí, nhập file, 26/12/2026
 
 - Gõ số tiền trong lúc app đang đọc ảnh thì không bị ghi đè nữa. App chờ đọc xong ảnh mới cho lưu, nên không mất ảnh.

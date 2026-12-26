@@ -90,3 +90,12 @@ test('nhắc cả nợ ghi trong sổ đang cất, nói rõ sổ nào, hai sổ 
     ['summary-debt-lan', 'Còn 9.000 đ. Ghi trong sổ Sổ chính.', '/tai-khoan?mo=debts&so=main'],
   ]);
 });
+
+test('đang che số tiền thì thông báo ở màn hình khoá cũng không hiện số', async () => {
+  permission(true);
+  const lan = { id: 'a', type: 'lend' as const, person: 'Lan', amount: 50_000, wallet: 'cash', note: '', date: '2026-12-01', due: '2027-01-02' };
+  await syncReminders({ ...EMPTY_DATA, hideMoney: true, debts: [lan] });
+  const bodies = mocked.scheduleNotificationAsync.mock.calls.map(([r]) => r.content.body);
+  expect(bodies).toContain('Còn ••••••.');
+  expect(bodies.join()).not.toMatch(/\d/);
+});

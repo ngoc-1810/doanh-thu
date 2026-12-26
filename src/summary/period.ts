@@ -56,11 +56,11 @@ export function sameDayBefore(kind: PeriodKind, date: Date): string {
   return toDateString(new Date(year, target, Math.min(day, new Date(year, target + 1, 0).getDate())));
 }
 
-/** Đường dẫn mở app có thể đến từ bên ngoài, nên phải kiểm tra ngày trước khi dùng. */
+/** Đường dẫn mở app có thể đến từ bên ngoài, nên phải kiểm tra ngày trước khi dùng. Năm 9999 làm vòng lặp qua năm 10000 không dừng, vì ngày so theo chữ. */
 export function isDateString(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    /^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value) &&
     toDateString(fromDateString(value)) === value
   );
 }
