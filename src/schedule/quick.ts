@@ -28,7 +28,7 @@ export function readTask(text: string, today: Day): QuickTask | null {
   const every = take(`(?:mỗi|hàng|hằng) (?:(ngày|tuần|tháng|năm)|${WEEKDAY})`);
   const clock = take(`(?:${PART} )?(?:lúc )?${HOUR}(?:\\s?(?:-|đến|tới)\\s?${HOUR})?(?: ${PART})?`);
   const date = take(
-    `(?:${PART} )?(?:(hôm nay|nay|ngày mai|mai|ngày kia|mốt)|${WEEKDAY}( tuần sau| tuần tới)?|(?:ngày )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?)`,
+    `(?:${PART} )?(?:(hôm nay|nay|ngày mai|mai|ngày kia|mốt)|${WEEKDAY}( tuần sau| tuần tới)?|(?:ngày )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?|(\\d{1,2}) (ngày|tuần) nữa|(cuối tuần)(?: (sau|tới))?)`,
   );
   if (!every && !clock && !date) return null;
 
@@ -36,9 +36,11 @@ export function readTask(text: string, today: Day): QuickTask | null {
   const weekday = (name?: string, sunday?: string) =>
     sunday ? 0 : name ? (Number(name) || NUMBERS.indexOf(name) + 2) - 1 : undefined;
 
-  const [part, relative, name, sunday, later, dayOfMonth, month, year] = date ?? [];
-  const onDay = weekday(name, sunday) ?? weekday(every?.[1], every?.[2]);
+  const [part, relative, name, sunday, nextWeek, dayOfMonth, month, year, count, unit, weekend, afterWeekend] = date ?? [];
+  const later = nextWeek ?? afterWeekend;
+  const onDay = weekend ? 6 : weekday(name, sunday) ?? weekday(every?.[1], every?.[2]);
   if (relative) found.day = addDays(today, RELATIVE[relative]);
+  else if (count) found.day = addDays(today, Number(count) * (unit === 'tuan' ? 7 : 1));
   else if (dayOfMonth) {
     const inYear = (y: string) => `${y}-${month!.padStart(2, '0')}-${dayOfMonth.padStart(2, '0')}`;
     const thisYear = inYear(today.slice(0, 4));

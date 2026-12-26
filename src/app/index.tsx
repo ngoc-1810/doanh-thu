@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EntryRow } from '@/finance/EntryRow';
 import { EntrySheet } from '@/finance/EntrySheet';
 import { useFinance } from '@/finance/FinanceContext';
+import { homeItems, type HomeId } from '@/finance/home';
 import { entriesOf } from '@/finance/model';
 import { Overview } from '@/finance/Overview';
 import { UpcomingCard } from '@/finance/UpcomingCard';
@@ -82,6 +83,77 @@ export default function TrangChuScreen() {
   const recent = data ? entriesOf(data).slice(0, 3) : [];
   const openCalendar = (day = today) => router.navigate({ pathname: '/lich', params: { ngay: day } });
 
+  const sections: Record<HomeId, ReactNode> = {
+    tasks: (
+      <View>
+        <SectionTitle title="Lịch đã hẹn" right={<TextButton label="Xem lịch" onPress={() => openCalendar()} />} />
+        <Card>
+          {list.map((o, i) => (
+            <View key={`${o.task.id}-${o.day}`}>
+              {i > 0 && <Divider />}
+              <TaskRow o={o} day={today} now={now} onToggle={() => toggle(o)} onPress={() => openCalendar(o.day)} />
+            </View>
+          ))}
+          {list.length === 0 && (
+            <Row label="7 ngày tới không có việc nào" icon="calendar-check" color="#1E7A3C" onPress={() => openCalendar()} />
+          )}
+        </Card>
+      </View>
+    ),
+    countdown: counting.length > 0 && (
+      <View>
+        <SectionTitle title="Đếm ngược" />
+        <Card>
+          {counting.map(({ task, day, left }, i) => (
+            <View key={task.id}>
+              {i > 0 && <Divider />}
+              <Row
+                label={task.title}
+                icon="timer-sand"
+                color={kindOf(kinds, task.kind)?.color ?? '#1B6CB0'}
+                value={left === 0 ? 'Hôm nay' : left === 1 ? 'Ngày mai' : `Còn ${left} ngày`}
+                onPress={() => openCalendar(day)}
+              />
+            </View>
+          ))}
+        </Card>
+      </View>
+    ),
+    week: week.some((b) => b.amount > 0) && (
+      <View>
+        <SectionTitle
+          title="Chi tuần này"
+          right={
+            <TextButton
+              label="Xem tổng kết"
+              onPress={() => router.navigate({ pathname: '/tong-ket', params: { kind: 'week', date: today } })}
+            />
+          }
+        />
+        <Card>
+          <SpendingChart bars={week} period={thisWeek} />
+        </Card>
+      </View>
+    ),
+    upcoming: data && <UpcomingCard data={data} today={today} />,
+    recent: data && recent.length > 0 && (
+      <View>
+        <SectionTitle
+          title="Vừa ghi"
+          right={<TextButton label="Xem tất cả" onPress={() => router.navigate('/thu-chi')} />}
+        />
+        <Card>
+          {recent.map((t, i) => (
+            <View key={t.id}>
+              {i > 0 && <Divider />}
+              <EntryRow entry={t} data={data} />
+            </View>
+          ))}
+        </Card>
+      </View>
+    ),
+  };
+
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
@@ -96,72 +168,7 @@ export default function TrangChuScreen() {
         </View>
         <ErrorText>{error ?? taskError}</ErrorText>
         {data ? <Overview data={data} /> : !error && <ActivityIndicator />}
-        <View>
-          <SectionTitle title="Lịch đã hẹn" right={<TextButton label="Xem lịch" onPress={() => openCalendar()} />} />
-          <Card>
-            {list.map((o, i) => (
-              <View key={`${o.task.id}-${o.day}`}>
-                {i > 0 && <Divider />}
-                <TaskRow o={o} day={today} now={now} onToggle={() => toggle(o)} onPress={() => openCalendar(o.day)} />
-              </View>
-            ))}
-            {list.length === 0 && (
-              <Row label="7 ngày tới không có việc nào" icon="calendar-check" color="#1E7A3C" onPress={() => openCalendar()} />
-            )}
-          </Card>
-        </View>
-        {counting.length > 0 && (
-          <View>
-            <SectionTitle title="Đếm ngược" />
-            <Card>
-              {counting.map(({ task, day, left }, i) => (
-                <View key={task.id}>
-                  {i > 0 && <Divider />}
-                  <Row
-                    label={task.title}
-                    icon="timer-sand"
-                    color={kindOf(kinds, task.kind)?.color ?? '#1B6CB0'}
-                    value={left === 0 ? 'Hôm nay' : left === 1 ? 'Ngày mai' : `Còn ${left} ngày`}
-                    onPress={() => openCalendar(day)}
-                  />
-                </View>
-              ))}
-            </Card>
-          </View>
-        )}
-        {week.some((b) => b.amount > 0) && (
-          <View>
-            <SectionTitle
-              title="Chi tuần này"
-              right={
-                <TextButton
-                  label="Xem tổng kết"
-                  onPress={() => router.navigate({ pathname: '/tong-ket', params: { kind: 'week', date: today } })}
-                />
-              }
-            />
-            <Card>
-              <SpendingChart bars={week} period={thisWeek} />
-            </Card>
-          </View>
-        )}
-        {data && <UpcomingCard data={data} today={today} />}
-        {data && recent.length > 0 && (
-          <View>
-            <SectionTitle
-              title="Vừa ghi"
-              right={<TextButton label="Xem tất cả" onPress={() => router.navigate('/thu-chi')} />}
-            />
-            <Card>
-              {recent.map((t, i) => (
-                <View key={t.id}>
-                  {i > 0 && <Divider />}
-                  <EntryRow entry={t} data={data} />
-                </View>
-              ))}
-            </Card>
-          </View>
-        )}
+        {homeItems(data).map(({ id, hidden }) => !hidden && <Fragment key={id}>{sections[id]}</Fragment>)}
       </ScrollView>
       {data && <Fab label="Ghi khoản" onPress={() => setAdding(true)} />}
       {data && adding && <EntrySheet data={data} onClose={() => setAdding(false)} />}
