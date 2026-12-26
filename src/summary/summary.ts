@@ -1,4 +1,4 @@
-import { formatVnd, toDateString, type Category, type Transaction } from '../finance/model';
+import { formatVnd, rootOf, toDateString, type Category, type Transaction } from '../finance/model';
 import { fromDateString, isMonthly, type Period, periodBefore, periodOf, sameDayBefore } from './period';
 
 type Totals = { income: number; expense: number; net: number };
@@ -106,6 +106,18 @@ export function summarize(transactions: readonly Transaction[], period: Period, 
   };
 }
 
+/** Gộp mục con vào mục lớn. */
+export function rollUp(spends: CategorySpend[], categories: Category[]): CategorySpend[] {
+  const now = new Map<string | null, number>();
+  const before = new Map<string | null, number>();
+  for (const { categoryId, amount, previous } of spends) {
+    const root = rootOf(categories, categoryId);
+    now.set(root, (now.get(root) ?? 0) + amount);
+    before.set(root, (before.get(root) ?? 0) + previous);
+  }
+  return rank(now, before);
+}
+
 export const categoryName = (categories: Category[], id: string | null, income: boolean) =>
   categories.find((x) => x.id === id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xóa');
 
@@ -113,7 +125,7 @@ export const categoryName = (categories: Category[], id: string | null, income: 
 export function summaryText(title: string, summary: Summary, categories: Category[]): string {
   const list = (heading: string, spends: CategorySpend[], income: boolean) => {
     const total = income ? summary.income : summary.expense;
-    const lines = spends
+    const lines = rollUp(spends, categories)
       .filter((x) => x.amount > 0)
       .map((x) => `- ${categoryName(categories, x.categoryId, income)}: ${formatVnd(x.amount)} (${Math.round((x.amount / total) * 100)}%)`);
     return lines.length > 0 ? ['', heading, ...lines] : [];

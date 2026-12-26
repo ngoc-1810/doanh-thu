@@ -17,6 +17,7 @@ export type Bank = {
 export type Category = {
   id: string; name: string; icon?: string; color?: string; budget?: number; deleted?: boolean;
   income?: boolean; // mục của khoản thu, ví dụ Lương
+  parent?: string; // mục lớn chứa mục này, chỉ một cấp; đọc qua rootOf vì mục lớn có thể đã bị xoá
 };
 
 export type Transaction = {
@@ -448,15 +449,33 @@ export type EntryFilter = { wallet?: WalletId; categoryId?: string; from?: strin
 export function searchEntries(data: FinanceData, query: string, filter: EntryFilter = {}): Entry[] {
   const { wallet: inWallet, categoryId, from, to } = filter;
   const words = toPlain(query).split(/\s+/).filter(Boolean);
+  const family = categoryId ? familyOf(data.categories, categoryId) : undefined;
   if (words.length === 0 && !Object.values(filter).some(Boolean)) return [];
   return entriesOf(data).filter((t) => {
     if ((from && t.date < from) || (to && t.date > to)) return false;
     if (inWallet && !('from' in t ? [t.from, t.to] : [t.wallet]).includes(inWallet)) return false;
-    if (categoryId && !('kind' in t && t.categoryId === categoryId)) return false;
+    if (family && !('kind' in t && t.categoryId && family.has(t.categoryId))) return false;
     const { title, wallet } = describeEntry(data, t);
     const text = toPlain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
     return words.every((word) => text.includes(word));
   });
+}
+
+/** Id mục lớn của một mục; mục đứng riêng thì là chính nó. */
+export function rootOf<T extends string | null>(categories: Category[], id: T): T | string {
+  const category = categories.find((c) => c.id === id);
+  const parent = categories.find((c) => c.id === category?.parent);
+  return category && parent && !parent.deleted && !parent.parent && !!parent.income === !!category.income ? parent.id : id;
+}
+
+/** Một mục cùng các mục con của nó. */
+export const familyOf = (categories: Category[], id: string) =>
+  new Set([id, ...categories.filter((c) => c.parent === id && rootOf(categories, c.id) === id).map((c) => c.id)]);
+
+/** Xếp mục con ngay sau mục lớn, còn lại giữ thứ tự người dùng đã đặt. */
+export function inTree(categories: Category[]): Category[] {
+  const isRoot = (c: Category) => rootOf(categories, c.id) === c.id;
+  return categories.filter(isRoot).flatMap((root) => [root, ...categories.filter((c) => !isRoot(c) && c.parent === root.id)]);
 }
 
 /** Lưu một khoản nhỏ: id đã có thì sửa, chưa có thì thêm vào cuối. */
@@ -467,6 +486,10 @@ export function saveCategory(data: FinanceData, input: Category): FinanceData {
   const same = (c: Category) => !c.deleted && !!c.income === !!category.income && c.name.toLowerCase() === category.name.toLowerCase();
   if (data.categories.some((c) => c.id !== category.id && same(c))) {
     throw new Error(`Khoản "${category.name}" đã có rồi.`);
+  }
+  if (category.parent) {
+    if (rootOf([...data.categories.filter((c) => c.id !== category.id), category], category.id) === category.id) throw new Error('Hãy chọn mục lớn khác.');
+    if (familyOf(data.categories.filter((c) => !c.deleted), category.id).size > 1) throw new Error('Khoản này đang có khoản con nên không nằm trong khoản khác được.');
   }
   const categories = data.categories.some((c) => c.id === category.id)
     ? data.categories.map((c) => (c.id === category.id ? category : c))
@@ -557,7 +580,10 @@ export function mergeCategory(data: FinanceData, from: string, to: string): Fina
     throw new Error('Hãy chọn mục khác để gộp vào.');
   }
   const move = <T extends { categoryId: string | null }>(t: T): T => (t.categoryId === from ? { ...t, categoryId: to } : t);
-  return removeCategory({ ...data, transactions: data.transactions.map(move), recurring: data.recurring?.map(move) }, from);
+  // Mục con của mục bị gộp chuyển theo sang mục lớn của mục nhận.
+  const root = rootOf(data.categories, to) === from ? to : rootOf(data.categories, to);
+  const categories = data.categories.map((c) => (c.parent === from ? { ...c, parent: c.id === root ? undefined : root } : c));
+  return removeCategory({ ...data, categories, transactions: data.transactions.map(move), recurring: data.recurring?.map(move) }, from);
 }
 
 /** Thêm các khoản nhỏ có sẵn vào dữ liệu lưu từ bản cũ, đúng một lần. Tên người dùng đã đặt thì bỏ qua. */

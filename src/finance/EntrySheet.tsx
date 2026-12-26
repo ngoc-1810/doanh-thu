@@ -16,7 +16,7 @@ import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { useFinance } from './FinanceContext';
 import {
-  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, entriesOf, formatVnd, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
+  addDebt, addRecurring, allWallets, addTransaction, addTransfer, CASH, DEBT_NAME, entriesOf, formatVnd, inTree, moneyIn, shortVnd, newId, parseVnd, removeEntry, saveEvent, toDateString, walletsOf, type FinanceData,
   type DebtType, type Entry, type Every, type PersonDebt, type Transaction, type TransactionKind, type WalletId,
 } from './model';
 import { ForeignMoney, type Foreign } from './ForeignMoney';
@@ -422,7 +422,7 @@ export function EntrySheet(props: {
             />
           ) : (
             <View accessibilityRole="radiogroup" style={styles.grid}>
-              {data.categories
+              {inTree(data.categories)
                 .filter((x) => !!x.income === (kind === 'income') && (!x.deleted || x.id === categoryId))
                 .map((category) => {
                   const selected = category.id === categoryId;

@@ -1,6 +1,6 @@
 import { daysIn, fromDateString, periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
-import { formatVnd, toDateString, type Category, type FinanceData } from './model';
+import { familyOf, formatVnd, rootOf, toDateString, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
 
@@ -10,12 +10,17 @@ export function monthBudget(data: FinanceData, today: Date) {
   const { categories: spends, expense } = summarize(data.transactions, period);
   const lines: BudgetLine[] = data.categories
     .filter((category) => category.budget && !category.deleted)
-    .map((category) => ({
-      category,
-      budget: category.budget!,
-      spent: spends.find((s) => s.categoryId === category.id)?.amount ?? 0,
-    }));
-  const sum = (key: 'budget' | 'spent') => lines.reduce((total, line) => total + line[key], 0);
+    .map((category) => {
+      const family = familyOf(data.categories, category.id); // ngân sách mục lớn tính cả mục con
+      const spent = spends.reduce((sum, s) => (s.categoryId && family.has(s.categoryId) ? sum + s.amount : sum), 0);
+      return { category, budget: category.budget!, spent };
+    });
+  // Mục lớn đã có ngân sách thì không cộng mục con lần nữa.
+  const top = lines.filter(({ category: { id } }) => {
+    const root = rootOf(data.categories, id);
+    return root === id || !lines.some((l) => l.category.id === root);
+  });
+  const sum = (key: 'budget' | 'spent') => top.reduce((total, line) => total + line[key], 0);
   const daysLeft = daysIn({ from: toDateString(today), to: period.to }) - 1;
   const budget = data.budget || sum('budget');
   const spent = data.budget ? expense : sum('spent');
@@ -32,7 +37,9 @@ export function monthBudget(data: FinanceData, today: Date) {
 /** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Xét khoản nhỏ và cả tháng. Chưa đặt ngân sách thì null. */
 export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
   const { lines, budget, spent } = monthBudget(data, fromDateString(date));
-  const line = lines.find((l) => l.category.id === categoryId);
+  const root = rootOf(data.categories, categoryId);
+  const own = [categoryId, root].flatMap((id) => lines.find((l) => l.category.id === id) ?? []);
+  const line = own.find((l) => l.spent + amount > l.budget) ?? own[0];
   const month = `tháng ${Number(periodOf('month', fromDateString(date), 0, data).from.slice(5, 7))}`;
   const notice = (name: string, budget: number, spent: number) => {
     const left = budget - spent - amount;
