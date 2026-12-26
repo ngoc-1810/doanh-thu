@@ -5,8 +5,11 @@ export type TransactionKind = 'income' | 'expense';
 // goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
 // goalDate là ngày muốn đạt mục tiêu.
 // excluded: không cộng vào tổng tiền, ví dụ quỹ giữ hộ.
+// limit: có là thẻ tín dụng, số dư âm là đang nợ thẻ. payDay là ngày trả nợ hằng tháng, 1 đến 31.
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên ví.
-export type Bank = { id: WalletId; name: string; goal?: number; goalDate?: string; excluded?: boolean; deleted?: boolean };
+export type Bank = {
+  id: WalletId; name: string; goal?: number; goalDate?: string; limit?: number; payDay?: number; excluded?: boolean; deleted?: boolean;
+};
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
@@ -214,6 +217,18 @@ export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
 export const debtText = ({ person, owed, due }: PersonDebt) =>
   `Chào ${person}, mình nhắc nhẹ khoản ${formatVnd(owed)} bạn đang mượn${due ? `, hẹn trả ngày ${formatDate(due)}` : ''}. Khi nào tiện bạn gửi lại giúp mình nhé.`;
 
+/** Thẻ tín dụng đang nợ và ngày phải trả gần nhất, tính từ `today`. Tháng ngắn thì lấy ngày cuối tháng. */
+export function cardDues(data: FinanceData, today: string): { id: WalletId; name: string; owed: number; date: string }[] {
+  const balances = walletBalances(data);
+  const [year, month] = today.split('-').map(Number);
+  return walletsOf(data).flatMap(({ id, name, limit, payDay }) => {
+    if (!limit || !payDay || balances[id] >= 0) return [];
+    const inMonth = (m: number) => toDateString(new Date(year, m, Math.min(payDay, new Date(year, m + 1, 0).getDate())));
+    const date = inMonth(month - 1);
+    return [{ id, name, owed: -balances[id], date: date >= today ? date : inMonth(month) }];
+  });
+}
+
 export function totalBalance(data: FinanceData): number {
   const excluded = new Set(data.banks.filter((b) => b.excluded).map((b) => b.id));
   return Object.entries(walletBalances(data)).reduce((sum, [id, balance]) => (excluded.has(id) ? sum : sum + balance), 0);
@@ -250,7 +265,9 @@ export function setWallets(
     throw new Error('Mục tiêu phải là số nguyên từ 0 trở lên.');
   }
   if (banks.some((b) => b.goalDate !== undefined && !isDate(b.goalDate))) throw new Error('Hạn của mục tiêu không hợp lệ.');
-  if (wallets.some((w) => !isMoney(openingBalances[w.id]))) {
+  if (banks.some((b) => !isValidCard(b))) throw new Error('Hãy nhập hạn mức của thẻ tín dụng.');
+  // Thẻ tín dụng thì số dư ban đầu âm là số đang nợ.
+  if (wallets.some((w) => !isMoney(w.limit ? Math.abs(openingBalances[w.id]) : openingBalances[w.id]))) {
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');
   }
   return next;
@@ -297,7 +314,8 @@ export function addTransaction(data: FinanceData, input: NewTransaction, id = ne
 
 /** Sửa số dư ví cho khớp số tiền thật, bằng cách ghi một khoản thu hoặc chi phần chênh lệch. */
 export function adjustBalance(data: FinanceData, wallet: WalletId, actual: number, date: string): FinanceData {
-  if (!isMoney(actual)) throw new Error('Số dư phải là số nguyên từ 0 trở lên.');
+  const { limit } = data.banks.find((b) => b.id === wallet) ?? {};
+  if (!isMoney(limit ? Math.abs(actual) : actual)) throw new Error('Số dư phải là số nguyên từ 0 trở lên.');
   const change = actual - walletBalances(data)[wallet];
   if (change === 0) return data;
   const kind = change > 0 ? 'income' : 'expense';
@@ -570,7 +588,7 @@ export function parseSaved(json: string | null): FinanceData {
         Array.isArray(list) &&
         list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string'),
     ) &&
-    allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate))) &&
+    allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate)) && isValidCard(w)) &&
     isMoney(data.budget ?? 0) &&
     isMoney(data.monthStart ?? 1) && (data.monthStart ?? 1) >= 1 && (data.monthStart ?? 1) <= MAX_MONTH_START &&
     [0, 1].includes(data.weekStart ?? 1) &&
@@ -624,7 +642,13 @@ function isPlan({ people = 1, plan = [], packing = [], shares = [] }: Event): bo
 }
 
 function hasWallet(data: FinanceData, id: WalletId): boolean {
-  return isMoney(data.openingBalances?.[id]);
+  const opening = data.openingBalances?.[id];
+  return Number.isInteger(opening) && isMoney(Math.abs(opening));
+}
+
+/** Không phải thẻ tín dụng, hoặc là thẻ có hạn mức và ngày trả hợp lệ. */
+function isValidCard({ limit, payDay = 1 }: Bank): boolean {
+  return limit === undefined || (isMoney(limit) && limit > 0 && Number.isInteger(payDay) && payDay >= 1 && payDay <= 31);
 }
 
 function isMoney(value: unknown): value is number {

@@ -1,5 +1,5 @@
 import { booksOf } from '../finance/books';
-import { debtsByPerson, formatVnd, type FinanceData } from '../finance/model';
+import { cardDues, debtsByPerson, formatVnd, toDateString, type FinanceData } from '../finance/model';
 import { fromDateString, periodOf } from './period';
 import { summarize } from './summary';
 
@@ -21,7 +21,7 @@ export type SummaryReminder = {
 };
 
 /**
- * Các thông báo cần đặt trước, tính từ `now`: tổng kết của sổ đang mở, hẹn trả nợ của mọi sổ.
+ * Các thông báo cần đặt trước, tính từ `now`: tổng kết của sổ đang mở, hẹn trả nợ và ngày trả thẻ của mọi sổ.
  * Nội dung bị chốt lúc đặt, nên phải đặt lại mỗi khi giao dịch thay đổi thì con số mới đúng.
  */
 export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
@@ -44,19 +44,30 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
       });
     }
   }
+  // Đã qua giờ báo của hôm nay thì tính ngày trả thẻ từ mai.
+  const from = toDateString(new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() < DEBT_HOUR ? 0 : 1)));
   const due = booksOf(data)
-    .flatMap((book) => debtsByPerson(book.data).map((p) => ({ ...p, book })))
-    .flatMap((p) => (p.due ? [{ ...p, at: fromDateString(p.due, DEBT_HOUR) }] : []))
-    .filter((p) => p.at > now)
+    .flatMap((book) => {
+      const prefix = book.id === 'main' ? '' : `${book.id}-`;
+      return [
+        ...debtsByPerson(book.data).flatMap(({ person, owed, due }) =>
+          due ? [{ key: `debt-${prefix}${person.toLowerCase()}`, title: owed > 0 ? `Hôm nay ${person} hẹn trả bạn` : `Hôm nay bạn hẹn trả ${person}`, owed, date: due, page: 'debts', book }] : []),
+        ...cardDues(book.data, from).map(({ id, name, owed, date }) => ({
+          key: `card-${prefix}${id}`, title: `Hôm nay trả nợ thẻ ${name}`, owed, date, page: 'wallets', book,
+        })),
+      ];
+    })
+    .map((x) => ({ ...x, at: fromDateString(x.date, DEBT_HOUR) }))
+    .filter((x) => x.at > now)
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(0, AHEAD.debt);
-  for (const { person, owed, at, book } of due) {
+  for (const { key, title, owed, at, page, book } of due) {
     reminders.push({
-      id: `${REMINDER_ID_PREFIX}debt-${book.id === 'main' ? '' : `${book.id}-`}${person.toLowerCase()}`,
+      id: `${REMINDER_ID_PREFIX}${key}`,
       at,
-      title: owed > 0 ? `Hôm nay ${person} hẹn trả bạn` : `Hôm nay bạn hẹn trả ${person}`,
+      title,
       body: `Còn ${formatVnd(Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
-      url: `/tai-khoan?mo=debts${data.books?.length ? `&so=${book.id}` : ''}`,
+      url: `/tai-khoan?mo=${page}${data.books?.length ? `&so=${book.id}` : ''}`,
     });
   }
   return reminders;

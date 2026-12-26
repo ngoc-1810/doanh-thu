@@ -44,12 +44,12 @@ const SCAN_HELP =
     : 'Quét hóa đơn: chụp bằng Google Ống kính, chọn hết chữ, sao chép rồi dán vào ô Ghi nhanh.';
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
-/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `prefill`: điền sẵn một phần khoản chi. */
+/** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `payCard`: điền sẵn để chuyển tiền trả nợ thẻ tín dụng. `prefill`: điền sẵn một phần khoản chi. */
 export function EntrySheet(props: {
-  data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt;
+  data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt; payCard?: { id: WalletId; owed: number };
   prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId'>>; onClose: () => void;
 }) {
-  const { data, entry: source, settle, prefill } = props;
+  const { data, entry: source, settle, payCard, prefill } = props;
   const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
   const entry = copied ? undefined : source;
   const transfer = source && 'from' in source ? source : undefined;
@@ -59,13 +59,13 @@ export function EntrySheet(props: {
   const { update } = useFinance();
   const [today] = useState(() => new Date());
   const [kind, setKind] = useState<EntryKind>(
-    transfer ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? (prefill ? 'expense' : (data.defaultKind ?? 'expense'))),
+    transfer || payCard ? 'transfer' : debt || settle ? 'debt' : (transaction?.kind ?? props.initialKind ?? (prefill ? 'expense' : (data.defaultKind ?? 'expense'))),
   );
-  const [typed, setTyped] = useState(source?.amount ?? prefill?.amount ?? Math.abs(settle?.owed ?? 0));
+  const [typed, setTyped] = useState(source?.amount ?? prefill?.amount ?? payCard?.owed ?? Math.abs(settle?.owed ?? 0));
   const [pending, setPending] = useState<Pending>(null);
   const amount = calculate(pending, typed);
   const [wallet, setWallet] = useState<WalletId>(transfer?.from ?? transaction?.wallet ?? debt?.wallet ?? CASH);
-  const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? null);
+  const [toWallet, setToWallet] = useState<WalletId | null>(transfer?.to ?? payCard?.id ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(transaction?.categoryId ?? prefill?.categoryId ?? null);
   const [debtType, setDebtType] = useState<DebtType>(
     debt?.type ?? (settle ? (settle.owed > 0 ? 'collect' : 'repay') : 'lend'),
