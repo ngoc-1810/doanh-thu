@@ -12,8 +12,10 @@ const HEIGHT = 120;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 /** Biểu đồ cột tổng chi, thêm cột tiền thu khi xem theo tháng. Chạm một cột để xem số tiền; lúc đầu hiện cột cao nhất.
- * `balance`: cột là số dư cuối ngày hoặc cuối tháng, lúc đầu hiện cột cuối. */
-export function SpendingChart({ bars, period, balance }: { bars: SpendingBar[]; period: Period; balance?: boolean }) {
+ * `balance`: cột là số dư cuối ngày hoặc cuối tháng, lúc đầu hiện cột cuối. `income`: chỉ vẽ tiền thu. */
+export function SpendingChart(props: { bars: SpendingBar[]; period: Period; balance?: boolean; income?: boolean }) {
+  const { period, balance, income } = props;
+  const bars = income ? props.bars.map((b) => ({ from: b.from, amount: b.income, income: 0 })) : props.bars;
   const c = useColors();
   const [picked, setPicked] = useState<string | null>(null);
   const highest = bars.reduce((a, b) => (b.amount > a.amount ? b : a));
@@ -52,9 +54,9 @@ export function SpendingChart({ bars, period, balance }: { bars: SpendingBar[]; 
   return (
     <View style={styles.chart}>
       <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>
-        {!balance && chosen === highest && chosen.amount > 0 && 'Chi nhiều nhất: '}
+        {!balance && chosen === highest && chosen.amount > 0 && `${income ? 'Thu' : 'Chi'} nhiều nhất: `}
         {name(chosen)}{balance ? ', số dư ' : ', '}{paired && 'chi '}
-        <Text style={{ fontWeight: '700', color: paired || chosen.amount < 0 ? c.danger : c.text }}>{formatVnd(chosen.amount)}</Text>
+        <Text style={{ fontWeight: '700', color: income ? c.income : paired || chosen.amount < 0 ? c.danger : c.text }}>{formatVnd(chosen.amount)}</Text>
         {paired && ', thu '}
         {paired && <Text style={{ fontWeight: '700', color: c.income }}>{formatVnd(chosen.income)}</Text>}
       </Text>
@@ -63,13 +65,13 @@ export function SpendingChart({ bars, period, balance }: { bars: SpendingBar[]; 
           <Pressable
             key={b.from}
             accessibilityRole="button"
-            accessibilityLabel={`${name(b)}: ${balance ? 'số dư' : 'chi'} ${formatVnd(b.amount)}${paired ? `, thu ${formatVnd(b.income)}` : ''}`}
+            accessibilityLabel={`${name(b)}: ${balance ? 'số dư' : income ? 'thu' : 'chi'} ${formatVnd(b.amount)}${paired ? `, thu ${formatVnd(b.income)}` : ''}`}
             accessibilityState={{ selected: b === chosen }}
             onPress={() => setPicked(b.from)}
             style={styles.column}
           >
             <View style={[styles.plot, { borderBottomColor: c.line }]}>
-              {column(b.amount, paired || b.amount < 0 ? c.danger : c.accent, b === chosen)}
+              {column(b.amount, income ? c.income : paired || b.amount < 0 ? c.danger : c.accent, b === chosen)}
               {paired && column(b.income, c.income, b === chosen)}
             </View>
             {/* Số ngày rộng hơn cột nên cho tràn sang hai bên. */}

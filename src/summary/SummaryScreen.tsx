@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
 import { lookOf } from '../finance/category-look';
 import { EntryRow } from '../finance/EntryRow';
@@ -13,12 +13,14 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title,
+  Badge, Button, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title,
 } from '../ui';
 import { Donut } from './Donut';
 import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
-import { averageBefore, isPartial, recentMonths, spendingBars, summarize, type CategorySpend, type SpendingBar, type Summary } from './summary';
+import {
+  averageBefore, categoryName, isPartial, recentMonths, spendingBars, summarize, summaryText, type CategorySpend, type SpendingBar, type Summary,
+} from './summary';
 
 const KIND_NAME: Record<Period['kind'], string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm', range: 'khoảng' };
 const MAX_BARS = 31; // nhiều cột hơn thì quá mảnh, không chạm được
@@ -33,6 +35,7 @@ const KINDS = [
 export function SummaryScreen() {
   const c = useColors();
   const { data, error } = useFinance();
+  const [failed, setFailed] = useState(false); // máy không mở được bảng gửi
   // Thông báo mở /tong-ket?kind=month&date=2026-12-01, nên kỳ đang xem nằm trên đường dẫn.
   const params = useLocalSearchParams<{ kind?: string; date?: string; from?: string }>();
   const kind: Period['kind'] = KINDS.find((k) => k.value === params.kind)?.value ?? 'week';
@@ -166,20 +169,32 @@ export function SummaryScreen() {
         {summary.sources.length > 0 && (
           <CategoryList title="Thu theo mục" kind="income" data={data} summary={summary} />
         )}
+        {(summary.expense > 0 || summary.income > 0) && (
+          <Button
+            soft
+            icon="share-variant"
+            label="Gửi tổng kết"
+            onPress={() => {
+              setFailed(false);
+              Share.share({ message: summaryText(periodName(period), summary, data.categories) }).catch(() => setFailed(true));
+            }}
+          />
+        )}
+        <ErrorText>{failed ? 'Máy này chưa gửi được.' : null}</ErrorText>
       </ScrollView>
     </Screen>
   );
 }
 
 /** So nhiều tháng liền nhau. Chỉ có khi xem theo tháng và đã ghi từ 2 tháng. */
-function TrendCard({ transactions, period }: { transactions: Transaction[]; period: Period }) {
+function TrendCard({ transactions, period, income }: { transactions: Transaction[]; period: Period; income?: boolean }) {
   const bars = period.kind === 'month' ? recentMonths(transactions, period) : [];
   if (bars.length < 2) return null;
   return (
     <View>
       <SectionTitle title={`${bars.length} tháng gần đây`} />
       <Card>
-        <SpendingChart key={period.from} bars={bars} period={{ kind: 'range', from: bars[0].from, to: period.to }} />
+        <SpendingChart key={period.from} income={income} bars={bars} period={{ kind: 'range', from: bars[0].from, to: period.to }} />
       </Card>
     </View>
   );
@@ -223,7 +238,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
   const income = kind === 'income';
   const spends = income ? summary.sources : summary.categories;
   const find = (id: string | null) => data.categories.find((x) => x.id === id);
-  const nameOf = (id: string | null) => find(id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xóa');
+  const nameOf = (id: string | null) => categoryName(data.categories, id, income);
   const entries = entriesOf(data).filter(
     (t) => 'kind' in t && t.kind === kind && t.categoryId === picked && period.from <= t.date && t.date <= period.to,
   );
@@ -264,15 +279,16 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
       {picked !== undefined && (
         <Sheet title={nameOf(picked)} closeLabel="Đóng" onClose={() => setPicked(undefined)}>
           <Text style={[styles.middle, { color: c.muted }]}>{periodName(period)}</Text>
-          {!income && entries.length > 0 && (
+          {(!income || isMonthly(period)) && entries.length > 0 && (
             <Card>
               <SpendingChart
+                income={income}
                 bars={spendingBars(data.transactions.filter((t) => t.categoryId === picked), period)}
                 period={period}
               />
             </Card>
           )}
-          {!income && <TrendCard transactions={data.transactions.filter((t) => t.categoryId === picked)} period={period} />}
+          <TrendCard income={income} transactions={data.transactions.filter((t) => t.kind === kind && t.categoryId === picked)} period={period} />
           <Card>
             {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
             {entries.map((t, i) => (
