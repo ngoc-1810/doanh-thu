@@ -1,4 +1,4 @@
-import { addDays, clashes, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
+import { addDays, clashes, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, stepDone, stepsOf, stepsText, upcoming, validateTask, type Repeat, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -134,4 +134,14 @@ test('trùng giờ: chung khoảng giờ mới tính, nối đuôi nhau thì kh�
   expect(check(at(1, '07:30', '09:30'), at(2, '08:00', '09:00', ['2026-12-07']))).toEqual([false, false]);
   expect(validateTask(at(1, '09:30', '09:30'))).toBe('Giờ xong phải sau giờ bắt đầu.');
   expect(validateTask(at(1, '07:30', ''))).toBeNull();
+});
+
+test('bước nhỏ: việc lặp tích riêng từng buổi, việc một lần thì giữ dấu tích khi đổi ngày', () => {
+  const steps = stepsOf(stepsText([{ name: ' Tìm\ttài liệu ', done: '2026-12-21' }, { name: 'Làm slide', done: '' }]));
+  expect(steps).toEqual([{ name: 'Tìm tài liệu', done: '2026-12-21' }, { name: 'Làm slide', done: '' }]);
+  const done = (repeat: Repeat, day: string) => steps.map((s) => stepDone({ repeat }, s, day));
+  expect(done('weekly:1', '2026-12-21')).toEqual([true, false]);
+  expect(done('weekly:1', '2026-12-28')).toEqual([false, false]);
+  expect(done('none', '2026-12-30')).toEqual([true, false]);
+  expect(stepsOf(undefined)).toEqual([]);
 });
