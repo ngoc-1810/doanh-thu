@@ -12,7 +12,7 @@ import { MonthCalendar } from '@/schedule/month-calendar';
 import { TaskForm } from '@/schedule/task-form';
 import { TaskRow } from '@/schedule/TaskRow';
 import { useColors } from '@/theme';
-import { Badge, Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -21,7 +21,7 @@ export default function LichScreen() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
-  const [editing, setEditing] = useState<Task | 'new' | null>(null);
+  const [editing, setEditing] = useState<Task | { title: string } | null>(null); // chỉ có title là đang thêm mới
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -161,10 +161,13 @@ export default function LichScreen() {
             {festivals.map((name, i) => (
               <View key={name}>
                 {i > 0 && <Divider />}
-                <View style={styles.festival}>
-                  <Badge icon="party-popper" color="#B0306A" size={36} />
-                  <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: c.text }}>{name}</Text>
-                </View>
+                <Row
+                  label={name}
+                  icon="party-popper"
+                  color="#B0306A"
+                  value={day >= today && !list.some((o) => o.task.title === name) ? 'Đặt nhắc' : undefined}
+                  onPress={() => setEditing({ title: name })}
+                />
               </View>
             ))}
             {festivals.length > 0 && list.length > 0 && <Divider />}
@@ -193,17 +196,17 @@ export default function LichScreen() {
           </Card>
         </View>
       </ScrollView>
-      <Fab label="Thêm việc" onPress={() => setEditing('new')} />
+      <Fab label="Thêm việc" onPress={() => setEditing({ title: '' })} />
       {editing && (
         <TaskForm
-          initial={editing === 'new' ? { title: '', day, time: nextHour(now), repeat: 'none' } : editing}
+          initial={'id' in editing ? editing : { ...editing, day, time: day === today ? nextHour(now) : '08:00', repeat: 'none' }}
           onClose={() => setEditing(null)}
           onSave={async (input: TaskInput) => {
-            await (editing === 'new' ? addTask(input) : updateTask(editing.id, input));
+            await ('id' in editing ? updateTask(editing.id, input) : addTask(input));
             saved();
           }}
           onDelete={
-            editing === 'new'
+            !('id' in editing)
               ? undefined
               : async () => {
                   await deleteTask(editing.id);
@@ -227,7 +230,6 @@ const styles = StyleSheet.create({
   },
   dayText: { fontSize: 18, fontWeight: '700' },
   lunar: { fontSize: 12, lineHeight: 14, marginTop: -2 },
-  festival: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54 },
   dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: 20 },

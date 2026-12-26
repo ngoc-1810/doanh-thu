@@ -11,7 +11,7 @@ import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
 import { MoneyInput } from './MoneyInput';
-import { mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem } from './trip';
+import { costOf, mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem } from './trip';
 
 const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
 
@@ -139,19 +139,37 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
       </Card>
       <Card>
         <View style={styles.row}>
-          <Text style={[styles.label, { color: c.text }]}>Chi phí cả nhóm</Text>
+          <Text style={[styles.label, { color: c.text }]}>{item.each ? 'Giá mỗi người' : 'Chi phí cả nhóm'}</Text>
           <MoneyInput
-            label="Chi phí cả nhóm"
+            label={item.each ? 'Giá mỗi người' : 'Chi phí cả nhóm'}
             style={[styles.input, styles.money, { color: c.text }]}
             value={item.cost}
             onChange={(cost) => edit({ cost })}
           />
           <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
         </View>
-        {people > 1 && item.cost > 0 && (
-          <Text style={{ fontSize: 14, color: c.muted, paddingBottom: 12 }}>
-            {people} người, mỗi người {formatVnd(perPerson(item.cost, people))}
-          </Text>
+        {people > 1 && (
+          <>
+            <Divider />
+            <View style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, color: c.text }}>Tính theo đầu người</Text>
+                {item.cost > 0 && (
+                  <Text style={{ fontSize: 14, color: c.muted }}>
+                    {people} người, {item.each
+                      ? `cả nhóm ${formatVnd(costOf(item, people))}`
+                      : `mỗi người ${formatVnd(perPerson(item.cost, people))}`}
+                  </Text>
+                )}
+              </View>
+              <Switch
+                accessibilityLabel="Tính theo đầu người"
+                value={!!item.each}
+                onValueChange={(each) => edit({ each })}
+                trackColor={{ true: c.accent }}
+              />
+            </View>
+          </>
         )}
       </Card>
       <Button label="Lưu vào kế hoạch" onPress={save} disabled={busy} />
@@ -160,7 +178,7 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
         <EntrySheet
           data={data}
           prefill={{
-            amount: item.cost, note: item.name.trim(), eventId: event.id,
+            amount: costOf(item, people), note: item.name.trim(), eventId: event.id,
             categoryId: data.categories.find((x) => x.id === CATEGORY[item.type] && !x.deleted)?.id,
           }}
           onClose={() => setPaying(false)}

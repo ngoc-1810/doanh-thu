@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Chuyến đi theo nhóm, 26/12/2026
+
+- Chi phí trong kế hoạch nhập được theo đầu người, app tự nhân với số người.
+- Nút Gửi kế hoạch để gửi lịch trình, link bản đồ và tiền mỗi người cho cả nhóm.
+- Trong tab Lịch, chạm một ngày lễ để đặt nhắc cho ngày đó.
+
 ## Đủ chức năng hơn, 25/12/2026
 
 - Tổng kết có biểu đồ vòng cho chi và thu, thấy ngay khoản nào chiếm nhiều nhất.
