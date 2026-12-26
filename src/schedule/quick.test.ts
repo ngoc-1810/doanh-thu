@@ -19,9 +19,13 @@ test.each([
   ['khám răng 2 tuần nữa', { title: 'khám răng', day: '2027-01-09' }],
   ['về quê cuối tuần', { title: 'về quê', day: TODAY }],
   ['về quê sáng cuối tuần sau', { title: 'về quê', time: '08:00', day: '2027-01-02' }],
+  ['giỗ ông 10/3 âm hằng năm', { title: 'giỗ ông', day: '2027-04-16', repeat: 'lunar-yearly' }],
+  ['cúng rằm tháng giêng', { title: 'cúng', day: '2027-02-20' }],
+  ['ăn chay mùng 1 hằng tháng', { title: 'ăn chay', day: '2027-01-08', repeat: 'lunar-monthly' }],
+  ['mua ram 8h mai', { title: 'mua ram', time: '08:00', day: '2026-12-27' }],
   ['ăn tối 7h mai', { title: 'ăn tối', time: '19:00', day: '2026-12-27' }],
 ])('đọc "%s"', (text, found) => expect(readTask(text, TODAY)).toEqual(found));
 
-test.each(['mua sữa', 'đưa tôi về', 'họp 25h', 'thi 31/2', 'ngủ 12h đêm', ''])('không gợi ý khi không có hoặc không chắc: "%s"', (text) =>
+test.each(['mua sữa', 'đưa tôi về', 'họp 25h', 'thi 31/2', 'giỗ 31/3 âm', 'mua ram', 'ngủ 12h đêm', ''])('không gợi ý khi không có hoặc không chắc: "%s"', (text) =>
   expect(readTask(text, TODAY)).toBeNull(),
 );
