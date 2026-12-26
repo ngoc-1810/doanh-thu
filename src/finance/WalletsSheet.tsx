@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
+import { requestNotificationPermission } from '../notifications';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import { Button, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
 import { CASH, newId, removeWallet, setWallets, toDateString, walletsOf, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
+import { Stepper } from './SettingsCard';
 
 export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: () => void }) {
   const c = useColors();
@@ -22,6 +24,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
   const save = () => {
     try {
       update((d) => setWallets(d, banks, opening));
+      if (banks.some((b) => b.limit && !b.deleted)) requestNotificationPermission().catch(console.error);
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -82,10 +85,21 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
             maxLength={30}
           />
           <Divider />
-          {balance(b.id, `Số dư ban đầu ngân hàng ${i + 1}`)}
+          {b.limit === undefined ? balance(b.id, `Số dư ban đầu ngân hàng ${i + 1}`) : (
+            <>
+              {money('Nợ ban đầu', `Nợ ban đầu ${i + 1}`, Math.abs(opening[b.id]), (owed) => setOpening({ ...opening, [b.id]: 0 - owed }))}
+              <Divider />
+              {money('Hạn mức', `Hạn mức ${i + 1}`, b.limit, (limit) => setBank(b.id, { limit }))}
+              <Divider />
+              <Stepper
+                icon="calendar-month" label="Ngày trả nợ" unit="ngày" max={31} value={b.payDay ?? 1}
+                onChange={(payDay) => setBank(b.id, { payDay })}
+              />
+            </>
+          )}
           <Divider />
-          {money('Mục tiêu tiết kiệm', `Mục tiêu tiết kiệm ${i + 1}`, b.goal ?? 0, (goal) => setBank(b.id, { goal }))}
-          <Divider />
+          {b.limit === undefined && money('Mục tiêu tiết kiệm', `Mục tiêu tiết kiệm ${i + 1}`, b.goal ?? 0, (goal) => setBank(b.id, { goal }))}
+          {b.limit === undefined && <Divider />}
           {!!b.goal && (
             <>
               <View style={styles.row}>
@@ -103,6 +117,20 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
               <Divider />
             </>
           )}
+          <View style={styles.row}>
+            <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Thẻ tín dụng</Text>
+            <Switch
+              accessibilityLabel={`Thẻ tín dụng ${i + 1}`}
+              value={b.limit !== undefined}
+              onValueChange={(on) => {
+                setBank(b.id, on ? { limit: 0, payDay: 15, goal: undefined, goalDate: undefined } : { limit: undefined, payDay: undefined });
+                // Số dư của thẻ là số đang nợ, nên đổi dấu theo.
+                setOpening({ ...opening, [b.id]: on ? 0 - Math.abs(opening[b.id]) : Math.abs(opening[b.id]) });
+              }}
+              trackColor={{ true: c.accent }}
+            />
+          </View>
+          <Divider />
           <View style={styles.row}>
             <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Không tính vào tổng tiền</Text>
             <Switch
@@ -122,7 +150,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
       <Button
         soft
         icon="plus"
-        label="Thêm ngân hàng hoặc quỹ"
+        label="Thêm ngân hàng, thẻ hoặc quỹ"
         onPress={() => {
           const id = newId();
           setBanks([...banks, { id, name: '' }]);

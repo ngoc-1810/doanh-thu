@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, SectionTitle, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, Icon, Progress, SectionTitle, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
-import { walletIcon } from './EntrySheet';
+import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
   adjustBalance, CASH, entriesOf, formatVnd, searchEntries, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
@@ -71,9 +71,12 @@ export function WalletsCard({ data }: { data: FinanceData }) {
             onPress={() => setOpened(b)}
             style={styles.bank}
           >
-            <Badge icon={walletIcon(b.id)} color="#1B6CB0" size={32} />
+            <Badge icon={b.limit ? 'credit-card' : walletIcon(b.id)} color="#1B6CB0" size={32} />
             <View style={styles.flex}>
               <Text style={[styles.text, { color: c.text }]}>{b.name}</Text>
+              {!!b.limit && (
+                <Text style={{ fontSize: 12, color: c.muted }}>Dùng được {shownVnd(data, Math.max(0, b.limit + balances[b.id]))}</Text>
+              )}
               {b.excluded && <Text style={{ fontSize: 12, color: c.muted }}>Không tính vào tổng</Text>}
             </View>
             {amount(balances[b.id])}
@@ -95,15 +98,27 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
   const c = useColors();
   const { wallet, data, balance } = props;
   const [adjusting, setAdjusting] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const { limit = 0 } = wallet;
+  const owed = Math.max(0, -balance);
   const entries = searchEntries(data, '', { wallet: wallet.id });
   return (
     <Sheet title={wallet.name} closeLabel="Đóng" onClose={props.onClose}>
       <Card>
-        <Text style={[styles.hint, { color: c.muted }]}>Số dư</Text>
+        <Text style={[styles.hint, { color: c.muted }]}>{limit && owed ? 'Đang nợ thẻ' : 'Số dư'}</Text>
         <Text style={[styles.actual, { color: balance < 0 ? c.danger : c.text }]} adjustsFontSizeToFit numberOfLines={1}>
-          {formatVnd(balance)}
+          {formatVnd(limit && owed ? owed : balance)}
         </Text>
+        {limit > 0 && (
+          <View style={styles.limit}>
+            <Progress ratio={owed / limit} color={owed > limit * 0.8 ? c.danger : c.accent} />
+            <Text style={{ fontSize: 14, color: owed > limit ? c.danger : c.muted }}>
+              {owed > limit ? `Vượt hạn mức ${formatVnd(owed - limit)}` : `Còn dùng được ${formatVnd(limit + balance)}`} trong {formatVnd(limit)}
+            </Text>
+          </View>
+        )}
       </Card>
+      {limit > 0 && owed > 0 && <Button icon="cash-check" label="Trả nợ thẻ" onPress={() => setPaying(true)} />}
       <Button soft icon="pencil" label="Chỉnh số dư" onPress={() => setAdjusting(true)} />
       <SectionTitle title={entries.length > LIMIT ? `${LIMIT} khoản mới nhất` : 'Các khoản của ví'} />
       <Card>
@@ -115,6 +130,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
           </View>
         ))}
       </Card>
+      {paying && <EntrySheet data={data} payCard={{ id: wallet.id, owed }} onClose={() => setPaying(false)} />}
       {adjusting && <BalanceSheet wallet={wallet} balance={balance} onClose={() => setAdjusting(false)} />}
     </Sheet>
   );
@@ -123,11 +139,12 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
 function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: number; onClose: () => void }) {
   const c = useColors();
   const { update } = useFinance();
-  const [actual, setActual] = useState(Math.max(balance, 0));
+  const [actual, setActual] = useState(wallet.limit ? Math.max(-balance, 0) : Math.max(balance, 0));
+  const label = wallet.limit ? 'Số tiền đang nợ thật' : 'Số tiền thật đang có';
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
-      update((d) => adjustBalance(d, wallet.id, actual, toDateString(new Date())));
+      update((d) => adjustBalance(d, wallet.id, wallet.limit ? 0 - actual : actual, toDateString(new Date())));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -137,10 +154,10 @@ function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: num
     <Sheet title={wallet.name} closeLabel="Huỷ" onClose={onClose} onSave={save}>
       <ErrorText>{error}</ErrorText>
       <Card>
-        <Text style={[styles.hint, { color: c.muted }]}>Số tiền thật đang có</Text>
+        <Text style={[styles.hint, { color: c.muted }]}>{label}</Text>
         <View style={styles.row}>
           <MoneyInput
-            label="Số tiền thật đang có"
+            label={label}
             style={[styles.actual, styles.flex, { color: c.text }]}
             value={actual}
             onChange={setActual}
@@ -150,7 +167,7 @@ function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: num
         </View>
       </Card>
       <Text style={{ fontSize: 14, color: c.muted }}>
-        App đang tính {formatVnd(balance)}. Phần chênh lệch được ghi thành một khoản thu hoặc chi hôm nay.
+        App đang tính {wallet.limit ? `nợ ${formatVnd(-balance)}` : formatVnd(balance)}. Phần chênh lệch được ghi thành một khoản thu hoặc chi hôm nay.
       </Text>
     </Sheet>
   );
@@ -161,13 +178,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   heading: { fontSize: 16, fontWeight: '700' },
   wallet: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
-  bank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingLeft: 20 },
+  bank: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 4, paddingLeft: 20 },
   accounts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   text: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   name: { flex: 1, fontSize: 16, fontWeight: '600' },
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hint: { fontSize: 14, marginTop: 8 },
   actual: { fontSize: 34, fontWeight: '700', minHeight: 52 },
+  limit: { gap: 8, paddingBottom: 12 },
   empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   action: { paddingVertical: 10 },
 });

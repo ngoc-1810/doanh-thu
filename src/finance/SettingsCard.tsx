@@ -78,7 +78,7 @@ export function SettingsCard({ data }: { data: FinanceData }) {
 }
 
 /** Một dòng chọn số từ 1 đến `max` bằng nút trừ và cộng. */
-function Stepper(props: { icon: IconName; label: string; unit: string; max: number; value: number; onChange: (value: number) => void }) {
+export function Stepper(props: { icon: IconName; label: string; unit: string; max: number; value: number; onChange: (value: number) => void }) {
   const c = useColors();
   const { unit, value, onChange } = props;
   return (

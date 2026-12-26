@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Thẻ tín dụng, 26/12/2026
+
+- Ví có thể là thẻ tín dụng: đặt hạn mức và ngày trả nợ, xem đang nợ bao nhiêu và còn dùng được bao nhiêu.
+- Nút Trả nợ thẻ điền sẵn số tiền. Trang chủ và thông báo nhắc khi tới ngày trả.
+
 ## Chi dự kiến và tính lãi, 26/12/2026
 
 - Ngân sách tháng này cho biết cứ chi như từ đầu tháng thì cả tháng hết khoảng bao nhiêu, có vượt không.
