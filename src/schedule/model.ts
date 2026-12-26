@@ -30,6 +30,8 @@ export type Task = {
   skips?: string;
   /** Các bước nhỏ, mỗi dòng một bước: ngày đã tích, dấu tab, tên. */
   steps?: string;
+  /** Bằng 1 là đếm ngược ở Trang chủ. */
+  pin?: number;
   /** Nhóm việc, mã trong kinds.tsx; không có hoặc rỗng là chưa xếp nhóm. */
   kind?: string;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */
@@ -57,7 +59,7 @@ export function addDays(day: Day, n: number): Day {
   return toDay(date);
 }
 
-const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && toDay(toDate(day)) === day;
+export const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && toDay(toDate(day)) === day;
 
 const isTime = (time: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 
@@ -190,6 +192,17 @@ export function nextOccurrence(task: Task, now: Date): Occurrence | undefined {
     .filter((day) => happensOn(task, day))
     .map((day) => occurrence(task, day))
     .find((o) => o.at > now && !o.done);
+}
+
+/** Việc bật đếm ngược và số ngày còn lại, gần nhất đứng đầu. Hôm nay là 0; đã tích hoặc đã qua thì thôi. */
+export function countdowns(tasks: Task[], now: Date): { task: Task; day: Day; left: number }[] {
+  const today = toDate(toDay(now));
+  return tasks
+    .filter((t) => t.pin)
+    // Tính từ trước nửa đêm, để việc hôm nay qua giờ rồi vẫn hiện tới hết ngày.
+    .flatMap((t) => nextOccurrence(t, new Date(today.getTime() - 1)) ?? [])
+    .sort(byTime)
+    .map(({ task, day }) => ({ task, day, left: Math.round((toDate(day).getTime() - today.getTime()) / 86_400_000) }));
 }
 
 /** Tìm việc theo tên hoặc ghi chú, gõ không dấu cũng ra; `kind` rỗng là mọi nhóm. */

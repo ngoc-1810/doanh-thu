@@ -1,4 +1,4 @@
-import { addDays, clashes, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, stepDone, stepsOf, stepsText, upcoming, validateTask, type Repeat, type Task } from './model';
+import { addDays, clashes, countdowns, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, stepDone, stepsOf, stepsText, upcoming, validateTask, type Repeat, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -144,4 +144,13 @@ test('bước nhỏ: việc lặp tích riêng từng buổi, việc một lần
   expect(done('weekly:1', '2026-12-28')).toEqual([false, false]);
   expect(done('none', '2026-12-30')).toEqual([true, false]);
   expect(stepsOf(undefined)).toEqual([]);
+});
+
+test('đếm ngược: gần nhất trước, hôm nay hiện tới hết ngày, đã tích hoặc đã qua thì thôi', () => {
+  const pin = (id: number, change: Partial<Task>): Task => ({ ...once, id, pin: 1, ...change });
+  const list = (tasks: Task[]) => countdowns(tasks, at(26, 20)).map((x) => [x.task.id, x.left]);
+  expect(list([
+    pin(1, { day: '2027-01-10' }), pin(2, { day: '2026-12-26' }), pin(3, { day: '2026-12-25' }),
+    pin(4, { day: '2026-12-28', doneDays: ['2026-12-28'] }), pin(5, { day: '2020-12-27', repeat: 'yearly' }), { ...once, day: '2026-12-30' },
+  ])).toEqual([[2, 0], [5, 1], [1, 15]]);
 });

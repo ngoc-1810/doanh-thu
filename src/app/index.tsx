@@ -9,7 +9,8 @@ import { entriesOf } from '@/finance/model';
 import { Overview } from '@/finance/Overview';
 import { UpcomingCard } from '@/finance/UpcomingCard';
 import { festivalsOn, lunarOf } from '@/schedule/lunar';
-import { occurrencesOn, overdue, toDay, upcoming, type Occurrence, type Task } from '@/schedule/model';
+import { countdowns, occurrencesOn, overdue, toDay, upcoming, type Occurrence, type Task } from '@/schedule/model';
+import { kindOf, useKinds } from '@/schedule/kinds';
 import { listTasks, onTasksChanged, saveDone } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
 import { TaskRow } from '@/schedule/TaskRow';
@@ -74,10 +75,12 @@ export default function TrangChuScreen() {
     ...upcoming(tasks, now, 7).filter((o) => o.day !== today),
   ];
   const list = appointments.slice(0, 4);
+  const counting = countdowns(tasks, now).slice(0, 3);
+  const kinds = useKinds();
   const thisWeek = periodOf('week', now, 0, data ?? undefined);
   const week = data ? spendingBars(data.transactions, thisWeek) : [];
   const recent = data ? entriesOf(data).slice(0, 3) : [];
-  const openCalendar = () => router.navigate('/lich');
+  const openCalendar = (day = today) => router.navigate({ pathname: '/lich', params: { ngay: day } });
 
   return (
     <Screen>
@@ -94,19 +97,38 @@ export default function TrangChuScreen() {
         <ErrorText>{error ?? taskError}</ErrorText>
         {data ? <Overview data={data} /> : !error && <ActivityIndicator />}
         <View>
-          <SectionTitle title="Lịch đã hẹn" right={<TextButton label="Xem lịch" onPress={openCalendar} />} />
+          <SectionTitle title="Lịch đã hẹn" right={<TextButton label="Xem lịch" onPress={() => openCalendar()} />} />
           <Card>
             {list.map((o, i) => (
               <View key={`${o.task.id}-${o.day}`}>
                 {i > 0 && <Divider />}
-                <TaskRow o={o} day={today} now={now} onToggle={() => toggle(o)} onPress={openCalendar} />
+                <TaskRow o={o} day={today} now={now} onToggle={() => toggle(o)} onPress={() => openCalendar(o.day)} />
               </View>
             ))}
             {list.length === 0 && (
-              <Row label="7 ngày tới không có việc nào" icon="calendar-check" color="#1E7A3C" onPress={openCalendar} />
+              <Row label="7 ngày tới không có việc nào" icon="calendar-check" color="#1E7A3C" onPress={() => openCalendar()} />
             )}
           </Card>
         </View>
+        {counting.length > 0 && (
+          <View>
+            <SectionTitle title="Đếm ngược" />
+            <Card>
+              {counting.map(({ task, day, left }, i) => (
+                <View key={task.id}>
+                  {i > 0 && <Divider />}
+                  <Row
+                    label={task.title}
+                    icon="timer-sand"
+                    color={kindOf(kinds, task.kind)?.color ?? '#1B6CB0'}
+                    value={left === 0 ? 'Hôm nay' : left === 1 ? 'Ngày mai' : `Còn ${left} ngày`}
+                    onPress={() => openCalendar(day)}
+                  />
+                </View>
+              ))}
+            </Card>
+          </View>
+        )}
         {week.some((b) => b.amount > 0) && (
           <View>
             <SectionTitle

@@ -37,4 +37,4 @@ export function parseBackup(text: string): Backup {
 
 const isTask = (t: Task) =>
   validateTask(t) === null && t.doneDays.every((d) => typeof d === 'string') &&
-  typeof (t.note ?? '') === 'string' && typeof (t.kind ?? '') === 'string' && typeof (t.skips ?? '') === 'string' && typeof (t.steps ?? '') === 'string' && Number.isInteger(t.early ?? 0) && (t.early ?? 0) >= 0;
+  typeof (t.note ?? '') === 'string' && typeof (t.kind ?? '') === 'string' && typeof (t.skips ?? '') === 'string' && typeof (t.steps ?? '') === 'string' && Number.isInteger(t.pin ?? 0) && Number.isInteger(t.early ?? 0) && (t.early ?? 0) >= 0;
