@@ -16,7 +16,7 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   const [offset, setOffset] = useState(0);
   const now = new Date();
   const period = periodOf('month', now, offset, data);
-  const { lines, budget, spent, daysLeft, perDay } = monthBudget(data, offset ? fromDateString(period.to) : now);
+  const { lines, budget, spent, daysLeft, perDay, forecast } = monthBudget(data, offset ? fromDateString(period.to) : now);
   if (!budget) return null;
   const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
@@ -47,6 +47,11 @@ export function BudgetCard({ data }: { data: FinanceData }) {
               {offset === 0 &&
                 `\n${daysLeft ? `Còn ${daysLeft} ngày` : 'Hôm nay là ngày cuối tháng'}${perDay > 0 ? `, nên chi tối đa ${formatVnd(perDay)} mỗi ngày` : ''}.`}
             </Text>
+            {offset === 0 && forecast !== null && spent > 0 && spent <= budget && (
+              <Text style={[styles.small, { color: forecast > budget ? c.danger : c.muted }]}>
+                Cứ chi như từ đầu tháng thì cả tháng hết khoảng {formatVnd(forecast)}{forecast > budget && `, vượt ${formatVnd(forecast - budget)}`}.
+              </Text>
+            )}
         </View>
         {shown.map(({ category, budget, spent }) => {
           const look = lookOf(category);

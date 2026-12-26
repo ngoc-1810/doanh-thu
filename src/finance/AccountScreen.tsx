@@ -21,6 +21,7 @@ import { EventsCard } from './EventsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
 import { GoalsCard } from './GoalsCard';
+import { InterestCard } from './InterestCard';
 import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
@@ -98,6 +99,7 @@ export function AccountScreen() {
           body: <><DailyReminderCard /><ReminderCard /></>,
         },
         { id: 'accent', title: 'Màu chủ đạo', icon: 'palette', color: '#B0306A', value: ACCENTS[accent].name, body: <Accents /> },
+        { id: 'interest', title: 'Tính lãi', icon: 'percent', color: '#A65A00', body: <InterestCard /> },
         ...(data
           ? [
               { id: 'export', title: 'Xuất file Excel', icon: 'file-export' as const, color: '#4F6470', body: <ExportCard data={data} /> },

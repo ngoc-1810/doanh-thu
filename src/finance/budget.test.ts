@@ -13,7 +13,9 @@ test('ngân sách chỉ tính chi trong tháng của khoản có đặt', () => 
 
   const { lines, ...total } = monthBudget(data, new Date(2026, 11, 25));
   expect(lines.map((l) => [l.category.id, l.budget, l.spent])).toEqual([['sua', 300_000, 350_000]]);
-  expect(total).toEqual({ budget: 300_000, spent: 350_000, daysLeft: 6, perDay: 0 });
+  expect(total).toEqual({ budget: 300_000, spent: 350_000, daysLeft: 6, perDay: 0, forecast: 434_000 });
+  const forecast = (day: number) => monthBudget(data, new Date(2026, 11, day)).forecast;
+  expect([forecast(6), forecast(7), forecast(31)]).toEqual([null, 1_550_000, null]); // tuần đầu và ngày cuối thì không đoán
 });
 
 test('chưa đặt ngân sách thì không có dòng nào, ngân sách sai thì từ chối', () => {

@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Chi dự kiến và tính lãi, 26/12/2026
+
+- Ngân sách tháng này cho biết cứ chi như từ đầu tháng thì cả tháng hết khoảng bao nhiêu, có vượt không.
+- Tài khoản có mục Tính lãi: tiền lãi khi gửi tiết kiệm, tiền trả mỗi tháng khi vay trả góp.
+
 ## Xu hướng 6 tháng, 26/12/2026
 
 - Tổng kết theo tháng có biểu đồ thu chi các tháng gần đây. Chạm một khoản nhỏ thì thấy riêng khoản đó tăng hay giảm qua từng tháng.

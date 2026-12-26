@@ -19,8 +19,14 @@ export function monthBudget(data: FinanceData, today: Date) {
   const daysLeft = daysIn({ from: toDateString(today), to: period.to }) - 1;
   const budget = data.budget || sum('budget');
   const spent = data.budget ? expense : sum('spent');
-  // Mức nên chi mỗi ngày, tính cả hôm nay.
-  return { lines, budget, spent, daysLeft, perDay: Math.max(0, Math.floor((budget - spent) / (daysLeft + 1))) };
+  const passed = daysIn({ from: period.from, to: toDateString(today) });
+  return {
+    lines, budget, spent, daysLeft,
+    // Mức nên chi mỗi ngày, tính cả hôm nay.
+    perDay: Math.max(0, Math.floor((budget - spent) / (daysLeft + 1))),
+    // Cả tháng sẽ chi bao nhiêu nếu giữ mức chi như từ đầu tháng. Tuần đầu ít ngày quá nên chưa đoán.
+    forecast: passed >= 7 && daysLeft > 0 ? Math.round((spent / passed) * (passed + daysLeft) / 1000) * 1000 : null,
+  };
 }
 
 /** Câu báo ngân sách khi sắp ghi thêm `amount`: vượt, sắp hết (từ 80%), hoặc còn lại. Xét khoản nhỏ và cả tháng. Chưa đặt ngân sách thì null. */
