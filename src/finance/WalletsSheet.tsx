@@ -5,7 +5,7 @@ import { DateField } from '../schedule/date-field';
 import { requestNotificationPermission } from '../notifications';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
-import { Button, ConfirmButton, Card, Divider, ErrorText, Sheet, Toggle } from '../ui';
+import { Button, ConfirmButton, Card, Divider, ErrorText, Sheet, TextButton, Toggle } from '../ui';
 import { useFinance } from './FinanceContext';
 import { CASH, newId, removeWallet, setWallets, toDateString, walletsOf, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
@@ -43,6 +43,17 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
       setBanks(removeWallet(draft, id).banks);
     } catch (e) {
       setRemoveError({ id, message: (e as Error).message });
+    }
+  };
+
+  /** Ví còn tiền thì không xoá được: báo lý do ngay, không hỏi lại rồi mới từ chối. */
+  const canRemove = (id: string) => {
+    if (!data.banks.some((b) => b.id === id)) return true;
+    try {
+      removeWallet(draft, id);
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -152,10 +163,14 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
           </View>
           <Divider />
           <View style={styles.row}>
-            <ConfirmButton
-              label="Xoá ví" title={`Xoá "${b.name || 'ví này'}"?`} text="Bấm Lưu ở góc trên thì mới xoá thật. Các khoản đã ghi vẫn giữ nguyên."
-              onConfirm={() => remove(b.id)}
-            />
+            {canRemove(b.id) ? (
+              <ConfirmButton
+                label="Xoá ví" title={`Xoá "${b.name || 'ví này'}"?`} text="Bấm Lưu ở góc trên thì mới xoá thật. Các khoản đã ghi vẫn giữ nguyên."
+                onConfirm={() => remove(b.id)}
+              />
+            ) : (
+              <TextButton danger label="Xoá ví" onPress={() => remove(b.id)} />
+            )}
           </View>
           <ErrorText>{removeError?.id === b.id ? removeError.message : null}</ErrorText>
         </Card>
