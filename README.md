@@ -98,7 +98,7 @@ Các lựa chọn của Apple, tra ngày 25/12/2026:
 
 - Nhắc cách nhau 5 phút, tối đa 12 lần mỗi việc.
 - Tên app "Quản lý", mã app `com.quanlycanhan.app`, biểu tượng mặc định của Expo. Mã app cần chốt trước khi đưa lên App Store hoặc Google Play.
-- Dữ liệu chỉ lưu trong điện thoại, không sao lưu và chưa đồng bộ giữa các máy. Xoá app là mất dữ liệu; file CSV chỉ để xem, không nạp lại được.
+- Dữ liệu chỉ lưu trong điện thoại, chưa đồng bộ giữa các máy. Xoá app là mất dữ liệu, trừ khi đã tải lên ở Tài khoản > iCloud (Android: Sao lưu). File CSV chỉ để xem, không nạp lại được.
 
 ## Cho người viết mã
 

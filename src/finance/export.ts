@@ -23,11 +23,11 @@ export function toCsv(data: FinanceData): string {
     .join('\r\n')}\r\n`;
 }
 
-const cancelled = (e: unknown) =>
+export const cancelled = (e: unknown) =>
   ['ERR_PICKER_CANCELLED', 'ERR_FILE_PICKING_CANCELLED'].includes((e as { code?: string }).code ?? '');
 
 /** Bảng chia sẻ của iPhone, có mục Lưu vào Tệp. Trả về false khi người dùng đóng bảng. */
-async function shareFile(name: string, text: string): Promise<boolean> {
+export async function shareFile(name: string, text: string): Promise<boolean> {
   const file = new File(Paths.cache, name);
   file.create({ overwrite: true });
   await file.write(text);
