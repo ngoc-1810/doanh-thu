@@ -87,9 +87,10 @@ export function EventsCard({ data }: { data: FinanceData }) {
 
 /** Dòng nhỏ dưới tên chuyến: đã kết thúc, hoặc ngày đi và dự tính. */
 function TripNote({ event }: { event: Event }) {
+  const c = useColors();
   const { days, total } = planOf(event);
   const note = event.ended ? 'Đã kết thúc' : days.length > 0 && `${formatDate(days[0].date)} · dự tính ${shortVnd(total)}`;
-  return note ? <Text style={{ fontSize: 14, color: useColors().muted }}>{note}</Text> : null;
+  return note ? <Text style={{ fontSize: 14, color: c.muted }}>{note}</Text> : null;
 }
 
 function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData; onClose: () => void }) {

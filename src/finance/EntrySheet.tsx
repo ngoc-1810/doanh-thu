@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { requestNotificationPermission } from '../notifications';
@@ -81,7 +81,7 @@ export function EntrySheet(props: {
   const [unreported, setUnreported] = useState(!!(transaction ?? prefill)?.unreported);
   const [photos, setPhotos] = useState(() => (transaction?.photo ? [transaction.photo, ...(transaction.photoMore ?? [])] : []));
   const [reading, setReading] = useState(false); // đang đọc ảnh
-  const [scanned, setScanned] = useState({ text: '', amount: 0 }); // chữ và số tiền đọc từ các ảnh đã đính
+  const [scanned, setScanned] = useState<{ texts: Record<string, string>; amount: number }>({ texts: {}, amount: 0 }); // chữ của từng ảnh, và số tiền đọc được
   const [picked, setPicked] = useState<Added[] | null>(null); // vừa chọn nhiều ảnh, chưa biết là mấy hoá đơn
   const [separate, setSeparate] = useState(false); // mỗi ảnh một hoá đơn
   const [place, setPlace] = useState(transaction?.place ?? '');
@@ -103,6 +103,9 @@ export function EntrySheet(props: {
 
   // Lỗi nhập liệu từ model hiện ngay trên form.
   const save = (done: () => void) => {
+    // Lưu lúc này thì mất ảnh, hoặc ảnh rơi sang khoản ghi tiếp theo.
+    if (reading) return setError('Đang đọc ảnh. Hãy đợi một chút rồi lưu.');
+    if (picked && spending) return setError(`Hãy chọn ${picked.length} ảnh vừa thêm là các hoá đơn riêng hay một hoá đơn dài.`);
     // Số tiền sửa tay sau khi đổi thì không còn khớp ngoại tệ, nên thôi ghi.
     const paid = foreign && foreign !== 'open' && foreign.vnd > 0 && foreign.vnd === amount ? foreign : null;
     const note = paid ? `${paid.text} ${paid.code}${typedNote.trim() && `, ${typedNote.trim()}`}`.slice(0, 100) : typedNote;
@@ -146,7 +149,7 @@ export function EntrySheet(props: {
   const clearPhotos = () => {
     setPhotos([]);
     setPicked(null);
-    setScanned({ text: '', amount: 0 });
+    setScanned({ texts: {}, amount: 0 });
   };
 
   // Giữ ví, ngày và sự kiện, vì các khoản ghi liền nhau thường chung những phần này.
@@ -238,8 +241,7 @@ export function EntrySheet(props: {
     setReading(true);
     try {
       const added = await addPhotos(from);
-      if (!source && !photos.length && added.length > 1) setPicked(added);
-      else if (added.length) join(added);
+      latest.current(added);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -247,13 +249,15 @@ export function EntrySheet(props: {
   };
   /** Gắn ảnh vào khoản này. Nhiều ảnh là các phần của một hoá đơn dài, đọc chung thành một. */
   const join = (added: Added[]) => {
+    const texts = { ...scanned.texts, ...Object.fromEntries(added.map((x) => [x.id, x.text])) };
+    const all = [...photos, ...added.map((x) => x.id)];
     setPicked(null);
-    setPhotos([...photos, ...added.map((x) => x.id)]);
-    const text = [scanned.text, ...added.map((x) => x.text)].filter(Boolean).join('\n');
+    setPhotos(all);
+    const text = all.map((id) => texts[id]).filter(Boolean).join('\n'); // ảnh đã bỏ thì không đọc nữa
     const read = isReceipt(text) && readQuick(data, text, toDateString(today));
     // Đang sửa, đã gõ số tiền hoặc không đọc được thì chỉ đính ảnh, không đổi phần đã nhập.
     const typedByHand = amount > 0 && amount !== scanned.amount;
-    setScanned({ text, amount: read && !typedByHand ? read.amount : scanned.amount });
+    setScanned({ texts, amount: read && !typedByHand ? read.amount : scanned.amount });
     if (source || typedByHand || !read || !read.amount) return setMessage(source ? null : 'Đã đính ảnh.');
     fill(text);
     setQuick('');
@@ -261,8 +265,18 @@ export function EntrySheet(props: {
     if (kind === 'expense' && categoryId) setCategoryId(categoryId);
     if (typedNote) setNote(typedNote);
   };
+  const receive = (added: Added[]) => {
+    const all = [...(picked ?? []), ...added];
+    if (!source && !photos.length && all.length > 1) setPicked(all);
+    else if (added.length) join(added);
+  };
+  // Đọc ảnh mất vài giây, trong lúc đó người dùng có thể đã nhập thêm, nên phải xét theo form lúc đọc xong.
+  const latest = useRef(receive);
+  useEffect(() => {
+    latest.current = receive;
+  });
   const photoRow = (
-    <PhotoRow photos={photos} busy={reading} onAdd={attach} onRemove={(id) => setPhotos(photos.filter((x) => x !== id))} />
+    <PhotoRow photos={photos} busy={reading} onAdd={(from) => void attach(from)} onRemove={(id) => setPhotos(photos.filter((x) => x !== id))} />
   );
 
   const [often] = useState(() => (source ? [] : frequent(data, toDateString(today))));
@@ -602,7 +616,7 @@ export function EntrySheet(props: {
         {spending && (
           <>
             <Divider />
-            <PlaceRow place={place} onPlace={setPlace} people={people} onPeople={setPeople} />
+            <PlaceRow key={round} place={place} onPlace={setPlace} people={people} onPeople={setPeople} />
             <Divider />
             {eventRow}
             {every === 'none' && (

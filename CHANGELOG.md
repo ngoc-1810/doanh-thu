@@ -2,6 +2,15 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sửa lỗi ảnh hoá đơn, vị trí, nhập file, 26/12/2026
+
+- Gõ số tiền trong lúc app đang đọc ảnh thì không bị ghi đè nữa. App chờ đọc xong ảnh mới cho lưu, nên không mất ảnh.
+- Bỏ ảnh chụp nhầm rồi chụp lại thì app chỉ đọc ảnh mới.
+- Vị trí tìm xong muộn không ghi đè địa điểm vừa gõ, không rơi sang khoản tiếp theo.
+- Đọc được tổng tiền ghi kèm "đã gồm VAT".
+- Nhập lại file đã xuất từ app thì không ghi trùng khoản của mục đã xoá.
+- Xuất CSV xong rồi đưa lên Google Trang tính thì thấy đúng kết quả.
+
 ## Bản 1.1.0, phải cài file mới, 26/12/2026
 
 - Đính ảnh hoá đơn vào khoản: chụp hoặc chọn thẳng từ thư viện ảnh. App đọc chữ trong ảnh ngay trên máy để điền số tiền, ngày và cửa hàng.
