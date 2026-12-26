@@ -1,16 +1,57 @@
+import { requireOptionalNativeModule } from 'expo';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { launchCameraAsync, launchImageLibraryAsync, requestCameraPermissionsAsync } from 'expo-image-picker';
 import Storage from 'expo-sqlite/kv-store';
 
 import { booksOf } from './books';
-import type { FinanceData } from './model';
+import { newId, type FinanceData } from './model';
 
 /** Một dòng chữ trong ảnh; y tính từ trên xuống, cùng đơn vị với height. */
 export type OcrLine = { text: string; x: number; y: number; height: number };
 
+// Mã đọc chữ nằm ở modules/receipt-ocr, chạy ngay trên máy. Trình duyệt không có thì chỉ đính ảnh.
+const ocr = requireOptionalNativeModule<{ readLines(uri: string): Promise<OcrLine[]> }>('ReceiptOcr');
+
 const KEY = 'anh-';
+const MAX_CHARS = 900_000; // mỗi tài liệu Firestore chứa tối đa 1 MB
 
 /** Ảnh dạng base64 nằm trên máy này, hoặc null. */
 export const getPhoto = (id: string) => Storage.getItem(KEY + id);
 export const keepPhoto = (id: string, base64: string) => Storage.setItem(KEY + id, base64);
+
+export const MAX_PHOTOS = 10; // mỗi lần chọn
+export type Added = { id: string; text: string };
+
+/** Chụp một ảnh hoặc chọn nhiều ảnh, thu nhỏ, cất vào máy rồi đọc chữ trong ảnh. Trả về theo thứ tự chọn; người dùng huỷ thì trống. */
+export async function addPhotos(from: 'camera' | 'library'): Promise<Added[]> {
+  if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
+    throw new Error('Camera đang tắt cho app này. Hãy bật trong phần Cài đặt của điện thoại.');
+  }
+  const picked = await (from === 'camera'
+    ? launchCameraAsync({ mediaTypes: ['images'] })
+    : launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, orderedSelection: true, selectionLimit: MAX_PHOTOS }));
+  const added: Added[] = [];
+  // Lần lượt từng ảnh, vì mở nhiều ảnh lớn cùng lúc dễ hết bộ nhớ.
+  for (const image of (picked.assets ?? []).slice(0, MAX_PHOTOS)) added.push(await addOne(image));
+  return added;
+}
+
+async function addOne({ uri, width, height }: { uri: string; width: number; height: number }): Promise<Added> {
+  let base64 = '';
+  for (const size of [1600, 1000, 600]) {
+    const image = ImageManipulator.manipulate(uri);
+    if (Math.max(width, height) > size) image.resize(width > height ? { width: size } : { height: size });
+    const saved = await (await image.renderAsync()).saveAsync({ base64: true, compress: 0.5, format: SaveFormat.JPEG });
+    base64 = saved.base64!.replace(/^data:[^,]*,/, ''); // trình duyệt trả kèm phần đầu data:
+    if (base64.length <= MAX_CHARS) break;
+  }
+  if (base64.length > MAX_CHARS) throw new Error('Ảnh này quá lớn. Hãy chọn ảnh khác.');
+  const id = newId();
+  await keepPhoto(id, base64);
+  // Đọc chữ hỏng thì vẫn giữ ảnh, người dùng tự nhập số tiền.
+  const lines = await ocr?.readLines(uri).catch(() => []);
+  return { id, text: toText(lines ?? []) };
+}
 
 /** Nhãn bên trái và số tiền bên phải là hai dòng chữ riêng, nên phải ghép lại theo độ cao. */
 export function toText(lines: OcrLine[]): string {

@@ -21,8 +21,10 @@ import {
 } from './model';
 import { ForeignMoney, type Foreign } from './ForeignMoney';
 import { MoneyInput } from './MoneyInput';
+import { addPhotos, type Added } from './photo';
 import { PhotoRow } from './PhotoRow';
 import { PlaceRow } from './PlaceRow';
+import { ReceiptsSheet } from './ReceiptsSheet';
 import { frequent, isReceipt, readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
@@ -78,6 +80,10 @@ export function EntrySheet(props: {
   );
   const [unreported, setUnreported] = useState(!!(transaction ?? prefill)?.unreported);
   const [photos, setPhotos] = useState(() => (transaction?.photo ? [transaction.photo, ...(transaction.photoMore ?? [])] : []));
+  const [reading, setReading] = useState(false); // đang đọc ảnh
+  const [scanned, setScanned] = useState({ text: '', amount: 0 }); // chữ và số tiền đọc từ các ảnh đã đính
+  const [picked, setPicked] = useState<Added[] | null>(null); // vừa chọn nhiều ảnh, chưa biết là mấy hoá đơn
+  const [separate, setSeparate] = useState(false); // mỗi ảnh một hoá đơn
   const [place, setPlace] = useState(transaction?.place ?? '');
   const [people, setPeople] = useState(transaction?.people ?? '');
   const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
@@ -137,7 +143,11 @@ export function EntrySheet(props: {
     }
   };
 
-  const clearPhotos = () => setPhotos([]);
+  const clearPhotos = () => {
+    setPhotos([]);
+    setPicked(null);
+    setScanned({ text: '', amount: 0 });
+  };
 
   // Giữ ví, ngày và sự kiện, vì các khoản ghi liền nhau thường chung những phần này.
   const next = () => {
@@ -223,8 +233,36 @@ export function EntrySheet(props: {
     setError(null);
   };
 
+  const attach = async (from: 'camera' | 'library') => {
+    setError(null);
+    setReading(true);
+    try {
+      const added = await addPhotos(from);
+      if (!source && !photos.length && added.length > 1) setPicked(added);
+      else if (added.length) join(added);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setReading(false);
+  };
+  /** Gắn ảnh vào khoản này. Nhiều ảnh là các phần của một hoá đơn dài, đọc chung thành một. */
+  const join = (added: Added[]) => {
+    setPicked(null);
+    setPhotos([...photos, ...added.map((x) => x.id)]);
+    const text = [scanned.text, ...added.map((x) => x.text)].filter(Boolean).join('\n');
+    const read = isReceipt(text) && readQuick(data, text, toDateString(today));
+    // Đang sửa, đã gõ số tiền hoặc không đọc được thì chỉ đính ảnh, không đổi phần đã nhập.
+    const typedByHand = amount > 0 && amount !== scanned.amount;
+    setScanned({ text, amount: read && !typedByHand ? read.amount : scanned.amount });
+    if (source || typedByHand || !read || !read.amount) return setMessage(source ? null : 'Đã đính ảnh.');
+    fill(text);
+    setQuick('');
+    // Mục và ghi chú đã chọn trước đó thì giữ.
+    if (kind === 'expense' && categoryId) setCategoryId(categoryId);
+    if (typedNote) setNote(typedNote);
+  };
   const photoRow = (
-    <PhotoRow photos={photos} onRemove={(id) => setPhotos(photos.filter((x) => x !== id))} />
+    <PhotoRow photos={photos} busy={reading} onAdd={attach} onRemove={(id) => setPhotos(photos.filter((x) => x !== id))} />
   );
 
   const [often] = useState(() => (source ? [] : frequent(data, toDateString(today))));
@@ -324,6 +362,16 @@ export function EntrySheet(props: {
 
   return (
     <Sheet title={entry ? 'Sửa khoản' : 'Ghi khoản mới'} closeLabel="Huỷ" onClose={props.onClose} onSave={() => save(props.onClose)} round={round}>
+      {separate && picked && (
+        <ReceiptsSheet
+          data={data} receipts={picked} wallet={wallet} eventId={eventId}
+          onClose={() => setSeparate(false)}
+          onSaved={() => {
+            props.onSaved?.();
+            props.onClose();
+          }}
+        />
+      )}
       <Segmented options={KINDS} value={kind} onChange={changeKind} />
       {kind === 'debt' && <Segmented options={DEBT_TYPES} value={debtType} onChange={setDebtType} />}
       <ErrorText>{error}</ErrorText>
@@ -344,6 +392,15 @@ export function EntrySheet(props: {
               blurOnSubmit
             />
           </View>
+          <Divider />
+          {photoRow}
+          {picked && (
+            <View style={styles.often}>
+              <Text style={{ width: '100%', fontSize: 14, color: c.text }}>Bạn vừa chọn {picked.length} ảnh. Đây là:</Text>
+              <Button soft label={`${picked.length} hoá đơn riêng`} onPress={() => setSeparate(true)} />
+              <Button soft label="Một hoá đơn dài" onPress={() => join(picked)} />
+            </View>
+          )}
           {message && (
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
               {message}
@@ -463,7 +520,7 @@ export function EntrySheet(props: {
         </View>
       )}
       <Card>
-        {spending && source && photos.length > 0 && (
+        {spending && source && (
           <>
             {photoRow}
             <Divider />
