@@ -1,10 +1,10 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { onReminderDone } from '@/reminders';
 import { festivalsOn, lunarOf, lunarText, nextFestivals } from '@/schedule/lunar';
-import { addDays, clashes, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
+import { addDays, clashes, isDay, occurrencesOn, overdue, toDate, toDay, type Occurrence, type Task } from '@/schedule/model';
 import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, moveOccurrence, onTasksChanged, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
@@ -31,6 +31,13 @@ export default function LichScreen() {
   const [listing, setListing] = useState<'all' | 'week' | null>(null); // đang mở danh sách nào
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  // Trang chủ mở thẳng tới một ngày, ví dụ /lich?ngay=2026-12-31.
+  const { ngay } = useLocalSearchParams<{ ngay?: string }>();
+  useEffect(() => {
+    if (!ngay) return;
+    if (isDay(ngay)) setPicked(ngay === toDay(new Date()) ? null : ngay);
+    router.setParams({ ngay: undefined });
+  }, [ngay]);
 
   const refresh = useCallback(async () => {
     try {

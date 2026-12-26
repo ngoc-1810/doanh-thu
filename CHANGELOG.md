@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Đếm ngược tới ngày thi, hạn nộp, 26/12/2026
+
+- Mở một việc trong Lịch, bật Đếm ngược ở Trang chủ: Trang chủ hiện còn bao nhiêu ngày, ví dụ Còn 12 ngày.
+- Chạm một việc ở Trang chủ thì Lịch mở đúng ngày của việc đó.
+
 ## Nút Đăng xuất ở cuối tab Tài khoản, 26/12/2026
 
 - Nút Đăng xuất chuyển ra cuối tab Tài khoản, bấm hai lần để tránh chạm nhầm.

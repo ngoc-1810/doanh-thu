@@ -257,6 +257,16 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
             onChange={(early) => edit({ early: Number(early) })}
           />
         </View>
+        <Divider />
+        <View style={styles.row}>
+          <Text style={[text, { flex: 1 }]}>Đếm ngược ở Trang chủ</Text>
+          <Switch
+            accessibilityLabel="Đếm ngược ở Trang chủ"
+            value={!!task.pin}
+            onValueChange={(on) => edit({ pin: on ? 1 : 0 })}
+            trackColor={{ true: c.accent }}
+          />
+        </View>
       </Card>
       <ErrorText>{error}</ErrorText>
       {onDelete && !moved && (
