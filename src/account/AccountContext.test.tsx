@@ -32,7 +32,7 @@ test('từ Google quay về, kể cả khi iPhone đã đóng app: đăng nhập
     const reply = (status: number, json: object) => ({ status, json: async () => json });
     if (url.includes('oauth2')) return reply(200, { id_token: 'cua-google' });
     if (url.includes('signInWithIdp')) {
-      return reply(200, { localId: 'u1', email: 'thu@gmail.com', displayName: 'Thử', idToken: 't', refreshToken: 'r', expiresIn: '3600' });
+      return reply(200, { localId: 'u1', email: 'thu@gmail.com', displayName: 'Thử', photoUrl: 'https://anh/a=s96-c', idToken: 't', refreshToken: 'r', expiresIn: '3600' });
     }
     if (url.endsWith(':commit')) {
       commits.push(body!);
@@ -43,7 +43,7 @@ test('từ Google quay về, kể cả khi iPhone đã đóng app: đăng nhập
 
   const view = await render(<Page />, { wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider> });
   await waitFor(() => expect(screen.getByText('thu@gmail.com | Thử | đã lưu')).toBeTruthy(), { timeout: 8_000 }); // app gộp thay đổi 3 giây rồi mới lưu
-  expect(commits.some((x) => x.includes('info/profile'))).toBe(true);
+  expect(commits.find((x) => x.includes('info/profile'))).toContain('https://anh/a=s256-c');
   expect(commits.some((x) => x.includes('users/u1/data/0'))).toBe(true);
   await view.unmount();
 

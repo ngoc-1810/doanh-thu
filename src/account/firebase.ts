@@ -3,7 +3,9 @@ import { FIREBASE } from './config';
 import { split, type Remote } from './plan';
 
 export type Session = { uid: string; email: string; refreshToken: string };
-export type Profile = { name: string; phone: string; birthday: string };
+/** avatar: một biểu tượng, địa chỉ ảnh Google, hoặc trống thì hiện chữ đầu của tên. */
+export type Profile = { name: string; phone: string; birthday: string; avatar: string };
+export const BLANK_PROFILE: Profile = { name: '', phone: '', birthday: '', avatar: '' };
 
 /** Lỗi đã có câu tiếng Việt. code là mã của Firebase, hoặc OFFLINE. */
 export class FirebaseError extends Error {
@@ -23,6 +25,8 @@ const MESSAGES: Record<string, string> = {
   USER_DISABLED: 'Tài khoản này đã bị khoá.',
   TOKEN_EXPIRED: EXPIRED, INVALID_REFRESH_TOKEN: EXPIRED, USER_NOT_FOUND: EXPIRED,
   GOOGLE: 'Google chưa cho đăng nhập. Hãy bấm lại nút Đăng nhập bằng Google.',
+  NEED_PASSWORD: 'Email này đã có mật khẩu. Hãy đăng nhập bằng mật khẩu.',
+  CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Để chắc là bạn, hãy đăng xuất, đăng nhập lại rồi xoá tài khoản ngay sau đó.',
   RESOURCE_EXHAUSTED: 'Hôm nay đã lưu quá nhiều lần. App sẽ tự lưu lại sau.',
 };
 /** Những lỗi phải đăng nhập lại mới hết. */
@@ -74,13 +78,18 @@ export async function signIn(email: string, password: string, isNew: boolean): P
 }
 
 /** Đổi mã Google đưa thành phiên đăng nhập. Gmail trùng với tài khoản đã có thì vào đúng tài khoản đó. */
-export async function signInGoogle(exchange: object): Promise<{ session: Session; name: string }> {
+export async function signInGoogle(exchange: object): Promise<{ session: Session; name: string; avatar: string }> {
   const google = await call('https://oauth2.googleapis.com/token', exchange);
   const r = await auth('signInWithIdp', {
     postBody: `id_token=${google.id_token}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true,
   });
+  if (!r.idToken) throw new FirebaseError('NEED_PASSWORD'); // Firebase không tự gộp hai cách đăng nhập
   keep(r.localId, r.idToken, r.expiresIn);
-  return { session: { uid: r.localId, email: r.email, refreshToken: r.refreshToken }, name: r.displayName ?? '' };
+  return {
+    session: { uid: r.localId, email: r.email, refreshToken: r.refreshToken },
+    name: r.displayName ?? '',
+    avatar: (r.photoUrl ?? '').replace(/=s\d+-c$/, '=s256-c'), // Google đưa ảnh nhỏ, xin bản nét hơn
+  };
 }
 
 export const sendPasswordEmail = (email: string) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
@@ -94,6 +103,15 @@ async function idToken({ uid, refreshToken }: Session): Promise<string> {
   }
   return token!.value;
 }
+
+/** Email đã xác minh chưa. Tài khoản đã bị xoá thì báo phiên hết hạn. */
+export async function isVerified(s: Session): Promise<boolean> {
+  const { users } = await auth('lookup', { idToken: await idToken(s) });
+  return users[0].emailVerified === true;
+}
+
+export const sendVerifyEmail = async (s: Session) =>
+  auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: await idToken(s) });
 
 const root = () => `projects/${FIREBASE.projectId}/databases/(default)/documents`;
 const store = async (s: Session, path: string, body?: unknown) =>
@@ -159,8 +177,27 @@ export async function pull(s: Session, { parts, rev }: Remote): Promise<string> 
 
 export async function getProfile(s: Session): Promise<Profile | null> {
   const doc = await read(s, `/users/${s.uid}/info/profile`);
-  return doc && { name: '', phone: '', birthday: '', ...doc.values };
+  return doc && { ...BLANK_PROFILE, ...doc.values };
 }
 
 export const saveProfile = (s: Session, profile: Profile) =>
   store(s, ':commit', { writes: [{ update: { name: `${root()}/users/${s.uid}/info/profile`, fields: fields(profile) } }] });
+
+/** Đã bao nhiêu giây từ lần nhập mật khẩu hoặc chọn Google, theo đồng hồ máy chủ ghi trong mã phiên. */
+export function loginAge(jwt: string): number {
+  const text = atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
+  const time = (name: string) => Number(text.match(new RegExp(`"${name}":(\\d+)`))?.[1]);
+  return time('iat') - time('auth_time');
+}
+
+/** Xoá dữ liệu trên máy chủ rồi xoá tài khoản. Xét lần đăng nhập trước, để không xoá dữ liệu xong mới bị từ chối. */
+export async function deleteAccount(s: Session) {
+  token = null; // lấy mã mới để biết giờ máy chủ
+  const jwt = await idToken(s);
+  if (!(loginAge(jwt) < 240)) throw new FirebaseError('CREDENTIAL_TOO_OLD_LOGIN_AGAIN'); // Firebase chỉ cho trong khoảng 5 phút
+  const user = `${root()}/users/${s.uid}`;
+  const parts = Array.from({ length: (await getRemote(s))?.parts ?? 0 }, (_, i) => `${user}/data/${i}`);
+  await store(s, ':commit', { writes: [...parts, `${user}/info/profile`, user].map((name) => ({ delete: name })) });
+  await auth('delete', { idToken: jwt });
+  token = null;
+}
