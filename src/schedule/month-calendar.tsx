@@ -5,12 +5,12 @@ import { useColors } from '../theme';
 import { Card, IconButton } from '../ui';
 import { monthGrid, toDate, toDay, type Day } from './model';
 
-const NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const NAMES = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 type Mark = { label: string; view: ReactNode } | null; // label cho trình đọc màn hình, view hiện dưới số ngày
-type Props = { mark: (day: Day) => Mark; day: Day; today: Day; onPick: (day: Day) => void };
+type Props = { mark: (day: Day) => Mark; day: Day; today: Day; onPick: (day: Day) => void; weekStart?: number };
 
-export function MonthCalendar({ mark, day, today, onPick }: Props) {
+export function MonthCalendar({ mark, day, today, onPick, weekStart = 1 }: Props) {
   const c = useColors();
   const month = day.slice(0, 7);
   const [year, number] = month.split('-').map(Number);
@@ -33,12 +33,12 @@ export function MonthCalendar({ mark, day, today, onPick }: Props) {
         <IconButton icon="chevron-right" label="Tháng sau" onPress={() => move(1)} />
       </View>
       <View style={styles.grid}>
-        {NAMES.map((name) => (
+        {[...NAMES.slice(weekStart), ...NAMES.slice(0, weekStart)].map((name) => (
           <Text key={name} style={[styles.cell, styles.weekday, { color: c.muted }]}>
             {name}
           </Text>
         ))}
-        {monthGrid(day).map((d) => {
+        {monthGrid(day, weekStart).map((d) => {
           const marked = mark(d);
           const selected = d === day;
           const number = Number(d.slice(8));

@@ -74,7 +74,8 @@ export default function TrangChuScreen() {
     ...upcoming(tasks, now, 7).filter((o) => o.day !== today),
   ];
   const list = appointments.slice(0, 4);
-  const week = data ? spendingBars(data.transactions, periodOf('week', now)) : [];
+  const thisWeek = periodOf('week', now, 0, data ?? undefined);
+  const week = data ? spendingBars(data.transactions, thisWeek) : [];
   const recent = data ? entriesOf(data).slice(0, 3) : [];
   const openCalendar = () => router.navigate('/lich');
 
@@ -118,7 +119,7 @@ export default function TrangChuScreen() {
               }
             />
             <Card>
-              <SpendingChart bars={week} kind="week" />
+              <SpendingChart bars={week} period={thisWeek} />
             </Card>
           </View>
         )}

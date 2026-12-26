@@ -156,12 +156,12 @@ export function nextOccurrence(task: Task, now: Date): Occurrence | undefined {
     .find((o) => o.at > now && !o.done);
 }
 
-/** Các ô của lịch tháng chứa `day`: trọn tuần, từ thứ hai đến chủ nhật. */
-export function monthGrid(day: Day): Day[] {
+/** Các ô của lịch tháng chứa `day`: trọn tuần, bắt đầu từ `weekStart` (0 là chủ nhật, 1 là thứ hai). */
+export function monthGrid(day: Day, weekStart = 1): Day[] {
   const first = `${day.slice(0, 7)}-01`;
   const last = toDate(first);
   last.setMonth(last.getMonth() + 1, 0);
-  const lead = (toDate(first).getDay() + 6) % 7;
+  const lead = (toDate(first).getDay() - weekStart + 7) % 7;
   const cells = Math.ceil((lead + last.getDate()) / 7) * 7;
   return Array.from({ length: cells }, (_, i) => addDays(first, i - lead));
 }

@@ -9,27 +9,33 @@ import {
   balanceAt, entriesOf, formatVnd, toDateString, type Category, type FinanceData, type TransactionKind,
 } from '../finance/model';
 import { Press } from '../motion';
+import { DateField } from '../schedule/date-field';
+import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, Title } from '../ui';
+import {
+  Badge, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title,
+} from '../ui';
 import { Donut } from './Donut';
-import { fromDateString, isDateString, isMonthly, type Period, type PeriodKind, periodOf } from './period';
+import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
 import { SpendingChart } from './SpendingChart';
-import { isPartial, spendingBars, summarize, type CategorySpend, type Summary } from './summary';
+import { averageBefore, isPartial, spendingBars, summarize, type CategorySpend, type SpendingBar, type Summary } from './summary';
 
-const KIND_NAME: Record<PeriodKind, string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm' };
+const KIND_NAME: Record<Period['kind'], string> = { week: 'tuần', month: 'tháng', quarter: 'quý', year: 'năm', range: 'khoảng' };
+const MAX_BARS = 31; // nhiều cột hơn thì quá mảnh, không chạm được
 const KINDS = [
   { value: 'week', label: 'Tuần' },
   { value: 'month', label: 'Tháng' },
   { value: 'quarter', label: 'Quý' },
   { value: 'year', label: 'Năm' },
+  { value: 'range', label: 'Tự chọn' },
 ] as const;
 
 export function SummaryScreen() {
   const c = useColors();
   const { data, error } = useFinance();
   // Thông báo mở /tong-ket?kind=month&date=2026-12-01, nên kỳ đang xem nằm trên đường dẫn.
-  const params = useLocalSearchParams<{ kind?: string; date?: string }>();
-  const kind: PeriodKind = KINDS.find((k) => k.value === params.kind)?.value ?? 'week';
+  const params = useLocalSearchParams<{ kind?: string; date?: string; from?: string }>();
+  const kind: Period['kind'] = KINDS.find((k) => k.value === params.kind)?.value ?? 'week';
   const today = toDateString(new Date());
   const date = isDateString(params.date) ? params.date : today;
 
@@ -43,10 +49,24 @@ export function SummaryScreen() {
     );
   }
 
-  const period = periodOf(kind, fromDateString(date));
+  const from = isDateString(params.from) && params.from <= date ? params.from : periodOf('month', fromDateString(date), 0, data).from;
+  const period: Period = kind === 'range' ? { kind, from, to: date } : periodOf(kind, fromDateString(date), 0, data);
+  const days = daysIn({ from: period.from, to: period.to < today ? period.to : today }); // kỳ đang diễn ra thì chỉ tính đến nay
+  const bars = spendingBars(data.transactions, period);
   const summary = summarize(data.transactions, period, today);
   const before = `${isPartial(period, today) ? 'cùng lúc ' : ''}${KIND_NAME[kind]} trước`;
   const { previous } = summary;
+  const average = kind === 'month' ? averageBefore(data.transactions, period) : null;
+  const first = entriesOf(data).at(-1)?.date ?? today;
+  const line = (label: string, amount: number) => (
+    <>
+      <Divider />
+      <View style={[styles.block, styles.row]}>
+        <Text style={[styles.text, styles.flex, { color: c.text }]}>{label}</Text>
+        <Text style={[styles.amount, { color: c.text }]}>{formatVnd(amount)}</Text>
+      </View>
+    </>
+  );
   const balance = (label: string, day: string) => (
     <View style={styles.flex}>
       <Text style={[styles.small, { color: c.muted }]}>{label}</Text>
@@ -55,8 +75,9 @@ export function SummaryScreen() {
       </Text>
     </View>
   );
-  const move = (offset: number) =>
-    router.setParams({ kind, date: periodOf(kind, fromDateString(date), offset).from });
+  const move = (offset: number) => {
+    if (kind !== 'range') router.setParams({ kind, date: periodOf(kind, fromDateString(date), offset, data).from });
+  };
 
   return (
     <Screen>
@@ -67,21 +88,42 @@ export function SummaryScreen() {
           value={kind}
           onChange={(k) => router.setParams({ kind: k, date: today })}
         />
-        <View style={styles.period}>
-          <IconButton icon="chevron-left" label={`Xem ${KIND_NAME[kind]} trước`} onPress={() => move(-1)} />
-          <View style={styles.flex}>
-            <Text style={[styles.periodName, { color: c.text }]}>{periodName(period)}</Text>
-            {period.from <= today && today <= period.to && (
-              <Text style={[styles.middle, { color: c.muted }]}>Đang diễn ra, số liệu tính đến nay</Text>
+        {kind === 'range' ? (
+          <View style={styles.range}>
+            <Text style={[styles.small, { color: c.muted }]}>Từ</Text>
+            <DateField
+              mode="date" day={from} time="00:00" onTime={() => {}} max={new Date()}
+              onDay={(day) => router.setParams({ from: day, date: day > date ? day : date })}
+            />
+            <Text style={[styles.small, { color: c.muted }]}>đến</Text>
+            <DateField
+              mode="date" day={date} time="00:00" onTime={() => {}} max={new Date()}
+              onDay={(day) => router.setParams({ from: day < from ? day : from, date: day })}
+            />
+            {(from !== first || date !== today) && (
+              <TextButton label="Từ trước đến nay" onPress={() => router.setParams({ from: first, date: today })} />
             )}
           </View>
-          <IconButton
-            icon="chevron-right"
-            label={`Xem ${KIND_NAME[kind]} sau`}
-            onPress={() => move(1)}
-            disabled={period.to >= today}
-          />
-        </View>
+        ) : (
+          <View style={styles.period}>
+            <IconButton icon="chevron-left" label={`Xem ${KIND_NAME[kind]} trước`} onPress={() => move(-1)} />
+            <View style={styles.flex}>
+              <Text style={[styles.periodName, { color: c.text }]}>{periodName(period)}</Text>
+              {kind !== 'week' && !period.from.endsWith('-01') && (
+                <Text style={[styles.middle, { color: c.muted }]}>{dates(period)}</Text>
+              )}
+              {period.from <= today && today <= period.to && (
+                <Text style={[styles.middle, { color: c.muted }]}>Đang diễn ra, số liệu tính đến nay</Text>
+              )}
+            </View>
+            <IconButton
+              icon="chevron-right"
+              label={`Xem ${KIND_NAME[kind]} sau`}
+              onPress={() => move(1)}
+              disabled={period.to >= today}
+            />
+          </View>
+        )}
 
         <Hero>
           <View style={styles.block}>
@@ -98,6 +140,8 @@ export function SummaryScreen() {
           <Figure label="Tổng thu" color={c.income} now={summary.income} before={previous.income} than={before} />
           <Divider />
           <Figure label="Tổng chi" color={c.danger} now={summary.expense} before={previous.expense} than={before} />
+          {line('Chi trung bình mỗi ngày', Math.round(summary.expense / Math.max(1, days)))}
+          {average !== null && line('Trung bình các tháng trước', average)}
           <Divider />
           <View style={[styles.block, styles.row]}>
             {balance('Số dư đầu kỳ', previous.period.to)}
@@ -105,14 +149,16 @@ export function SummaryScreen() {
           </View>
         </Card>
 
-        {(summary.expense > 0 || (isMonthly(kind) && summary.income > 0)) && (
+        {bars.length <= MAX_BARS && (summary.expense > 0 || (isMonthly(period) && summary.income > 0)) && (
           <View>
-            <SectionTitle title={isMonthly(kind) ? 'Thu chi theo tháng' : 'Chi theo ngày'} />
+            <SectionTitle title={isMonthly(period) ? 'Thu chi theo tháng' : 'Chi theo ngày'} />
             <Card>
-              <SpendingChart key={period.from} bars={spendingBars(data.transactions, period)} kind={kind} />
+              <SpendingChart key={`${period.from}${period.to}`} bars={bars} period={period} />
             </Card>
           </View>
         )}
+
+        {bars.length <= MAX_BARS && <BalanceCard data={data} bars={bars} period={period} today={today} />}
 
         <CategoryList title="Chi theo khoản nhỏ" kind="expense" data={data} summary={summary} />
         {summary.sources.length > 0 && (
@@ -120,6 +166,22 @@ export function SummaryScreen() {
         )}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Số dư thay đổi ra sao trong kỳ, tính đến hôm nay. */
+function BalanceCard({ data, bars, period, today }: { data: FinanceData; bars: SpendingBar[]; period: Period; today: string }) {
+  const balances = bars.filter((b) => b.from <= today).map((b, i) => ({
+    from: b.from, income: 0, amount: balanceAt(data, bars[i + 1] ? addDays(bars[i + 1].from, -1) : period.to),
+  }));
+  if (balances.length < 2 || balances.every((b) => b.amount === 0)) return null;
+  return (
+    <View>
+      <SectionTitle title="Số dư" />
+      <Card>
+        <SpendingChart key={`${period.from}${period.to}`} balance bars={balances} period={period} />
+      </Card>
+    </View>
   );
 }
 
@@ -190,7 +252,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
             <Card>
               <SpendingChart
                 bars={spendingBars(data.transactions.filter((t) => t.categoryId === picked), period)}
-                kind={period.kind}
+                period={period}
               />
             </Card>
           )}
@@ -247,18 +309,24 @@ function change(now: number, before: number): string {
 }
 
 function periodName({ kind, from, to }: Period): string {
-  const [year, month, day] = from.split('-');
+  const [year, month] = from.split('-');
   if (kind === 'year') return `Năm ${year}`;
   if (kind === 'quarter') return `Quý ${Math.ceil(Number(month) / 3)}/${year}`;
   if (kind === 'month') return `Tháng ${Number(month)}/${year}`;
+  return dates({ from, to });
+}
+
+function dates({ from, to }: { from: string; to: string }): string {
+  const [year, month, day] = from.split('-');
   const [toYear, toMonth, toDay] = to.split('-');
-  return `${day}/${month} đến ${toDay}/${toMonth}/${toYear}`;
+  return `${day}/${month}${toYear === year ? '' : `/${year}`} đến ${toDay}/${toMonth}/${toYear}`;
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   content: { paddingHorizontal: 16, paddingBottom: 40 + TAB_SPACE, gap: 12 },
+  range: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 60 },
   period: { flexDirection: 'row', alignItems: 'center', minHeight: 60 },
   periodName: { fontSize: 18, fontWeight: '700', textAlign: 'center' },
   middle: { fontSize: 14, textAlign: 'center' },

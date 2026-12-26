@@ -1,5 +1,5 @@
 import { toDateString, type Transaction } from '../finance/model';
-import { fromDateString, isMonthly, type Period, periodOf, sameDayBefore } from './period';
+import { fromDateString, isMonthly, type Period, periodBefore, periodOf, sameDayBefore } from './period';
 
 type Totals = { income: number; expense: number; net: number };
 
@@ -43,7 +43,12 @@ export function spendingBars(transactions: readonly Transaction[], period: Perio
   const bars: SpendingBar[] = [];
   const step = (n: number) => {
     const start = fromDateString(period.from);
-    if (isMonthly(period.kind)) return periodOf('month', start, n);
+    if (isMonthly(period)) {
+      // Quý và năm chia theo đúng ngày bắt đầu tháng đã chọn, khoảng tự chọn chia theo tháng dương.
+      const month = periodOf('month', start, n, { monthStart: period.kind === 'range' ? 1 : start.getDate() });
+      // Khoảng tự chọn có thể bắt đầu hoặc kết thúc giữa tháng.
+      return { from: month.from < period.from ? period.from : month.from, to: month.to > period.to ? period.to : month.to };
+    }
     start.setDate(start.getDate() + n);
     const day = toDateString(start);
     return { from: day, to: day };
@@ -53,6 +58,14 @@ export function spendingBars(transactions: readonly Transaction[], period: Perio
     bars.push({ from: bar.from, amount: expense, income });
   }
   return bars;
+}
+
+/** Mức chi trung bình của tối đa 3 tháng trước, chỉ tính từ tháng bắt đầu ghi. Chưa có tháng nào thì null. */
+export function averageBefore(transactions: readonly Transaction[], period: Period): number | null {
+  const first = transactions.reduce((min, t) => (t.date < min ? t.date : min), period.from);
+  const spent: number[] = [];
+  for (let p = periodBefore(period); spent.length < 3 && p.to >= first; p = periodBefore(p)) spent.push(totals(transactions, p).expense);
+  return spent.length ? Math.round(spent.reduce((a, b) => a + b) / spent.length) : null;
 }
 
 function rank(now: Map<string | null, number>, before: Map<string | null, number>): CategorySpend[] {
@@ -67,11 +80,11 @@ function rank(now: Map<string | null, number>, before: Map<string | null, number
 
 /** Có `today` nằm giữa kỳ thì chỉ so với kỳ trước tính đến cùng lúc đó, vì so với cả kỳ trước thì lúc nào cũng ra giảm. */
 export function summarize(transactions: readonly Transaction[], period: Period, today?: string): Summary {
-  const previousPeriod = periodOf(period.kind, fromDateString(period.from), -1);
+  const previousPeriod = periodBefore(period);
   const { spent, earned, ...current } = totals(transactions, period);
   const { spent: previousSpent, earned: previousEarned, ...previous } = totals(transactions, {
     from: previousPeriod.from,
-    to: today && isPartial(period, today) ? sameDayBefore(period.kind, fromDateString(today)) : previousPeriod.to,
+    to: today && period.kind !== 'range' && isPartial(period, today) ? sameDayBefore(period.kind, fromDateString(today)) : previousPeriod.to,
   });
   return {
     period,

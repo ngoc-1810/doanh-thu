@@ -3,16 +3,20 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Badge, Card, Divider, Progress, SectionTitle, TextButton } from '../ui';
+import { fromDateString, periodOf } from '../summary/period';
+import { Badge, Card, Divider, IconButton, Progress, SectionTitle, TextButton } from '../ui';
 import { monthBudget } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
 
-/** Ngân sách tháng này: tổng còn được chi, và các khoản sắp hết; mở ra mới hiện đủ. Chưa đặt thì không hiện gì. */
+/** Ngân sách tháng này: tổng còn được chi, và các khoản sắp hết; mở ra mới hiện đủ. Lùi được về các tháng trước. Chưa đặt thì không hiện gì. */
 export function BudgetCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [all, setAll] = useState(false);
-  const { lines, budget, spent, daysLeft, perDay } = monthBudget(data, new Date());
+  const [offset, setOffset] = useState(0);
+  const now = new Date();
+  const period = periodOf('month', now, offset, data);
+  const { lines, budget, spent, daysLeft, perDay } = monthBudget(data, offset ? fromDateString(period.to) : now);
   if (!budget) return null;
   const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
@@ -25,17 +29,23 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   return (
     <>
       <SectionTitle
-        title="Ngân sách tháng này"
-        right={<TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan?mo=expense')} />}
+        title={offset ? `Ngân sách ${Number(period.from.slice(5, 7))}/${period.from.slice(0, 4)}` : 'Ngân sách tháng này'}
+        right={
+          <View style={{ flexDirection: 'row' }}>
+            <IconButton icon="chevron-left" label="Ngân sách tháng trước" onPress={() => setOffset(offset - 1)} />
+            <IconButton icon="chevron-right" label="Ngân sách tháng sau" disabled={offset === 0} onPress={() => setOffset(offset + 1)} />
+            <TextButton label="Sửa" onPress={() => router.navigate('/tai-khoan?mo=expense')} />
+          </View>
+        }
       />
       <Card>
         <View style={styles.block}>
             <Text style={[styles.total, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
             {bar(budget, spent, c.accent)}
             <Text style={[styles.small, { color: c.muted }]}>
-              Đã chi {formatVnd(spent)} trong {formatVnd(budget)}.{'\n'}
-              {daysLeft ? `Còn ${daysLeft} ngày` : 'Hôm nay là ngày cuối tháng'}
-              {perDay > 0 && `, nên chi tối đa ${formatVnd(perDay)} mỗi ngày`}.
+              Đã chi {formatVnd(spent)} trong {formatVnd(budget)}.
+              {offset === 0 &&
+                `\n${daysLeft ? `Còn ${daysLeft} ngày` : 'Hôm nay là ngày cuối tháng'}${perDay > 0 ? `, nên chi tối đa ${formatVnd(perDay)} mỗi ngày` : ''}.`}
             </Text>
         </View>
         {shown.map(({ category, budget, spent }) => {

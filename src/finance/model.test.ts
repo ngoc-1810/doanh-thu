@@ -1,5 +1,4 @@
-import {
-  addDebt, addRecurring, balanceAt, editRecurring, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
+import { mergeCategory, addDebt, addRecurring, balanceAt, editRecurring, moveCategoryFirst, addTransaction, addTransfer, applyRecurring, debtsByPerson, describeEntry, EMPTY_DATA, entriesOf, formatVnd, parseSaved, parseVnd,
   removeCategory, removeEntry, removeEvent, removeWallet, savingPerMonth, saveCategory, saveEvent, searchEntries, setWallets, shortVnd, totalBalance, walletBalances, walletsOf,
   type EntryFilter, type FinanceData, type Transaction,
 } from './model';
@@ -367,4 +366,16 @@ test('khoản không tính vào báo cáo vẫn trừ ví, và còn nguyên sau 
   });
   expect(walletBalances(data).cash).toBe(-90_000);
   expect(parseSaved(JSON.stringify(data)).transactions[0].unreported).toBe(true);
+});
+
+test('gộp mục: khoản đã ghi và khoản lặp lại chuyển theo, tổng tiền không đổi, không gộp lẫn thu với chi', () => {
+  const input = { kind: 'expense', amount: 20_000, wallet: 'cash', categoryId: 'sua', note: '', date: '2026-12-22' } as const;
+  const before = addRecurring(addTransaction(parseSaved(null), input), input, 'month', '2026-12-22');
+  const after = mergeCategory(before, 'sua', 'khac');
+  expect(after.transactions.map((t) => t.categoryId)).toEqual(['khac', 'khac']);
+  expect(after.recurring![0].categoryId).toBe('khac');
+  expect(after.categories.find((c) => c.id === 'sua')!.deleted).toBe(true);
+  expect(walletBalances(after)).toEqual(walletBalances(before));
+  expect(() => mergeCategory(before, 'sua', 'thu-khac')).toThrow('Hãy chọn mục khác');
+  expect(() => mergeCategory(before, 'sua', 'sua')).toThrow('Hãy chọn mục khác');
 });

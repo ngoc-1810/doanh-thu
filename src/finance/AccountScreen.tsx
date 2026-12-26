@@ -18,9 +18,10 @@ import { EventsCard } from './EventsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
 import { GoalsCard } from './GoalsCard';
-import { debtsByPerson, formatVnd, setMonthBudget, totalBalance, type FinanceData } from './model';
+import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, totalBalance, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
+import { SettingsCard } from './SettingsCard';
 import { UpdateCard } from './UpdateCard';
 import { WalletsCard } from './WalletsCard';
 
@@ -42,7 +43,7 @@ export function AccountScreen() {
             title: 'Tiền của tôi',
             pages: [
               {
-                id: 'wallets', title: 'Ví và quỹ', icon: 'wallet', color: '#A65A00', value: formatVnd(totalBalance(data)),
+                id: 'wallets', title: 'Ví và quỹ', icon: 'wallet', color: '#A65A00', value: shownVnd(data, totalBalance(data)),
                 body: <><WalletsCard data={data} /><GoalsCard data={data} /></>,
               },
               {
@@ -85,6 +86,7 @@ export function AccountScreen() {
         ...(data
           ? [
               { id: 'export', title: 'Xuất file Excel', icon: 'file-export' as const, color: '#4F6470', body: <ExportCard data={data} /> },
+              { id: 'settings', title: 'Cài đặt', icon: 'cog' as const, color: '#4F6470', body: <SettingsCard data={data} /> },
             ]
           : []),
         { id: 'update', title: 'Cập nhật app', icon: 'refresh', color: '#1E7A3C', body: <UpdateCard /> },

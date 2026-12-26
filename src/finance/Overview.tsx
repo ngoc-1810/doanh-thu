@@ -5,12 +5,14 @@ import { Press } from '../motion';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { Hero, Icon } from '../ui';
-import { formatVnd, toDateString, totalBalance, type FinanceData } from './model';
+import { useFinance } from './FinanceContext';
+import { shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 
 /** Tổng tiền và thu chi tháng này. Chạm để sang Tổng kết. */
 export function Overview({ data }: { data: FinanceData }) {
+  const { update } = useFinance();
   const total = totalBalance(data);
-  const month = summarize(data.transactions, periodOf('month', new Date()));
+  const month = summarize(data.transactions, periodOf('month', new Date(), 0, data));
   const figure = (label: string, value: number, icon: 'arrow-up' | 'arrow-down') => (
     <View style={styles.flex}>
       <View style={styles.figureLabel}>
@@ -18,41 +20,53 @@ export function Overview({ data }: { data: FinanceData }) {
         <Text style={styles.heroText}>{label}</Text>
       </View>
       <Text style={styles.figure} adjustsFontSizeToFit numberOfLines={1}>
-        {formatVnd(value)}
+        {shownVnd(data, value)}
       </Text>
     </View>
   );
   return (
-    <Press
-      accessibilityRole="button"
-      accessibilityHint="Xem tổng kết tháng này"
-      onPress={() =>
-        router.navigate({ pathname: '/tong-ket', params: { kind: 'month', date: toDateString(new Date()) } })
-      }
-    >
-      <Hero>
-        <View style={styles.block}>
-          <Text style={styles.heroText}>Tổng tiền hiện có</Text>
-          <Text
-            style={styles.total}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            {formatVnd(total)}
-          </Text>
-        </View>
-        <View style={styles.heroLine} />
-        <View style={[styles.block, styles.month]}>
-          {figure('Chi tháng này', month.expense, 'arrow-up')}
-          {figure('Thu tháng này', month.income, 'arrow-down')}
-        </View>
-      </Hero>
-    </Press>
+    <View>
+      <Press
+        accessibilityRole="button"
+        accessibilityHint="Xem tổng kết tháng này"
+        onPress={() =>
+          router.navigate({ pathname: '/tong-ket', params: { kind: 'month', date: toDateString(new Date()) } })
+        }
+      >
+        <Hero>
+          <View style={styles.block}>
+            <Text style={styles.heroText}>Tổng tiền hiện có</Text>
+            <Text
+              style={styles.total}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              {shownVnd(data, total)}
+            </Text>
+          </View>
+          <View style={styles.heroLine} />
+          <View style={[styles.block, styles.month]}>
+            {figure('Chi tháng này', month.expense, 'arrow-up')}
+            {figure('Thu tháng này', month.income, 'arrow-down')}
+          </View>
+        </Hero>
+      </Press>
+      {/* Nằm ngoài thẻ, vì nút không được lồng trong nút. */}
+      <Press
+        accessibilityRole="button"
+        accessibilityLabel={data.hideMoney ? 'Hiện số tiền' : 'Ẩn số tiền'}
+        onPress={() => update((d) => ({ ...d, hideMoney: !d.hideMoney }))}
+        style={styles.eye}
+      >
+        <Icon name={data.hideMoney ? 'eye-off' : 'eye'} color="#fff" size={24} />
+      </Press>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
+  eye: { position: 'absolute', top: 4, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: '#fff' },
   block: { paddingVertical: 12, gap: 2 },
   month: { flexDirection: 'row', gap: 16 },

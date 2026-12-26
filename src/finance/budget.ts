@@ -1,12 +1,12 @@
-import { fromDateString, periodOf } from '../summary/period';
+import { daysIn, fromDateString, periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
-import { formatVnd, type Category, type FinanceData } from './model';
+import { formatVnd, toDateString, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
 
 /** Ngân sách của tháng chứa `today`. Có đặt ngân sách cả tháng thì tính mọi khoản chi; không thì chỉ cộng các khoản nhỏ có đặt. */
 export function monthBudget(data: FinanceData, today: Date) {
-  const period = periodOf('month', today);
+  const period = periodOf('month', today, 0, data);
   const { categories: spends, expense } = summarize(data.transactions, period);
   const lines: BudgetLine[] = data.categories
     .filter((category) => category.budget && !category.deleted)
@@ -16,7 +16,7 @@ export function monthBudget(data: FinanceData, today: Date) {
       spent: spends.find((s) => s.categoryId === category.id)?.amount ?? 0,
     }));
   const sum = (key: 'budget' | 'spent') => lines.reduce((total, line) => total + line[key], 0);
-  const daysLeft = fromDateString(period.to).getDate() - today.getDate();
+  const daysLeft = daysIn({ from: toDateString(today), to: period.to }) - 1;
   const budget = data.budget || sum('budget');
   const spent = data.budget ? expense : sum('spent');
   // Mức nên chi mỗi ngày, tính cả hôm nay.
@@ -27,7 +27,7 @@ export function monthBudget(data: FinanceData, today: Date) {
 export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
   const { lines, budget, spent } = monthBudget(data, fromDateString(date));
   const line = lines.find((l) => l.category.id === categoryId);
-  const month = `tháng ${Number(date.slice(5, 7))}`;
+  const month = `tháng ${Number(periodOf('month', fromDateString(date), 0, data).from.slice(5, 7))}`;
   const notice = (name: string, budget: number, spent: number) => {
     const left = budget - spent - amount;
     if (left < 0) return { over: true, text: `Vượt ngân sách ${name}${month}: ${formatVnd(-left)}.` };

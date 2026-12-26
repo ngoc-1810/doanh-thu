@@ -3,23 +3,24 @@ import { Platform } from 'react-native';
 
 import type { Debt, Transaction } from '../finance/model';
 import { SUMMARY_CHANNEL } from '../notifications';
+import type { Starts } from './period';
 import { planReminders, REMINDER_ID_PREFIX } from './reminders';
 
 let queue: Promise<void> = Promise.resolve();
 
 /** Thay toàn bộ thông báo tổng kết và hẹn trả nợ đang chờ bằng bản tính từ dữ liệu hiện tại. */
-export function syncReminders(transactions: readonly Transaction[], debts: Debt[] = []): Promise<void> {
+export function syncReminders(transactions: readonly Transaction[], debts: Debt[] = [], starts?: Starts): Promise<void> {
   // Chạy lần lượt để hai lần gọi sát nhau không đặt trùng hay giữ lại con số cũ.
-  const run = queue.then(() => replaceReminders(transactions, debts));
+  const run = queue.then(() => replaceReminders(transactions, debts, starts));
   queue = run.catch(() => {});
   return run;
 }
 
-async function replaceReminders(transactions: readonly Transaction[], debts: Debt[]) {
+async function replaceReminders(transactions: readonly Transaction[], debts: Debt[], starts?: Starts) {
   if (Platform.OS === 'web') return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
 
-  const plan = planReminders(transactions, debts, new Date());
+  const plan = planReminders(transactions, debts, new Date(), starts);
   for (const { id, at, title, body, url } of plan) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,

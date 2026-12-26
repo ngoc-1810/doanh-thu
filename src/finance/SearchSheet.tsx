@@ -27,11 +27,11 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   const [wallet, setWallet] = useState<string>();
   const [categoryId, setCategoryId] = useState<string>();
   const [time, setTime] = useState<(typeof TIMES)[number]['value']>('all');
-  const [custom, setCustom] = useState(() => periodOf('month', new Date()));
+  const [custom, setCustom] = useState(() => periodOf('month', new Date(), 0, data));
   const [open, setOpen] = useState<string | null>(null);
 
   const range: { from?: string; to?: string } =
-    time === 'all' ? {} : time === 'custom' ? custom : periodOf('month', new Date(), time === 'last' ? -1 : 0);
+    time === 'all' ? {} : time === 'custom' ? custom : periodOf('month', new Date(), time === 'last' ? -1 : 0, data);
   const filter = { wallet, categoryId, from: range.from, to: range.to };
   const filtering = query.trim() !== '' || Object.values(filter).some(Boolean);
   const found = searchEntries(data, query, filter);

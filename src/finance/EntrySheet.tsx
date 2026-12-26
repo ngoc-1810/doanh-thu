@@ -74,8 +74,13 @@ export function EntrySheet(props: {
   const [every, setEvery] = useState<Every | 'none'>('none');
   const [note, setNote] = useState(source?.note ?? prefill?.note ?? '');
   const [date, setDate] = useState(() => source?.date ?? prefill?.date ?? toDateString(today));
-  const [eventId, setEventId] = useState(transaction?.eventId ?? prefill?.eventId);
+  const [eventId, setEventId] = useState(
+    source ? transaction?.eventId : (prefill?.eventId ?? data.events?.find((e) => e.id === data.travelId && !e.ended)?.id),
+  );
   const [unreported, setUnreported] = useState(!!transaction?.unreported);
+  const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
+  // Phần tách sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
+  const [part, setPart] = useState<{ amount: number; categoryId: string | null } | null>(null);
   const [quick, setQuick] = useState('');
   const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
   const [message, setMessage] = useState<string | null>(null);
@@ -94,7 +99,8 @@ export function EntrySheet(props: {
         // Sửa là thay khoản cũ bằng khoản mới cùng id, nên đổi được cả loại thu, chi, chuyển tiền.
         const rest = entry ? removeEntry(d, entry.id) : d;
         if (kind === 'transfer') {
-          return addTransfer(rest, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
+          const paid = fee > 0 ? addTransaction(rest, { kind: 'expense', amount: fee, wallet, categoryId: 'khac', note: 'Phí chuyển tiền', date }) : rest;
+          return addTransfer(paid, { from: wallet, to: toWallet ?? '', amount, note, date }, entry?.id);
         }
         if (kind === 'debt') {
           return addDebt(
@@ -102,6 +108,12 @@ export function EntrySheet(props: {
           );
         }
         const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined };
+        if ((part?.amount || part?.categoryId) && every === 'none') {
+          if (!part.amount) throw new Error('Hãy nhập số tiền tách.');
+          if (part.amount >= amount) throw new Error('Phần tách phải nhỏ hơn số tiền của cả khoản.');
+          if (!part.categoryId || part.categoryId === categoryId) throw new Error('Hãy chọn mục khác cho phần tách.');
+          return addTransaction(addTransaction(rest, { ...input, ...part }), { ...input, amount: amount - part.amount }, entry?.id);
+        }
         return every === 'none'
           ? addTransaction(rest, input, entry?.id)
           : addRecurring(rest, input, every, toDateString(new Date()));
@@ -123,6 +135,7 @@ export function EntrySheet(props: {
     setQuick('');
     setEvery('none');
     setUnreported(false);
+    setPart(null);
     setError(null);
     setRound(round + 1);
     setMessage('Đã lưu. Ghi khoản tiếp theo.');
@@ -168,7 +181,10 @@ export function EntrySheet(props: {
   const changeKind = (next: EntryKind) => {
     setKind(next);
     setAddingCategory(false);
-    if (next !== kind) setCategoryId(null);
+    if (next !== kind) {
+      setCategoryId(null);
+      setPart(null);
+    }
   };
 
   const fill = (text: string) => {
@@ -278,7 +294,7 @@ export function EntrySheet(props: {
   const spending = kind === 'expense' || kind === 'income';
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
   const notice =
-    kind === 'expense' && !unreported && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
+    kind === 'expense' && !unreported && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount - (part?.amount ?? 0), date);
   const walletLabel =
     kind === 'transfer'
       ? 'Từ ví'
@@ -423,6 +439,17 @@ export function EntrySheet(props: {
           <>
             {walletRow('to', 'Đến ví', toWallet, setToWallet)}
             <Divider />
+            {!entry && (
+              <>
+                <View style={styles.row}>
+                  <Badge icon="cash-minus" color="#A8442A" size={36} />
+                  <Text style={[styles.flex, styles.text, { color: c.text }]}>Phí chuyển</Text>
+                  <MoneyInput label="Phí chuyển" style={[styles.small, { color: c.text }]} value={fee} onChange={setFee} />
+                  <Text style={[styles.text, { color: c.text }]}>đ</Text>
+                </View>
+                <Divider />
+              </>
+            )}
           </>
         )}
         {kind === 'debt' && (
@@ -480,6 +507,41 @@ export function EntrySheet(props: {
           <>
             <Divider />
             {eventRow}
+            {every === 'none' && (
+              <>
+                <Divider />
+                <Row
+                  label="Tách một phần sang mục khác"
+                  icon="call-split"
+                  color="#6A4BB0"
+                  expanded={!!part}
+                  onPress={() => setPart(part ? null : { amount: 0, categoryId: null })}
+                />
+              </>
+            )}
+            {every === 'none' && part && (
+              <View style={styles.wallets}>
+                <View style={styles.row}>
+                  <Text style={[styles.flex, styles.text, { color: c.text }]}>Số tiền tách</Text>
+                  <MoneyInput
+                    label="Số tiền tách" style={[styles.small, { color: c.text }]} value={part.amount}
+                    onChange={(value) => setPart({ ...part, amount: value })}
+                  />
+                  <Text style={[styles.text, { color: c.text }]}>đ</Text>
+                </View>
+                <View accessibilityRole="radiogroup">
+                  {data.categories
+                    .filter((x) => !x.deleted && !!x.income === (kind === 'income') && x.id !== categoryId)
+                    .filter((x) => !part.categoryId || part.categoryId === categoryId || x.id === part.categoryId)
+                    .map((x) => (
+                      <OptionRow
+                        key={x.id} label={x.name} {...lookOf(x)} selected={x.id === part.categoryId}
+                        onPress={() => setPart({ ...part, categoryId: part.categoryId === x.id ? null : x.id })}
+                      />
+                    ))}
+                </View>
+              </View>
+            )}
             <Divider />
             <View style={styles.row}>
               <Badge icon="chart-donut" color="#4F6470" size={36} />
@@ -563,6 +625,7 @@ const styles = StyleSheet.create({
   amount: { fontSize: 34, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
   note: { minHeight: 44 },
+  small: { fontSize: 16, minHeight: 44, width: 100, textAlign: 'right' },
   repeats: { paddingBottom: 12, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tile: {

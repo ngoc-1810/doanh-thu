@@ -90,11 +90,16 @@ export type FinanceData = {
   recurring?: Recurring[];
   events?: Event[];
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
+  monthStart?: number; // ngày bắt đầu tháng, 1 đến 28; không có là 1
+  weekStart?: number; // thứ bắt đầu tuần: 0 là chủ nhật; không có là 1, thứ hai
+  hideMoney?: boolean; // che số tiền ở Trang chủ và Thu chi
+  travelId?: string; // chuyến đi đang bật: khoản mới tự gắn vào chuyến này
   hasPresets?: boolean; // đã thêm các khoản nhỏ có sẵn, không thêm lại nữa
   hasIncomePresets?: boolean; // như trên, với mục thu
 };
 
 export const CASH = 'cash';
+export const MAX_MONTH_START = 28; // tháng nào cũng có ngày này
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
 export const MAX_AMOUNT = 999_999_999_999;
@@ -471,6 +476,7 @@ export function saveEvent(data: FinanceData, input: Event): FinanceData {
 export function removeEvent(data: FinanceData, id: string): FinanceData {
   return {
     ...data,
+    travelId: data.travelId === id ? undefined : data.travelId,
     events: data.events?.filter((e) => e.id !== id),
     transactions: data.transactions.map((t) => (t.eventId === id ? { ...t, eventId: undefined } : t)),
   };
@@ -479,6 +485,16 @@ export function removeEvent(data: FinanceData, id: string): FinanceData {
 /** Xoá khoản nhỏ khỏi danh sách chọn. Khoản đã ghi, khoản lặp lại và số dư không đổi. */
 export function removeCategory(data: FinanceData, id: string): FinanceData {
   return { ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, deleted: true } : c)) };
+}
+
+/** Chuyển mọi khoản đã ghi và khoản lặp lại của mục `from` sang mục `to`, rồi bỏ mục `from`. */
+export function mergeCategory(data: FinanceData, from: string, to: string): FinanceData {
+  const kindOf = (id: string) => data.categories.find((c) => c.id === id && !c.deleted);
+  if (from === to || !kindOf(from) || !kindOf(to) || !!kindOf(from)!.income !== !!kindOf(to)!.income) {
+    throw new Error('Hãy chọn mục khác để gộp vào.');
+  }
+  const move = <T extends { categoryId: string | null }>(t: T): T => (t.categoryId === from ? { ...t, categoryId: to } : t);
+  return removeCategory({ ...data, transactions: data.transactions.map(move), recurring: data.recurring?.map(move) }, from);
 }
 
 /** Thêm các khoản nhỏ có sẵn vào dữ liệu lưu từ bản cũ, đúng một lần. Tên người dùng đã đặt thì bỏ qua. */
@@ -508,6 +524,9 @@ export function formatVnd(amount: number): string {
 }
 
 /** 45000 -> "45k", 1250000 -> "1,3tr", 2000000000 -> "2tỷ". Chỉ dùng ở chỗ hẹp như ô lịch. */
+/** Số tiền ở chỗ dễ bị người khác nhìn thấy, che đi khi người dùng bấm hình con mắt. */
+export const shownVnd = (data: FinanceData, amount: number) => (data.hideMoney ? '••••••' : formatVnd(amount));
+
 export function shortVnd(amount: number): string {
   // 999.500 trở lên làm tròn thành 1000k, nên chuyển sang tr.
   const [unit, name] = amount >= 999_500_000 ? [1e9, 'tỷ'] : amount >= 999_500 ? [1e6, 'tr'] : [1e3, 'k'];
@@ -540,6 +559,8 @@ export function parseSaved(json: string | null): FinanceData {
     ) &&
     allWallets(data).every((w) => hasWallet(data, w.id) && (w.goalDate === undefined || isDate(w.goalDate))) &&
     isMoney(data.budget ?? 0) &&
+    isMoney(data.monthStart ?? 1) && (data.monthStart ?? 1) >= 1 && (data.monthStart ?? 1) <= MAX_MONTH_START &&
+    [0, 1].includes(data.weekStart ?? 1) &&
     (data.events ?? []).every(isPlan) &&
     [data.transactions, data.transfers, data.debts ?? []].every(
       (list) =>

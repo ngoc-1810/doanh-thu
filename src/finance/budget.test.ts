@@ -55,3 +55,13 @@ test('ngân sách cả tháng tính mọi khoản chi, vượt cả tháng thì 
   expect(notice('khac', 10_000)).toBe('Sắp hết. Ngân sách tháng 12 còn 90.000 đ.');
   expect(monthBudget(setMonthBudget(data, 0), new Date(2026, 11, 25)).budget).toBe(300_000);
 });
+
+test('tháng bắt đầu ngày 5 thì ngân sách tính theo tháng đó', () => {
+  let data = { ...setMonthBudget(EMPTY_DATA, 310_000), monthStart: 5 };
+  data = addTransaction(data, spend('khac', 50_000, '2026-12-04')) as typeof data;
+  data = addTransaction(data, spend('khac', 10_000, '2027-01-02')) as typeof data;
+  expect(monthBudget(data, new Date(2026, 11, 26))).toMatchObject({ spent: 10_000, daysLeft: 9, perDay: 30_000 });
+  expect(budgetNotice(data, 'khac', 0, '2027-01-02')?.text).toBe('Ngân sách tháng 12 còn 300.000 đ.');
+  expect(parseSaved(JSON.stringify(data)).monthStart).toBe(5);
+  expect(() => parseSaved(JSON.stringify({ ...data, monthStart: 31 }))).toThrow();
+});
