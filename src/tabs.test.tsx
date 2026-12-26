@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import RootLayout from './app/_layout';
 
 jest.mock('./db', () => jest.requireActual('./schedule/testing/fake-db'));
-jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => {}, getItemSync: () => null } }));
+jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItem: async () => null, getAllKeys: async () => [], setItem: async () => {}, getItemSync: () => null } }));
 jest.mock('expo-glass-effect', () => ({ isLiquidGlassAvailable: () => true, isGlassEffectAPIAvailable: () => true }));
 
 const page = (name: string) => () => <Text>{name}</Text>;

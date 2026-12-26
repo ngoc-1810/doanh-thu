@@ -7,7 +7,7 @@ import { FinanceProvider } from './FinanceContext';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
-  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}) },
+  default: { getItem: jest.fn(async () => null), getAllKeys: async () => [], setItem: jest.fn(async () => {}) },
 }));
 
 const openPage = async (initialUrl: string) => {

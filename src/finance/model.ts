@@ -30,6 +30,7 @@ export type Transaction = {
   date: string; // YYYY-MM-DD theo giờ trên máy
   eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
   unreported?: boolean; // vẫn đổi số dư ví, nhưng không cộng vào tổng thu chi và ngân sách, ví dụ mua hộ
+  photo?: string; // mã ảnh hoá đơn, xem photo.ts
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
@@ -76,7 +77,7 @@ export type Entry = Transaction | Transfer | Debt;
 export type Every = 'week' | 'month' | 'year';
 
 /** Khoản tự ghi mỗi tuần, tháng hoặc năm. */
-export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
+export type Recurring = Omit<Transaction, 'date' | 'eventId' | 'photo'> & {
   every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
@@ -378,7 +379,7 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
 /** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
 export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string, bill?: boolean): FinanceData {
   const added = addTransaction(data, input);
-  const { date, eventId: _, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này nữa
+  const { date, eventId: _event, photo: _photo, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này, cũng không có ảnh này
   const day = Number(date.slice(8));
   const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every), ...(bill && { bill }) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
@@ -714,7 +715,7 @@ export function parseSaved(json: string | null): FinanceData {
         list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
     ) &&
     data.transactions.every(
-      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet),
+      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet) && (t.photo === undefined || typeof t.photo === 'string'),
     ) &&
     data.transfers.every((t) => hasWallet(data, t.from) && hasWallet(data, t.to)) &&
     (data.debts ?? []).every(

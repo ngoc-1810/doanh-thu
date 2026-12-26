@@ -15,6 +15,7 @@ import { TaskForm } from '@/schedule/task-form';
 import { TaskList } from '@/schedule/TaskList';
 import { WEEKDAYS, WeekSheet } from '@/schedule/WeekSheet';
 import { TaskRow } from '@/schedule/TaskRow';
+import { tap } from '../motion';
 import { useColors } from '@/theme';
 import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
@@ -130,6 +131,7 @@ export default function LichScreen() {
   const toggle = async (o: Occurrence) => {
     try {
       await saveDone(o.task.id, o.day, !o.done);
+      tap();
     } catch {
       setError('Chưa lưu được. Hãy thử lại.');
       return;

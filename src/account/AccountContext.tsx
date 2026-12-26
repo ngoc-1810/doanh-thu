@@ -10,6 +10,7 @@ import { hasAccounts } from './config';
 import * as firebase from './firebase';
 import type { Profile, Session } from './firebase';
 import { googleUrl, readReturn } from './google';
+import { loadPhoto, syncPhotos } from './photos';
 import { decide, describe, digest, isEmpty } from './plan';
 
 const SESSION_KEY = 'account';
@@ -39,6 +40,8 @@ type Account = {
   saveProfile: (profile: Profile) => Promise<void>;
   /** Không có `side` thì tự xét; có thì theo lựa chọn của người dùng. */
   sync: (side?: 'push' | 'pull') => void;
+  /** Ảnh hoá đơn dạng base64; chưa có trên máy thì tải từ tài khoản. */
+  loadPhoto: (id: string) => Promise<string | null>;
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -119,6 +122,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } else {
       setChoice(null);
     }
+    if (!left()) await syncPhotos(s, finance.current);
   };
 
   // Chạy lần lượt, hai lần đồng bộ chồng nhau có thể lấy nhầm bản cũ.
@@ -240,7 +244,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   return (
     <AccountContext
-      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, deleteAccount, saveProfile, sync }}
+      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, deleteAccount, saveProfile, sync, loadPhoto: (id) => loadPhoto(current.current, id) }}
     >
       {children}
     </AccountContext>

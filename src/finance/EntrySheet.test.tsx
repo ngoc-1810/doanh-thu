@@ -3,12 +3,16 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { EntrySheet } from './EntrySheet';
 import { FinanceProvider } from './FinanceContext';
 import { addTransaction, EMPTY_DATA, toDateString } from './model';
+import { addPhoto } from './photo';
 import { AppTheme } from '../theme';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
-  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => {}) },
+  default: { getItem: jest.fn(async () => null), getAllKeys: async () => [], setItem: jest.fn(async () => {}) },
 }));
+
+jest.mock('./photo', () => ({ addPhoto: jest.fn(), cleanPhotos: async () => {} }));
+jest.mock('../account/AccountContext', () => ({ useAccount: () => ({ loadPhoto: async () => 'xx' }) }));
 
 const value = (label: string) => screen.getByLabelText(label).props.value;
 
@@ -49,4 +53,29 @@ test('hay ghi: chạm một cái là điền đủ số tiền, mục và ghi ch
   expect(value('Số tiền')).toBe('35.000');
   expect(value('Ghi chú')).toBe('cà phê');
   expect(screen.getByRole('radio', { name: /Ăn uống/ })).toBeChecked();
+});
+
+test('chụp hoá đơn: điền số tiền và đính ảnh; đã gõ số tiền thì chỉ đính ảnh; huỷ hoặc lỗi thì giữ nguyên', async () => {
+  const add = jest.mocked(addPhoto);
+  await render(<AppTheme><EntrySheet data={EMPTY_DATA} onClose={() => {}} /></AppTheme>, { wrapper: FinanceProvider });
+  add.mockRejectedValueOnce(new Error('Camera đang tắt'));
+  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  expect(await screen.findByText('Camera đang tắt')).toBeTruthy();
+  add.mockResolvedValueOnce(null);
+  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  expect(screen.queryByText('Bỏ ảnh')).toBeNull();
+
+  add.mockResolvedValueOnce({ id: 'a', text: 'KOMOREBI MART\nTổng cộng 131.000' });
+  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  expect(await screen.findByLabelText('Xem ảnh hoá đơn')).toBeTruthy();
+  expect(value('Số tiền')).toBe('131.000');
+  expect(value('Ghi chú')).toBe('KOMOREBI MART');
+  expect(value('Ghi nhanh bằng một câu')).toBe('');
+
+  add.mockResolvedValueOnce({ id: 'b', text: 'QUÁN KHÁC\nTổng cộng 50.000' });
+  await fireEvent.press(screen.getByLabelText('Chọn ảnh từ thư viện'));
+  expect(await screen.findByText('Đã đính ảnh.')).toBeTruthy();
+  expect(value('Số tiền')).toBe('131.000');
+  await fireEvent.press(screen.getByText('Bỏ ảnh'));
+  expect(screen.queryByText('Bỏ ảnh')).toBeNull();
 });

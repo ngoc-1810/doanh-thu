@@ -26,14 +26,14 @@ const COLUMNS = {
 };
 type Column = keyof typeof COLUMNS;
 
-/** Đọc file CSV của app khác hoặc của chính app này. Không thấy cột ngày và số tiền thì báo lỗi. */
-export function readImport(data: FinanceData, text: string): Import {
-  const rows = parseCsv(text);
+/** Đọc file CSV (chữ) hoặc các dòng của file Excel, từ app khác hoặc chính app này. Không thấy cột ngày và số tiền thì báo lỗi. */
+export function readImport(data: FinanceData, source: string | string[][]): Import {
+  const rows = typeof source === 'string' ? parseCsv(source) : source;
   const start = rows.slice(0, 10).findIndex((r) => {
     const found = findColumns(r);
     return found.date !== undefined && found.amount !== undefined;
   });
-  if (start < 0) throw new Error('Không thấy cột Ngày và Số tiền. Hãy chọn file CSV, không phải file Excel.');
+  if (start < 0) throw new Error('Không thấy cột Ngày và Số tiền. Hãy chọn file .csv hoặc .xlsx.');
   const columns = findColumns(rows[start]);
   const body = rows.slice(start + 1).filter((r) => r.some((x) => x.trim()));
   const get = (row: string[], column: Column) => (columns[column] === undefined ? '' : (row[columns[column]] ?? '')).trim();
@@ -145,8 +145,9 @@ function readKind(type: string): TransactionKind | 'other' | undefined {
   return /^(chi( tieu| phi)?|tien chi|khoan chi|expenses?)$/.test(type) ? 'expense' : 'other';
 }
 
-/** 25/12/2026, 2026-12-25, có hoặc không kèm giờ. */
+/** 25/12/2026, 2026-12-25, có hoặc không kèm giờ, hoặc số ngày trong file Excel như 46381. */
 function readDate(text: string, monthFirst: boolean): string | null {
+  if (/^[1-9]\d{4}$/.test(text)) return new Date(Date.UTC(1899, 11, 30) + Number(text) * 86_400_000).toISOString().slice(0, 10);
   const iso = text.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?!\d)/);
   const other = text.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)/);
   const [year, month, day] = iso ? iso.slice(1) : other ? [other[3], other[monthFirst ? 1 : 2], other[monthFirst ? 2 : 1]] : [];

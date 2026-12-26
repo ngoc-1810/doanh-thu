@@ -183,6 +183,12 @@ export async function getProfile(s: Session): Promise<Profile | null> {
 export const saveProfile = (s: Session, profile: Profile) =>
   store(s, ':commit', { writes: [{ update: { name: `${root()}/users/${s.uid}/info/profile`, fields: fields(profile) } }] });
 
+export const savePhoto = (s: Session, id: string, base64: string) =>
+  store(s, ':commit', { writes: [{ update: { name: `${root()}/users/${s.uid}/photos/${id}`, fields: fields({ base64 }) } }] });
+export const getPhoto = async (s: Session, id: string) => (await read(s, `/users/${s.uid}/photos/${id}`))?.values.base64 ?? null;
+export const deletePhotos = (s: Session, ids: string[]) =>
+  store(s, ':commit', { writes: ids.map((id) => ({ delete: `${root()}/users/${s.uid}/photos/${id}` })) });
+
 /** Đã bao nhiêu giây từ lần nhập mật khẩu hoặc chọn Google, theo đồng hồ máy chủ ghi trong mã phiên. */
 export function loginAge(jwt: string): number {
   const text = atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
@@ -197,6 +203,11 @@ export async function deleteAccount(s: Session) {
   if (!(loginAge(jwt) < 240)) throw new FirebaseError('CREDENTIAL_TOO_OLD_LOGIN_AGAIN'); // Firebase chỉ cho trong khoảng 5 phút
   const user = `${root()}/users/${s.uid}`;
   const parts = Array.from({ length: (await getRemote(s))?.parts ?? 0 }, (_, i) => `${user}/data/${i}`);
+  for (;;) {
+    const { documents = [] } = await store(s, `/users/${s.uid}/photos?pageSize=300&mask.fieldPaths=none`); // chỉ lấy tên
+    if (documents.length === 0) break;
+    await deletePhotos(s, documents.map((d: { name: string }) => d.name.split('/').at(-1)!));
+  }
   await store(s, ':commit', { writes: [...parts, `${user}/info/profile`, user].map((name) => ({ delete: name })) });
   await auth('delete', { idToken: jwt });
   token = null;

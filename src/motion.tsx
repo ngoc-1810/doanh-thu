@@ -1,4 +1,5 @@
 import { isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -8,6 +9,9 @@ export const GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 
 /** Thời lượng chuyển động; bằng 0 khi máy bật Giảm chuyển động. */
 export const useDuration = (ms: number) => (useReducedMotion() ? 0 : ms);
+
+/** Rung nhẹ báo đã xong; máy không rung được thì thôi. */
+export const tap = () => void impactAsync(ImpactFeedbackStyle.Light).catch(() => {});
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 

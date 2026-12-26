@@ -10,7 +10,7 @@ import {
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { GLASS, Press, useDuration } from './motion';
+import { GLASS, Press, tap, useDuration } from './motion';
 import { useColors } from './theme';
 
 export type IconName = MaterialDesignIconsIconName;
@@ -206,7 +206,10 @@ export function Segmented<T extends string>(props: {
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ checked }}
-            onPress={() => props.onChange(o.value)}
+            onPress={() => {
+              tap();
+              props.onChange(o.value);
+            }}
             style={styles.segment}
           >
             <Text style={{ fontSize: 14, fontWeight: checked ? '700' : '500', color: c.text }}>

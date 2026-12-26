@@ -6,11 +6,12 @@ import { useColors } from '../theme';
 import { Button, Card, ErrorText, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
 import { applyImport, readImport, undoImport, type Import } from './import';
+import { readXlsx } from './xlsx';
 import { formatDate, formatVnd, type FinanceData } from './model';
 
 const MAX_SIZE = 1_000_000; // khoảng 20.000 khoản, bằng mức tài khoản lưu được
 
-/** Nhập khoản từ file CSV: chọn file, xem trước, rồi mới ghi vào sổ đang mở. */
+/** Nhập khoản từ file CSV hoặc Excel: chọn file, xem trước, rồi mới ghi vào sổ đang mở. */
 export function ImportCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
@@ -25,14 +26,16 @@ export function ImportCard({ data }: { data: FinanceData }) {
     const { result: file } = await File.pickFileAsync();
     if (!file) return;
     if (file.size > MAX_SIZE) return setError('File quá lớn. Hãy xuất từng năm rồi nhập từng file.');
-    let text: string;
+    let source: string | string[][];
     try {
-      text = await file.text();
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      // File .xlsx là file nén, luôn mở đầu bằng PK.
+      source = bytes[0] === 0x50 && bytes[1] === 0x4b ? readXlsx(bytes) : await file.text();
     } catch {
       return setError('Không mở được file này.');
     }
     try {
-      setPlan(readImport(data, text));
+      setPlan(readImport(data, source));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -42,7 +45,7 @@ export function ImportCard({ data }: { data: FinanceData }) {
     <Card>
       <View style={{ paddingVertical: 12, gap: 12 }}>
         <Text style={{ fontSize: 14, color: c.muted }}>
-          Đưa khoản cũ từ Money Lover, Sổ thu chi hoặc app khác vào sổ đang mở. Xuất file CSV từ app đó trước.
+          Đưa khoản cũ từ Money Lover, Sổ thu chi hoặc app khác vào sổ đang mở. Xuất file CSV hoặc Excel từ app đó trước.
         </Text>
         <ErrorText>{error}</ErrorText>
         {plan && (
@@ -67,7 +70,7 @@ export function ImportCard({ data }: { data: FinanceData }) {
             <View style={{ alignItems: 'center' }}><TextButton label="Không nhập" onPress={() => setPlan(null)} /></View>
           </>
         ) : (
-          <Button soft icon="file-import" label="Chọn file CSV" onPress={pick} />
+          <Button soft icon="file-import" label="Chọn file CSV hoặc Excel" onPress={pick} />
         )}
         {done && (
           <View style={{ alignItems: 'center' }}>
