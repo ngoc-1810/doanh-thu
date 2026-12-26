@@ -10,7 +10,7 @@ import { Overview } from '@/finance/Overview';
 import { UpcomingCard } from '@/finance/UpcomingCard';
 import { festivalsOn, lunarOf } from '@/schedule/lunar';
 import { occurrencesOn, overdue, toDay, upcoming, type Occurrence, type Task } from '@/schedule/model';
-import { listTasks, saveDone } from '@/schedule/store';
+import { listTasks, onTasksChanged, saveDone } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
 import { TaskRow } from '@/schedule/TaskRow';
 import { periodOf } from '@/summary/period';
@@ -44,7 +44,9 @@ export default function TrangChuScreen() {
       refresh();
       const clock = setInterval(refresh, 30_000);
       const app = AppState.addEventListener('change', (state) => state === 'active' && refresh());
+      const stopTasks = onTasksChanged((replaced) => void (replaced && refresh()));
       return () => {
+        stopTasks();
         clearInterval(clock);
         app.remove();
       };

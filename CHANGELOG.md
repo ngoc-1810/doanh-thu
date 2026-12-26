@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Lưu theo tài khoản, 26/12/2026
+
+- Đăng nhập bằng email và mật khẩu, quên thì lấy lại qua email. Thu chi và lịch tự lưu lên tài khoản, đổi máy đăng nhập lại là có.
+- Trang tài khoản có thông tin cá nhân. Hai máy có dữ liệu khác nhau thì app hỏi giữ bản nào.
+- Bỏ mục iCloud.
+
 ## Nhắc trước, ghi chú, lịch sử vay nợ, 26/12/2026
 
 - Việc trong Lịch có ghi chú và nhắc trước 10 phút, 1 giờ hoặc 1 ngày.

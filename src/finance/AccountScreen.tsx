@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { hasAccounts } from '../account/config';
+import { ProfilePage, ProfileRow } from '../account/ProfilePage';
 import { ReminderCard } from '../summary/ReminderCard';
 import { Press } from '../motion';
 import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
 import {
   Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
 } from '../ui';
-import { BackupCard } from './BackupCard';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
 import { DailyReminderCard } from './DailyReminderCard';
@@ -83,10 +84,6 @@ export function AccountScreen() {
         { id: 'accent', title: 'Màu chủ đạo', icon: 'palette', color: '#B0306A', value: ACCENTS[accent].name, body: <Accents /> },
         ...(data
           ? [
-              {
-                id: 'backup', title: Platform.OS === 'ios' ? 'iCloud' : 'Sao lưu', icon: 'cloud' as const, color: '#1B6CB0',
-                body: <BackupCard data={data} />,
-              },
               { id: 'export', title: 'Xuất file Excel', icon: 'file-export' as const, color: '#4F6470', body: <ExportCard data={data} /> },
             ]
           : []),
@@ -101,6 +98,7 @@ export function AccountScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <Title>Tài khoản</Title>
         <ErrorText>{error}</ErrorText>
+        {hasAccounts() && <ProfileRow onPress={() => open('profile')} />}
         {groups.map((group) => (
           <View key={group.title}>
             <SectionTitle title={group.title} />
@@ -121,6 +119,11 @@ export function AccountScreen() {
           </View>
         ))}
       </ScrollView>
+      {mo === 'profile' && hasAccounts() && (
+        <Sheet title="Tài khoản của tôi" closeLabel="Đóng" onClose={() => open(undefined)}>
+          <ProfilePage />
+        </Sheet>
+      )}
       {opened && (
         <Sheet title={opened.title} closeLabel="Đóng" onClose={() => open(undefined)}>
           {opened.body}

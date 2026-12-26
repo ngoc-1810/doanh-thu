@@ -46,6 +46,14 @@ async function createTables(conn: Awaited<ReturnType<typeof openDb>>) {
   if (!columns.includes('early')) await conn.execAsync('ALTER TABLE schedule_tasks ADD COLUMN early INTEGER NOT NULL DEFAULT 0');
 }
 
+const listeners = new Set<(replaced: boolean) => void>();
+/** Báo mỗi khi lịch đổi; replaced là cả lịch vừa được thay bằng bản tải từ tài khoản. */
+export function onTasksChanged(listener: (replaced: boolean) => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+const changed = (replaced = false) => listeners.forEach((listener) => listener(replaced));
+
 export type TaskInput = Omit<Task, 'id' | 'doneDays'>;
 
 export async function listTasks(): Promise<Task[]> {
@@ -61,6 +69,7 @@ export async function addTask(t: TaskInput): Promise<number> {
     'INSERT INTO schedule_tasks (title, day, time, repeat, note, early) VALUES (?, ?, ?, ?, ?, ?)',
     [t.title.trim(), t.day, t.time, t.repeat, t.note?.trim() ?? '', t.early ?? 0],
   );
+  changed();
   return lastInsertRowId;
 }
 
@@ -69,15 +78,17 @@ export async function updateTask(id: number, t: TaskInput): Promise<void> {
     'UPDATE schedule_tasks SET title = ?, day = ?, time = ?, repeat = ?, note = ?, early = ? WHERE id = ?',
     [t.title.trim(), t.day, t.time, t.repeat, t.note?.trim() ?? '', t.early ?? 0, id],
   );
+  changed();
 }
 
 export async function deleteTask(id: number): Promise<void> {
   const conn = await db();
   await conn.runAsync('DELETE FROM schedule_tasks WHERE id = ?', [id]);
   await conn.runAsync('DELETE FROM schedule_done WHERE task_id = ?', [id]);
+  changed();
 }
 
-/** Thay toàn bộ lịch bằng bản sao lưu. Việc được cấp mã mới để lời nhắc cũ không bị nhầm là của việc mới; trả về mã cũ sang mã mới. */
+/** Thay toàn bộ lịch bằng bản tải từ tài khoản. Việc được cấp mã mới để lời nhắc cũ không bị nhầm là của việc mới; trả về mã cũ sang mã mới. */
 export async function replaceTasks(tasks: Task[]): Promise<Map<number, number>> {
   const conn = await db();
   const ids = new Map<number, number>();
@@ -90,6 +101,7 @@ export async function replaceTasks(tasks: Task[]): Promise<Map<number, number>> 
       for (const day of t.doneDays) await saveDone(id, day, true);
     }
   });
+  changed(true);
   return ids;
 }
 
@@ -100,6 +112,7 @@ export async function saveDone(id: number, day: Day, done: boolean): Promise<voi
       : 'DELETE FROM schedule_done WHERE task_id = ? AND day = ?',
     [id, day],
   );
+  changed();
 }
 
 /** Những chuỗi nhắc đang đặt trên máy, ghi lại để biết cái nào cần hủy. */

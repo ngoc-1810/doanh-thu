@@ -3,6 +3,7 @@ import { Platform, type ColorValue } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AccountProvider } from '@/account/AccountContext';
 import { FinanceProvider } from '@/finance/FinanceContext';
 import { GlassTabBar } from '@/GlassTabBar';
 import { GLASS, useDuration } from '@/motion';
@@ -35,7 +36,9 @@ export default function RootLayout() {
       {Platform.OS !== 'web' && <NotificationHandler />}
       <FinanceProvider>
         <SummaryReminders />
-        <AppTabs />
+        <AccountProvider>
+          <AppTabs />
+        </AccountProvider>
       </FinanceProvider>
     </AppTheme>
   );
