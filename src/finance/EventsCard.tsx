@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { addDays, toDate } from '../schedule/model';
@@ -11,7 +11,7 @@ import {
   entriesOf, formatDate, formatVnd, newId, removeEvent, saveEvent, shortVnd, toDateString, type Event, type FinanceData, type PlanItem,
 } from './model';
 import { forgetTasks, openMap, PlanItemSheet } from './PlanItemSheet';
-import { perPerson, PLAN_LOOK, planOf } from './trip';
+import { costOf, perPerson, PLAN_LOOK, planOf, tripText } from './trip';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -173,7 +173,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
                     <View style={styles.flex}>
                       <Text style={[styles.text, { color: c.text }]}>{x.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>
-                        {[x.time, x.cost > 0 && formatVnd(x.cost), !/https?:/i.test(x.place) && x.place].filter(Boolean).join(' · ')}
+                        {[x.time, x.cost > 0 && formatVnd(costOf(x, people)), !/https?:/i.test(x.place) && x.place].filter(Boolean).join(' · ')}
                       </Text>
                     </View>
                   </Press>
@@ -216,6 +216,12 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
           </>
         ) : (
           <>
+            {days.length > 0 && (
+              <TextButton
+                label="Gửi kế hoạch"
+                onPress={() => Share.share({ message: tripText(event) }).catch(() => setError('Máy này chưa gửi được.'))}
+              />
+            )}
             <TextButton label={event.ended ? 'Mở lại' : 'Kết thúc'} onPress={() => save({ ended: !event.ended })} />
             <TextButton danger label="Xoá" onPress={() => setConfirming(true)} />
           </>

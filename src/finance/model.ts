@@ -31,9 +31,9 @@ export type Event = { id: string; name: string; ended?: boolean; people?: number
 export const PLAN_TYPES = ['go', 'sleep', 'eat', 'play', 'other'] as const;
 export type PlanType = (typeof PLAN_TYPES)[number];
 // Một chỗ trong kế hoạch chuyến đi. place là địa chỉ hoặc link bản đồ, để trống được. cost là dự tính của cả nhóm,
-// không tính vào thu chi. taskId là việc nhắc đã thêm bên Lịch.
+// có each thì là giá mỗi người; không tính vào thu chi. taskId là việc nhắc đã thêm bên Lịch.
 export type PlanItem = {
-  id: string; type: PlanType; name: string; place: string; date: string; time: string; cost: number; taskId?: number;
+  id: string; type: PlanType; name: string; place: string; date: string; time: string; cost: number; each?: boolean; taskId?: number;
 };
 
 /** Chuyển tiền giữa hai ví. Để riêng khỏi transactions vì không phải thu hay chi. */

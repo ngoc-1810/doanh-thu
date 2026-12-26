@@ -1,5 +1,5 @@
 import { EMPTY_DATA, parseSaved, saveEvent, type PlanItem } from './model';
-import { mapUrls, perPerson, planOf, removePlanItem, savePlanItem } from './trip';
+import { mapUrls, perPerson, planOf, removePlanItem, savePlanItem, tripText } from './trip';
 import { upcoming } from './upcoming';
 
 const item = (over: Partial<PlanItem>): PlanItem => ({
@@ -51,4 +51,16 @@ test('đường dẫn bản đồ: link dán vào, địa chỉ, hoặc tên ch�
   expect(urls('').google).toContain('A%26B');
   expect(urls('1 Trần Phú', 'android').other).toMatch(/^geo:0,0\?q=1%20/);
   expect(urls('https://maps.app.goo.gl/abc').other).toMatch(/^https:\/\/maps\.apple\.com\/\?q=Qu/);
+});
+
+test('giá mỗi người nhân theo số người, đổi số người thì tổng đổi theo; chữ để gửi đủ ngày, link và tiền', () => {
+  let data = savePlanItem(trip, 'dl', item({ id: 'a', name: 'Vé xe', cost: 250_000, each: true }));
+  data = savePlanItem(data, 'dl', item({ id: 'b', name: 'Lẩu', time: '19:00', cost: 300_000, place: 'https://maps.app.goo.gl/abc' }));
+  const event = data.events![0];
+  expect(planOf(event).total).toBe(1_050_000);
+  expect(planOf({ ...event, people: 4 }).total).toBe(1_300_000);
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+  expect(tripText(event)).toBe(
+    'Kế hoạch Đà Lạt\n\nNgày 02/01/2027\n08:00 Vé xe (750.000 đ)\n19:00 Lẩu (300.000 đ)\nhttps://maps.app.goo.gl/abc\n\nDự tính 1.050.000 đ, 3 người, mỗi người 350.000 đ',
+  );
 });
