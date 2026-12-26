@@ -10,10 +10,12 @@ import { addTask, deleteTask, listTasks, onTasksChanged, saveDone, updateTask, t
 import { syncReminders } from '@/schedule/sync';
 import { useFinance } from '@/finance/FinanceContext';
 import { MonthCalendar } from '@/schedule/month-calendar';
+import { kindOf } from '@/schedule/kinds';
 import { TaskForm } from '@/schedule/task-form';
+import { TaskList } from '@/schedule/TaskList';
 import { TaskRow } from '@/schedule/TaskRow';
 import { useColors } from '@/theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
+import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -23,6 +25,7 @@ export default function LichScreen() {
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState<string | null>(null); // null: luôn là hôm nay, kể cả khi qua nửa đêm
   const [editing, setEditing] = useState<Task | { title: string } | null>(null); // chỉ có title là đang thêm mới
+  const [listing, setListing] = useState(false); // đang mở danh sách mọi việc
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
 
@@ -89,11 +92,12 @@ export default function LichScreen() {
 
   // Dưới ngày dương là ngày âm, có lễ thì đậm màu; chấm là số việc, nhiều nhất ba chấm.
   const mark = (d: string) => {
-    const count = occurrencesOn(tasks ?? [], d).length;
+    const works = occurrencesOn(tasks ?? [], d);
+    const count = works.length;
     const lunar = lunarOf(d);
     const names = festivalsOn(d);
-    const dots = Array.from({ length: Math.min(count, 3) }, (_, i) => (
-      <View key={i} style={[styles.dot, { backgroundColor: c.accent }]} />
+    const dots = works.slice(0, 3).map((o, i) => (
+      <View key={i} style={[styles.dot, { backgroundColor: kindOf(o.task.kind)?.color ?? c.accent }]} />
     ));
     return {
       label: [`âm lịch ${lunar.day}/${lunar.month}`, ...names, count > 0 && `${count} việc`].filter(Boolean).join(', '),
@@ -133,10 +137,32 @@ export default function LichScreen() {
     </View>
   );
 
+  const form = editing && (
+    <TaskForm
+      initial={'id' in editing ? editing : { ...editing, day, time: day === today ? nextHour(now) : '08:00', repeat: 'none' }}
+      onClose={() => setEditing(null)}
+      onSave={async (input: TaskInput) => {
+        await ('id' in editing ? updateTask(editing.id, input) : addTask(input));
+        saved();
+      }}
+      onDelete={
+        !('id' in editing)
+          ? undefined
+          : async () => {
+              await deleteTask(editing.id);
+              saved();
+            }
+      }
+    />
+  );
+
   return (
     <Screen>
       <ScrollView ref={scroll} contentContainerStyle={styles.content}>
-        <Title>Lịch</Title>
+        <View style={styles.top}>
+          <Title>Lịch</Title>
+          <IconButton icon="magnify" label="Mọi việc" onPress={() => setListing(true)} />
+        </View>
         <ErrorText>{error}</ErrorText>
         <MonthCalendar weekStart={useFinance().data?.weekStart} mark={mark} day={day} today={today} onPick={go} />
         {late.length > 0 && (
@@ -200,24 +226,12 @@ export default function LichScreen() {
         </View>
       </ScrollView>
       <Fab label="Thêm việc" onPress={() => setEditing({ title: '' })} />
-      {editing && (
-        <TaskForm
-          initial={'id' in editing ? editing : { ...editing, day, time: day === today ? nextHour(now) : '08:00', repeat: 'none' }}
-          onClose={() => setEditing(null)}
-          onSave={async (input: TaskInput) => {
-            await ('id' in editing ? updateTask(editing.id, input) : addTask(input));
-            saved();
-          }}
-          onDelete={
-            !('id' in editing)
-              ? undefined
-              : async () => {
-                  await deleteTask(editing.id);
-                  saved();
-                }
-          }
-        />
+      {listing && (
+        <TaskList tasks={tasks ?? []} now={now} onPick={setEditing} onClose={() => setListing(false)}>
+          {form}
+        </TaskList>
       )}
+      {!listing && form}
     </Screen>
   );
 }
@@ -228,6 +242,7 @@ const nextHour = (now: Date) =>
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE, gap: 8 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dayHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8,
   },

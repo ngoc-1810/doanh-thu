@@ -1,4 +1,4 @@
-import { addDays, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
+import { addDays, findTasks, monthGrid, nextOccurrence, occurrencesOn, overdue, repeatName, setDone, upcoming, validateTask, type Task } from './model';
 
 const once: Task = { id: 1, title: 'Nộp báo cáo', day: '2026-12-25', time: '09:00', repeat: 'none', doneDays: [] };
 const daily: Task = { id: 2, title: 'Uống sữa', day: '2026-12-24', time: '07:00', repeat: 'daily', doneDays: [] };
@@ -95,4 +95,23 @@ test('việc hằng tháng ngày 31 làm vào ngày cuối của tháng ngắn',
   expect(['2027-01-31', '2027-02-28', '2027-03-28'].map((d) => occurrencesOn([rent], d).length)).toEqual([1, 1, 0]);
   expect(nextOccurrence(rent, new Date(2027, 0, 31, 8))?.day).toBe('2027-02-28');
   expect(keys(overdue([rent], new Date(2027, 1, 27)))).toEqual(['2 2027-01-31']);
+});
+
+test('lặp đến ngày: vẫn làm ngày cuối, sau đó thôi; lần cuối chưa tích thì vẫn nhắc', () => {
+  const lesson: Task = { id: 1, title: 'Học', day: '2026-12-07', time: '07:30', repeat: 'weekly:1', until: '2026-12-21', doneDays: [] };
+  expect(['2026-12-14', '2026-12-21', '2026-12-28'].map((d) => occurrencesOn([lesson], d).length)).toEqual([1, 1, 0]);
+  expect(nextOccurrence(lesson, new Date(2026, 11, 21, 8))).toBeUndefined();
+  expect(overdue([lesson], new Date(2026, 11, 23)).map((o) => o.day)).toEqual(['2026-12-21']);
+  expect(validateTask({ ...lesson, until: '2026-12-06' })).toBe('Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+  expect(validateTask({ ...lesson, until: '2026-02-31' })).toBe('Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+  expect(validateTask({ ...lesson, until: '' })).toBeNull();
+});
+
+test('tìm việc không dấu, theo ghi chú và theo nhóm', () => {
+  const base = { day: '2026-12-07', time: '07:30', repeat: 'none' as const, doneDays: [] };
+  const tasks: Task[] = [
+    { ...base, id: 1, title: 'Đồ án cuối kỳ', kind: 'hoc' }, { ...base, id: 2, title: 'Họp', note: 'phòng đồ hoạ', kind: 'lam' }, { ...base, id: 3, title: 'Giặt đồ' },
+  ];
+  const ids = (query: string, kind = '') => findTasks(tasks, query, kind).map((t) => t.id);
+  expect([ids(''), ids('do'), ids('do an'), ids('phong'), ids('do', 'lam'), ids('', 'hoc'), ids('xyz')]).toEqual([[1, 2, 3], [1, 2, 3], [1], [2], [2], [1], []]);
 });

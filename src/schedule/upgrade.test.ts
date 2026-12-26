@@ -17,8 +17,12 @@ test('máy có bảng từ bản cũ: việc cũ còn nguyên, thêm được gh
     INSERT INTO schedule_tasks (title, day, time, repeat) VALUES ('Uống sữa', '2026-12-25', '09:00', 'daily');
   `);
   const old = { title: 'Uống sữa', day: '2026-12-25', time: '09:00', repeat: 'daily' as const };
-  expect(await listTasks()).toEqual([{ ...old, id: 1, note: '', early: 0, doneDays: [] }]);
+  expect(await listTasks()).toEqual([{ ...old, id: 1, note: '', early: 0, until: '', kind: '', doneDays: [] }]);
   await updateTask(1, { ...old, note: ' Loại ít đường ', early: 60 });
-  await addTask(old);
-  expect((await listTasks()).map((t) => [t.id, t.note, t.early])).toEqual([[1, 'Loại ít đường', 60], [2, '', 0]]);
+  await addTask({ ...old, until: '2027-01-15', kind: 'hoc' });
+  expect((await listTasks()).map((t) => [t.id, t.note, t.early, t.until, t.kind])).toEqual([
+    [1, 'Loại ít đường', 60, '', ''], [2, '', 0, '2027-01-15', 'hoc'],
+  ]);
+  await updateTask(2, { ...old, repeat: 'none', until: '2027-01-15' }); // thôi lặp thì bỏ ngày kết thúc
+  expect((await listTasks())[1].until).toBe('');
 });

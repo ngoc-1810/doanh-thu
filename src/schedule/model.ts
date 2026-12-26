@@ -1,6 +1,7 @@
 // Mô hình "việc" trong lịch và cách tính việc lặp lại. File này chỉ tính toán,
 // không đụng tới màn hình, cơ sở dữ liệu hay thông báo, nên kiểm thử được mà không cần điện thoại.
 
+import { toPlain } from '../finance/model';
 import { lunarOf } from './lunar';
 
 /** Ngày theo giờ của máy, dạng "2026-12-25". So sánh chuỗi cũng là so sánh ngày. */
@@ -21,6 +22,10 @@ export type Task = {
   note?: string;
   /** Nhắc thêm một lần trước giờ làm bao nhiêu phút; không có hoặc bằng 0 là không. */
   early?: number;
+  /** Ngày cuối còn lặp, ví dụ ngày hết học kỳ; không có hoặc rỗng là lặp mãi. */
+  until?: Day;
+  /** Nhóm việc, mã trong kinds.tsx; không có hoặc rỗng là chưa xếp nhóm. */
+  kind?: string;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */
   doneDays: Day[];
 };
@@ -46,14 +51,15 @@ export function addDays(day: Day, n: number): Day {
   return toDay(date);
 }
 
+const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && toDay(toDate(day)) === day;
+
 /** Trả về câu báo lỗi để hiện cho người dùng, hoặc null nếu hợp lệ. */
-export function validateTask(input: Pick<Task, 'title' | 'day' | 'time' | 'repeat'>): string | null {
+export function validateTask(input: Pick<Task, 'title' | 'day' | 'time' | 'repeat' | 'until'>): string | null {
   if (!input.title.trim()) return 'Hãy nhập tên việc.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.day) || toDay(toDate(input.day)) !== input.day) {
-    return 'Ngày không hợp lệ.';
-  }
+  if (!isDay(input.day)) return 'Ngày không hợp lệ.';
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return 'Giờ không hợp lệ.';
   if (!/^(none|daily|(lunar-)?(monthly|yearly)|weekly:[0-6](,[0-6])*)$/.test(input.repeat)) return 'Hãy chọn ít nhất một thứ trong tuần.';
+  if (input.until && (!isDay(input.until) || input.until < input.day)) return 'Ngày kết thúc phải từ ngày bắt đầu trở đi.';
   return null;
 }
 
@@ -77,7 +83,7 @@ export function repeatName(repeat: Repeat): string {
 
 function happensOn(task: Task, day: Day): boolean {
   if (task.repeat === 'none') return task.day === day;
-  if (day < task.day) return false;
+  if (day < task.day || (task.until && day > task.until)) return false;
   if (task.repeat === 'daily') return true;
   if (task.repeat.startsWith('lunar-')) {
     const start = lunarOf(task.day);
@@ -154,6 +160,15 @@ export function nextOccurrence(task: Task, now: Date): Occurrence | undefined {
     .filter((day) => happensOn(task, day))
     .map((day) => occurrence(task, day))
     .find((o) => o.at > now && !o.done);
+}
+
+/** Tìm việc theo tên hoặc ghi chú, gõ không dấu cũng ra; `kind` rỗng là mọi nhóm. */
+export function findTasks(tasks: Task[], query: string, kind: string): Task[] {
+  const words = toPlain(query).split(/\s+/).filter(Boolean);
+  return tasks.filter((t) => {
+    const text = toPlain(`${t.title} ${t.note ?? ''}`);
+    return (!kind || t.kind === kind) && words.every((word) => text.includes(word));
+  });
 }
 
 /** Các ô của lịch tháng chứa `day`: trọn tuần, bắt đầu từ `weekStart` (0 là chủ nhật, 1 là thứ hai). */

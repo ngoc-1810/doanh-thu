@@ -5,8 +5,9 @@ import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
+import { KindPicker } from './kinds';
 import { lunarOf } from './lunar';
-import { repeatName, toDate, validateTask, weekdaysOf, type Repeat } from './model';
+import { addDays, repeatName, toDate, validateTask, weekdaysOf, type Repeat } from './model';
 import type { TaskInput } from './store';
 
 type Props = {
@@ -61,7 +62,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
     }
   };
   const save = () => {
-    const problem = validateTask(task);
+    const problem = validateTask(task.repeat === 'none' ? { ...task, until: '' } : task);
     if (problem) setError(problem);
     else run(() => onSave(task));
   };
@@ -153,6 +154,25 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
           {task.repeat === 'monthly' && Number(task.day.slice(8)) > 28 && (
             <Text style={{ fontSize: 14, color: c.muted }}>Tháng ngắn hơn thì nhắc vào ngày cuối tháng.</Text>
           )}
+          {task.repeat !== 'none' && (
+            <View style={styles.row}>
+              <Text style={[text, { flex: 1 }]}>Kết thúc</Text>
+              {!!task.until && (
+                <DateField mode="date" day={task.until} time="00:00" onDay={(until) => edit({ until })} onTime={() => {}} />
+              )}
+              <Switch
+                accessibilityLabel="Có ngày kết thúc"
+                value={!!task.until}
+                onValueChange={(on) => edit({ until: on ? addDays(task.day, 105) : '' })} // 15 tuần, dài bằng một học kỳ
+                trackColor={{ true: c.accent }}
+              />
+            </View>
+          )}
+        </View>
+        <Divider />
+        <View style={styles.repeat}>
+          <Text style={text}>Nhóm</Text>
+          <KindPicker value={task.kind} onChange={(kind) => edit({ kind })} />
         </View>
         <Divider />
         <View style={styles.repeat}>
