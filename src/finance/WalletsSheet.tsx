@@ -104,6 +104,16 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
             </>
           )}
           <View style={styles.row}>
+            <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Không tính vào tổng tiền</Text>
+            <Switch
+              accessibilityLabel={`Không tính vào tổng tiền ${i + 1}`}
+              value={!!b.excluded}
+              onValueChange={(excluded) => setBank(b.id, { excluded })}
+              trackColor={{ true: c.accent }}
+            />
+          </View>
+          <Divider />
+          <View style={styles.row}>
             <TextButton danger label="Xoá ví" onPress={() => remove(b.id)} />
           </View>
           <ErrorText>{removeError?.id === b.id ? removeError.message : null}</ErrorText>

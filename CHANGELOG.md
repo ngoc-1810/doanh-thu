@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Chia tiền và đồ cần mang, 26/12/2026
+
+- Chuyến đi có mục Chia tiền: nhập mỗi người đã trả bao nhiêu, app tính ai đưa ai bao nhiêu, gửi được cho cả nhóm.
+- Chuyến đi có danh sách đồ cần mang, tích dần khi xếp đồ.
+- Ví có lựa chọn không tính vào tổng tiền, ví dụ quỹ giữ hộ.
+
 ## Sao lưu lên iCloud, 26/12/2026
 
 - Tài khoản có mục iCloud (Android: Sao lưu): tải thu chi và lịch lên, tải bản cũ xuống, có hoàn tác.

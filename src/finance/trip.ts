@@ -1,6 +1,6 @@
 // Kế hoạch chuyến đi: chỉ tính toán và ghép đường dẫn bản đồ, không đụng tới màn hình.
 import type { IconName } from '../ui';
-import { formatDate, formatVnd, PLAN_TYPES, saveEvent, type Event, type FinanceData, type PlanItem, type PlanType } from './model';
+import { formatDate, formatVnd, PLAN_TYPES, saveEvent, type Event, type FinanceData, type PlanItem, type PlanType, type Share } from './model';
 
 export const PLAN_LOOK: Record<PlanType, { label: string; icon: IconName; color: string }> = {
   go: { label: 'Đi lại', icon: 'bus', color: '#1B6CB0' },
@@ -30,11 +30,56 @@ export function planOf({ plan = [], people }: Pick<Event, 'plan' | 'people'>) {
   };
 }
 
-const withPlan = (data: FinanceData, eventId: string, change: (plan: PlanItem[]) => PlanItem[]) => {
-  const event = data.events?.find((e) => e.id === eventId);
+/** Đổi một phần của chuyến đi, luôn tính trên dữ liệu mới nhất. */
+export function editEvent(data: FinanceData, id: string, change: (event: Event) => Partial<Event>): FinanceData {
+  const event = data.events?.find((e) => e.id === id);
   if (!event) throw new Error('Chuyến đi này không còn nữa.');
-  return saveEvent(data, { ...event, plan: change(event.plan ?? []) });
-};
+  return saveEvent(data, { ...event, ...change(event) });
+}
+
+const withPlan = (data: FinanceData, eventId: string, change: (plan: PlanItem[]) => PlanItem[]) =>
+  editEvent(data, eventId, (event) => ({ plan: change(event.plan ?? []) }));
+
+/** Lưu danh sách người và số tiền đã trả. */
+export function saveShares(data: FinanceData, eventId: string, input: Share[]): FinanceData {
+  const shares = input.map((x) => ({ ...x, name: x.name.trim().normalize('NFC') }));
+  if (shares.some((x) => !x.name)) throw new Error('Hãy nhập tên từng người.');
+  if (new Set(shares.map((x) => x.name.toLowerCase())).size < shares.length) throw new Error('Có hai người trùng tên.');
+  return editEvent(data, eventId, () => ({ shares }));
+}
+
+/** Ai đưa ai bao nhiêu để mọi người chi đều nhau. Lẻ đồng thì những người đầu danh sách chịu thêm 1 đồng. */
+export function settleShares(shares: Share[]): { from: string; to: string; amount: number }[] {
+  const total = shares.reduce((sum, x) => sum + x.paid, 0);
+  const base = Math.floor(total / shares.length);
+  const extra = total - base * shares.length;
+  const left = shares.map((x, i) => ({ name: x.name, amount: x.paid - base - (i < extra ? 1 : 0) }));
+  const moves: { from: string; to: string; amount: number }[] = [];
+  // Mỗi lần ghép người thiếu nhiều nhất với người dư nhiều nhất nên luôn xong một người, tối đa số người trừ 1 lượt.
+  for (;;) {
+    left.sort((a, b) => a.amount - b.amount);
+    const [from, to] = [left[0], left.at(-1)];
+    if (!from || !to || to.amount <= 0) return moves;
+    const amount = Math.min(-from.amount, to.amount);
+    moves.push({ from: from.name, to: to.name, amount });
+    from.amount += amount;
+    to.amount -= amount;
+  }
+}
+
+/** Kết quả chia tiền dạng chữ để gửi cho cả nhóm. */
+export function sharesText(name: string, shares: Share[]): string {
+  const total = shares.reduce((sum, x) => sum + x.paid, 0);
+  const moves = settleShares(shares);
+  return [
+    `Chia tiền ${name}`,
+    `Tổng ${formatVnd(total)}, ${shares.length} người, mỗi người ${formatVnd(Math.round(total / shares.length))}`,
+    '',
+    ...shares.map((x) => `${x.name} đã trả ${formatVnd(x.paid)}`),
+    '',
+    ...(moves.length > 0 ? moves.map((m) => `${m.from} đưa ${m.to} ${formatVnd(m.amount)}`) : ['Không ai phải đưa thêm.']),
+  ].join('\n');
+}
 
 /** Thêm hoặc sửa một mục trong kế hoạch. */
 export function savePlanItem(data: FinanceData, eventId: string, input: PlanItem): FinanceData {

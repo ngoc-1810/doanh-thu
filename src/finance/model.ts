@@ -4,8 +4,9 @@ export type TransactionKind = 'income' | 'expense';
 
 // goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
 // goalDate là ngày muốn đạt mục tiêu.
+// excluded: không cộng vào tổng tiền, ví dụ quỹ giữ hộ.
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên ví.
-export type Bank = { id: WalletId; name: string; goal?: number; goalDate?: string; deleted?: boolean };
+export type Bank = { id: WalletId; name: string; goal?: number; goalDate?: string; excluded?: boolean; deleted?: boolean };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
 // budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
@@ -27,7 +28,11 @@ export type Transaction = {
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
-export type Event = { id: string; name: string; ended?: boolean; people?: number; plan?: PlanItem[] };
+export type Event = { id: string; name: string; ended?: boolean; people?: number; plan?: PlanItem[]; packing?: PackItem[]; shares?: Share[] };
+/** Một món đồ cần mang. */
+export type PackItem = { id: string; name: string; done?: boolean };
+/** Một người trong nhóm và số tiền người đó đã trả giúp cả nhóm. Để riêng, không tính vào thu chi. */
+export type Share = { id: string; name: string; paid: number };
 export const PLAN_TYPES = ['go', 'sleep', 'eat', 'play', 'other'] as const;
 export type PlanType = (typeof PLAN_TYPES)[number];
 // Một chỗ trong kế hoạch chuyến đi. place là địa chỉ hoặc link bản đồ, để trống được. cost là dự tính của cả nhóm,
@@ -187,7 +192,8 @@ export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
 }
 
 export function totalBalance(data: FinanceData): number {
-  return Object.values(walletBalances(data)).reduce((sum, balance) => sum + balance, 0);
+  const excluded = new Set(data.banks.filter((b) => b.excluded).map((b) => b.id));
+  return Object.entries(walletBalances(data)).reduce((sum, [id, balance]) => (excluded.has(id) ? sum : sum + balance), 0);
 }
 
 /** Tổng tiền vào cuối ngày `date`, không tính các khoản ghi sau ngày đó. */
@@ -561,8 +567,10 @@ function checkEntry(input: { amount: number; date: string }) {
   if (!isDate(input.date)) throw new Error('Ngày không hợp lệ.');
 }
 
-function isPlan({ people = 1, plan = [] }: Event): boolean {
+function isPlan({ people = 1, plan = [], packing = [], shares = [] }: Event): boolean {
   return (
+    [packing, shares].every((list) => Array.isArray(list) && list.every((x) => typeof x?.id === 'string' && typeof x.name === 'string')) &&
+    shares.every((x) => isMoney(x.paid)) &&
     Number.isInteger(people) && people >= 1 && people <= 99 && Array.isArray(plan) &&
     plan.every(
       (x) =>

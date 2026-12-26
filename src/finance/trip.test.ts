@@ -1,5 +1,5 @@
-import { EMPTY_DATA, parseSaved, saveEvent, type PlanItem } from './model';
-import { mapUrls, perPerson, planOf, removePlanItem, savePlanItem, tripText } from './trip';
+import { EMPTY_DATA, parseSaved, saveEvent, setWallets, totalBalance, type PlanItem, type Share } from './model';
+import { editEvent, mapUrls, perPerson, planOf, removePlanItem, savePlanItem, saveShares, settleShares, sharesText, tripText } from './trip';
 import { upcoming } from './upcoming';
 
 const item = (over: Partial<PlanItem>): PlanItem => ({
@@ -63,4 +63,45 @@ test('giá mỗi người nhân theo số người, đổi số người thì t�
   expect(tripText(event)).toBe(
     'Kế hoạch Đà Lạt\n\nNgày 02/01/2027\n08:00 Vé xe (750.000 đ)\n19:00 Lẩu (300.000 đ)\nhttps://maps.app.goo.gl/abc\n\nDự tính 1.050.000 đ, 3 người, mỗi người 350.000 đ',
   );
+});
+
+const paid = (...list: number[]): Share[] => list.map((x, i) => ({ id: `${i}`, name: 'ABCDEFGH'[i], paid: x }));
+
+test('chia tiền: ai đưa ai, gộp ít lượt', () => {
+  expect(settleShares(paid(900_000, 300_000, 0))).toEqual([
+    { from: 'C', to: 'A', amount: 400_000 }, { from: 'B', to: 'A', amount: 100_000 },
+  ]);
+  expect(settleShares(paid(5, 5))).toEqual([]);
+  expect(settleShares(paid(0, 0))).toEqual([]);
+  expect(sharesText('Đà Lạt', paid(200_000, 0))).toContain('B đưa A 100.000 đ');
+});
+
+test('chia tiền: mọi trường hợp đều xong, mỗi người chi lệch nhau nhiều nhất 1 đồng', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 48271) % 2147483647);
+  for (let round = 0; round < 500; round++) {
+    const shares = paid(...Array.from({ length: 2 + (random() % 7) }, () => (random() % 3 === 0 ? 0 : random() % 5_000_001)));
+    const moves = settleShares(shares);
+    const spent = shares.map((x) =>
+      moves.reduce((sum, m) => sum + (m.from === x.name ? m.amount : 0) - (m.to === x.name ? m.amount : 0), x.paid));
+    expect(Math.max(...spent) - Math.min(...spent)).toBeLessThanOrEqual(1);
+    expect(moves.length).toBeLessThan(shares.length);
+    expect(moves.every((m) => m.amount > 0)).toBe(true);
+  }
+});
+
+test('người trong nhóm và đồ cần mang: lưu rồi đọc lại được, tên trống hoặc trùng thì báo', () => {
+  let data = saveShares(trip, 'dl', [{ id: '1', name: ' An ', paid: 5 }, { id: '2', name: 'Bình', paid: 0 }]);
+  data = editEvent(data, 'dl', () => ({ packing: [{ id: 'x', name: 'Sạc', done: true }] }));
+  expect(data.events![0].shares![0].name).toBe('An');
+  expect(parseSaved(JSON.stringify(data))).toEqual(data);
+  expect(() => saveShares(data, 'dl', [{ id: '1', name: 'An', paid: 0 }, { id: '2', name: 'an', paid: 0 }])).toThrow('trùng tên');
+  expect(() => saveShares(data, 'dl', [{ id: '1', name: ' ', paid: 0 }])).toThrow('nhập tên');
+});
+
+test('ví không tính vào tổng thì tổng tiền bỏ qua, tắt đi thì cộng lại', () => {
+  const wallets = (excluded: boolean) =>
+    setWallets(EMPTY_DATA, [...EMPTY_DATA.banks, { id: 'q', name: 'Quỹ lớp', excluded }], { ...EMPTY_DATA.openingBalances, cash: 100, q: 50 });
+  expect(totalBalance(wallets(true))).toBe(100);
+  expect(totalBalance(wallets(false))).toBe(150);
 });

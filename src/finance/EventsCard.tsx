@@ -4,13 +4,15 @@ import { Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Press } from '../motion';
 import { addDays, toDate } from '../schedule/model';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, SectionTitle, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
 import { useFinance } from './FinanceContext';
 import {
   entriesOf, formatDate, formatVnd, newId, removeEvent, saveEvent, shortVnd, toDateString, type Event, type FinanceData, type PlanItem,
 } from './model';
+import { PackingSheet } from './PackingSheet';
 import { forgetTasks, openMap, PlanItemSheet } from './PlanItemSheet';
+import { SharesSheet } from './SharesSheet';
 import { costOf, perPerson, PLAN_LOOK, planOf, tripText } from './trip';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -99,6 +101,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
   const entries = entriesIn(data, event.id);
   const { expense, income } = totals(data, event.id);
   const [editing, setEditing] = useState<PlanItem | null>(null);
+  const [opened, setOpened] = useState<'packing' | 'shares' | null>(null);
   const { days, total, byType } = planOf(event);
   const people = event.people ?? 1;
   const setPeople = (n: number) => update((d) => saveEvent(d, { ...event, people: n }));
@@ -189,6 +192,23 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
         </View>
       ))}
       <Button soft icon="plus" label="Thêm chỗ ăn, ngủ, chơi" onPress={() => setEditing(blank())} />
+      <Card>
+        <Row
+          label="Đồ cần mang"
+          icon="bag-checked"
+          color="#1E7A3C"
+          value={event.packing?.length ? `${event.packing.filter((x) => x.done).length}/${event.packing.length}` : undefined}
+          onPress={() => setOpened('packing')}
+        />
+        <Divider />
+        <Row
+          label="Chia tiền"
+          icon="account-group"
+          color="#6A4BB0"
+          value={event.shares?.length ? `${event.shares.length} người` : undefined}
+          onPress={() => setOpened('shares')}
+        />
+      </Card>
       <SectionTitle title="Các khoản đã ghi" />
       <Card>
         {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
@@ -227,6 +247,8 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
           </>
         )}
       </View>
+      {opened === 'packing' && <PackingSheet event={event} onClose={() => setOpened(null)} />}
+      {opened === 'shares' && <SharesSheet event={event} spent={expense} onClose={() => setOpened(null)} />}
       {editing && (
         <PlanItemSheet
           event={event}
