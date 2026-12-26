@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Thanh tab kính thật của iPhone, 26/12/2026
+
+- iPhone từ iOS 26 dùng thanh tab kính do chính hệ thống vẽ, như app Điện thoại: giữ rồi kéo thì giọt kính chạy theo ngón tay. Bỏ thanh kính tự vẽ trước đây vì hay giật.
+
 ## Lịch tuần, dời một buổi, 26/12/2026
 
 - Bấm biểu tượng lịch tuần ở tab Lịch để xem việc cả tuần như thời khoá biểu, lật qua tuần trước hoặc tuần sau.

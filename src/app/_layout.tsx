@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router/js-tabs';
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Platform, type ColorValue } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AccountProvider } from '@/account/AccountContext';
 import { FinanceProvider } from '@/finance/FinanceContext';
-import { GlassTabBar } from '@/GlassTabBar';
 import { GLASS, useDuration } from '@/motion';
 import { NotificationHandler } from '@/notifications';
 import { SummaryReminders } from '@/summary/SummaryReminders';
@@ -16,7 +16,6 @@ const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
     const c = useColors();
     const duration = useDuration(220);
-    if (GLASS) return <Icon name={name} color={color} size={28} />; // thanh kính tự vẽ ô chọn
     return (
       <Animated.View
         style={{
@@ -29,6 +28,15 @@ const icon = (name: IconName) =>
       </Animated.View>
     );
   };
+
+/** `sf` là hình của Apple (SF Symbols) cho thanh tab kính, `icon` cho các máy còn lại. */
+const TABS = [
+  { name: 'lich', title: 'Lịch', icon: icon('calendar-month'), sf: 'calendar' },
+  { name: 'thu-chi', title: 'Thu chi', icon: icon('wallet'), sf: { default: 'creditcard', selected: 'creditcard.fill' } },
+  { name: 'index', title: 'Trang chủ', icon: icon('home'), sf: { default: 'house', selected: 'house.fill' } },
+  { name: 'tong-ket', title: 'Tổng kết', icon: icon('chart-pie'), sf: { default: 'chart.pie', selected: 'chart.pie.fill' } },
+  { name: 'tai-khoan', title: 'Tài khoản', icon: icon('account'), sf: { default: 'person', selected: 'person.fill' } },
+] as const;
 
 export default function RootLayout() {
   return (
@@ -48,10 +56,21 @@ function AppTabs() {
   const c = useColors();
   const moving = useDuration(1) > 0;
   const { bottom } = useSafeAreaInsets();
+  // iOS 26: thanh tab kính do chính iPhone vẽ. Nó nằm đè lên nội dung, chỗ chừa cuối trang là TAB_SPACE nên tắt phần tự chừa.
+  if (GLASS) {
+    return (
+      <NativeTabs tintColor={c.accent}>
+        {TABS.map(({ name, title, sf }) => (
+          <NativeTabs.Trigger key={name} name={name} disableAutomaticContentInsets>
+            <NativeTabs.Trigger.Label>{title}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon sf={sf} />
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+    );
+  }
   return (
     <Tabs
-      // Có kính thì thanh tab nổi trên nội dung; chỗ chừa cuối trang là TAB_SPACE.
-      tabBar={GLASS ? (props) => <GlassTabBar {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
         animation: moving ? 'shift' : 'none',
@@ -65,11 +84,9 @@ function AppTabs() {
       }}
     >
       {/* Lịch luôn được nạp khi mở app, vì chính màn hình này đặt lại lời nhắc và nhận nút Hoàn thành trên thông báo. */}
-      <Tabs.Screen name="lich" options={{ title: 'Lịch', tabBarIcon: icon('calendar-month'), lazy: false }} />
-      <Tabs.Screen name="thu-chi" options={{ title: 'Thu chi', tabBarIcon: icon('wallet') }} />
-      <Tabs.Screen name="index" options={{ title: 'Trang chủ', tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="tong-ket" options={{ title: 'Tổng kết', tabBarIcon: icon('chart-pie') }} />
-      <Tabs.Screen name="tai-khoan" options={{ title: 'Tài khoản', tabBarIcon: icon('account') }} />
+      {TABS.map(({ name, title, icon: tabBarIcon }) => (
+        <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon, lazy: name !== 'lich' }} />
+      ))}
     </Tabs>
   );
 }
