@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Bản 1.2.0, phải cài file mới, 26/12/2026
+
+- Mã giữ đăng nhập nằm trong Keychain của iPhone, kho khoá của Android, không còn chung file dữ liệu.
+- Android không chép dữ liệu app vào bản sao lưu của máy nữa.
+- Đổi tên bộ hình biểu tượng, để iPhone không lấy lại hình cũ cho thông báo.
+
 ## Giao diện có màu và chuyển động hơn, 26/12/2026
 
 - Nền trang có quầng màu, biểu tượng thành ô màu đậm có khối, thẻ tổng tiền có bong bóng trôi chậm.

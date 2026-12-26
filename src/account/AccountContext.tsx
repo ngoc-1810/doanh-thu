@@ -15,9 +15,9 @@ import { googleUrl, readReturn } from './google';
 import { mergeBackup, toText, withGlobalIds } from './merge';
 import { loadPhoto, syncPhotos } from './photos';
 import { describe, isEmpty } from './plan';
+import { clearSession, loadSession, saveSession } from './session';
 import { toSheet } from './sheet';
 
-const SESSION_KEY = 'account';
 const SYNC_KEY = 'account-sync';
 const PROFILE_KEY = 'account-profile';
 const KEPT_KEY = 'account-cat-'; // dữ liệu của tài khoản khác từng dùng trên máy này
@@ -83,7 +83,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     current.current = null;
     setSession(null);
     setProfile(null);
-    Promise.all([Storage.removeItem(SESSION_KEY), Storage.removeItem(PROFILE_KEY)]).catch(console.error);
+    Promise.all([clearSession(), Storage.removeItem(PROFILE_KEY)]).catch(console.error);
   };
   const keepProfile = (next: Profile) => {
     setProfile(next);
@@ -178,10 +178,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   // Đọc phiên đăng nhập đã lưu trên máy.
   useEffect(() => {
     if (!hasAccounts()) return;
-    Promise.all([Storage.getItem(SESSION_KEY), Storage.getItem(SYNC_KEY), Storage.getItem(PROFILE_KEY)])
+    Promise.all([loadSession(), Storage.getItem(SYNC_KEY), Storage.getItem(PROFILE_KEY)])
       .then(([saved, last, info]) => {
         if (!saved || current.current) return;
-        open(JSON.parse(saved), last && JSON.parse(last));
+        open(saved, last && JSON.parse(last));
         if (info) setProfile(JSON.parse(info));
       })
       .catch(console.error) // coi như chưa đăng nhập, dữ liệu trên máy không đổi
@@ -230,7 +230,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await running.current; // lần đồng bộ của tài khoản trước còn dở
     let last = await Storage.getItem(SYNC_KEY);
     if (last && JSON.parse(last).uid !== s.uid) last = await changeOwner(JSON.parse(last), s.uid);
-    await Storage.setItem(SESSION_KEY, JSON.stringify(s));
+    await saveSession(s);
     open(s, last && JSON.parse(last));
     try {
       const old = await firebase.getProfile(s);

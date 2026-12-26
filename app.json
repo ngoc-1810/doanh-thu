@@ -2,7 +2,7 @@
   "expo": {
     "name": "Quản lý",
     "slug": "doanh-thu",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "quanly",
@@ -17,12 +17,12 @@
       }
     },
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/quanly.icon",
       "bundleIdentifier": "com.quanlycanhan.app",
       "entitlements": {
         "com.apple.developer.usernotifications.time-sensitive": true
       },
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "adaptiveIcon": {
@@ -31,13 +31,14 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "allowBackup": false,
       "predictiveBackGestureEnabled": false,
       "package": "com.quanlycanhan.app",
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "output": "single",
@@ -60,6 +61,13 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false,
+          "configureAndroidBackup": false
+        }
+      ],
       [
         "expo-image-picker",
         {
