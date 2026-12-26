@@ -1,5 +1,6 @@
 import { FIREBASE } from './config';
 import { googleUrl, isGoogleReturn, readReturn } from './google';
+import { sha256 } from './sha256';
 
 const mockSaved = new Map<string, string>();
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -16,11 +17,13 @@ test('Google: chỉ nhận đường quay về của đúng lần đang chờ, v
   const asked = new URL(await googleUrl()).searchParams;
   const state = asked.get('state')!;
   expect(asked.get('client_id')).toBe(FIREBASE.googleClientId);
-  expect(asked.get('code_challenge')!.length).toBeGreaterThanOrEqual(43);
+  expect(asked.get('code_challenge_method')).toBe('S256');
   expect(await readReturn(back('state=khac&code=4%2F0a'))).toBeNull(); // app khác gửi mã lạ vào
-  expect(await readReturn(back(`state=${state}&code=4%2F0a&scope=email`))).toMatchObject({
-    sheet: false, exchange: { code: '4/0a', code_verifier: asked.get('code_challenge') },
-  });
+  const back1 = (await readReturn(back(`state=${state}&code=4%2F0a&scope=email`))) as { sheet: boolean; exchange: { code: string; code_verifier: string } };
+  expect(back1).toMatchObject({ sheet: false, exchange: { code: '4/0a' } });
+  // Mã bí mật không nằm trên đường dẫn gửi đi, máy chủ chỉ nhận dấu của nó.
+  expect(sha256(back1.exchange.code_verifier)).toBe(asked.get('code_challenge'));
+  expect([...asked.values()]).not.toContain(back1.exchange.code_verifier);
   expect(await readReturn(back(`state=${state}&code=4%2F0a`))).toBeNull();
 });
 

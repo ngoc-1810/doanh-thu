@@ -47,7 +47,7 @@ test('quý: đủ ba tháng, quý 1 lùi về quý 4 năm trước', () => {
 
 test('ngày sai trên đường dẫn bị từ chối', () => {
   expect(isDateString('2028-02-29')).toBe(true);
-  for (const bad of ['2027-02-29', '2026-13-01', 'abc', '', undefined]) {
+  for (const bad of ['2027-02-29', '2026-13-01', '9999-12-31', '1000-01-01', 'abc', '', undefined]) {
     expect(isDateString(bad)).toBe(false);
   }
 });

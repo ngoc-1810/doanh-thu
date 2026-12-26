@@ -38,7 +38,7 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
   if (start < 0) throw new Error('Không thấy cột Ngày và Số tiền. Hãy chọn file .csv hoặc .xlsx.');
   const columns = findColumns(rows[start]);
   const body = rows.slice(start + 1).filter((r) => r.some((x) => x.trim()));
-  const get = (row: string[], column: Column) => (columns[column] === undefined ? '' : (row[columns[column]] ?? '')).trim();
+  const get = (row: string[], column: Column) => (columns[column] === undefined ? '' : (row[columns[column]] ?? '')).trim().replace(/^'(?=[=+\-@])/, '');
 
   // File kiểu Mỹ viết tháng trước: có dòng nào "12/25/2026" thì cả file đều vậy.
   const monthFirst = body.some((r) => Number(get(r, 'date').match(/^\d{1,2}[/.-](\d{1,2})[/.-]\d{4}/)?.[1]) > 12);
