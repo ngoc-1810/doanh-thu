@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ReminderCard } from '../summary/ReminderCard';
+import { Press } from '../motion';
 import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
 import {
   Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
@@ -205,7 +206,7 @@ function Accents() {
     <Card>
       <View accessibilityRole="radiogroup" style={styles.accents}>
         {(Object.keys(ACCENTS) as Accent[]).map((key) => (
-          <Pressable
+          <Press
             key={key}
             accessibilityRole="radio"
             accessibilityState={{ checked: key === accent }}
@@ -218,7 +219,7 @@ function Accents() {
             <Text style={[styles.accentName, { color: c.text, fontWeight: key === accent ? '700' : '400' }]}>
               {ACCENTS[key].name}
             </Text>
-          </Pressable>
+          </Press>
         ))}
       </View>
     </Card>

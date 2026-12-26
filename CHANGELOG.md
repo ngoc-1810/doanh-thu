@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Mượt hơn khi dùng âm lịch, 26/12/2026
+
+- Việc lặp theo âm lịch tính nhanh hơn khoảng 10 lần, để mở app và lật tháng không bị khựng.
+- Ô tích việc, dòng việc và các ô chọn nhún nhẹ khi chạm, giống các nút khác.
+
 ## Chuyến đi theo nhóm, 26/12/2026
 
 - Chi phí trong kế hoạch nhập được theo đầu người, app tự nhân với số người.

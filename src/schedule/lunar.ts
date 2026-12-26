@@ -9,8 +9,18 @@ const RAD = Math.PI / 180;
 /** Số ngày Julius của một ngày dương. */
 const julian = (day: Day) => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000) + 2_440_588;
 
+/** Nhớ kết quả: các ngày gần nhau dùng chung trăng non và đông chí, tính lại từng ngày làm điện thoại khựng. */
+function memo(f: (n: number) => number) {
+  const known = new Map<number, number>();
+  return (n: number) => {
+    const value = known.get(n) ?? f(n);
+    known.set(n, value);
+    return value;
+  };
+}
+
 /** Ngày (theo giờ Việt Nam) có trăng non thứ k tính từ 1/1/1900. */
-function newMoon(k: number): number {
+const newMoon = memo((k) => {
   const t = k / 1236.85;
   const t2 = t * t;
   const t3 = t2 * t;
@@ -30,7 +40,7 @@ function newMoon(k: number): number {
       ? 0.001 + 0.000839 * t + 0.0002261 * t2 - 0.00000845 * t3 - 0.000000081 * t * t3
       : -0.000278 + 0.000265 * t + 0.000262 * t2;
   return Math.floor(mean + shift - delta + 0.5 + 7 / 24);
-}
+});
 
 /** Kinh độ mặt trời (độ, 0 đến 360) lúc 0 giờ Việt Nam của ngày Julius. */
 function sunLongitude(jd: number): number {
@@ -46,19 +56,19 @@ function sunLongitude(jd: number): number {
 const sunSector = (jd: number) => Math.floor(sunLongitude(jd) / 30);
 
 /** Ngày đầu tháng 11 âm của năm dương `year`: tháng có ngày đông chí. */
-function month11(year: number): number {
+const month11 = memo((year) => {
   const k = Math.floor((julian(`${year}-12-31`) - 2415021) / SYNODIC);
   const start = newMoon(k);
   return sunSector(start) >= 9 ? newMoon(k - 1) : start;
-}
+});
 
 /** Tháng nhuận là tháng đầu tiên sau tháng 11 không có trung khí. */
-function leapOffset(a11: number): number {
+const leapOffset = memo((a11) => {
   const k = Math.floor((a11 - 2415021.076998695) / SYNODIC + 0.5);
   let i = 1;
   while (i < 14 && sunSector(newMoon(k + i)) !== sunSector(newMoon(k + i + 1))) i++;
   return i;
-}
+});
 
 const cache = new Map<Day, LunarDate>();
 

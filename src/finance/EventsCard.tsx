@@ -53,7 +53,7 @@ export function EventsCard({ data }: { data: FinanceData }) {
           <TextInput
             style={[styles.flex, styles.input, { color: c.text }]}
             accessibilityLabel="Tên chuyến mới"
-            placeholder="Chuyến mới, ví dụ Đà Lạt"
+            placeholder="Tên chuyến mới"
             placeholderTextColor={c.muted}
             value={name}
             onChangeText={setName}

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Icon } from '../ui';
 import { repeatName, type Day, type Occurrence } from './model';
@@ -11,7 +12,7 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
   const isLate = !o.done && o.at <= props.now;
   return (
     <View style={styles.row}>
-      <Pressable
+      <Press
         accessibilityRole="checkbox"
         aria-checked={o.done}
         accessibilityLabel={`Hoàn thành: ${o.task.title}`}
@@ -20,8 +21,8 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
         <View style={[styles.circle, o.done ? { backgroundColor: c.accent, borderColor: c.accent } : { borderColor: c.muted }]}>
           {o.done && <Icon name="check" color={c.onAccent} size={20} />}
         </View>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={props.onPress}>
+      </Press>
+      <Press accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={props.onPress}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: o.done ? c.muted : c.text }, o.done && styles.done]}>{o.task.title}</Text>
           {(isLate || o.task.repeat !== 'none') && (
@@ -34,7 +35,7 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
           {o.day !== props.day && `${o.day.split('-').reverse().slice(0, 2).join('/')} · `}
           {o.task.time}
         </Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }

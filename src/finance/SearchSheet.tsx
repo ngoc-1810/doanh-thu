@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { periodOf } from '../summary/period';
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, Icon, OptionRow, Segmented, Sheet, type IconName } from '../ui';
 import { lookOf } from './category-look';
@@ -46,7 +47,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
 
   const picker = (label: string, options: Option[], value: string | undefined, pick: (id?: string) => void) => (
     <>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityState={{ expanded: open === label }}
         onPress={() => setOpen(open === label ? null : label)}
@@ -57,7 +58,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
           {options.find((o) => o.id === value)?.name ?? 'Tất cả'}
         </Text>
         <Icon name={open === label ? 'chevron-up' : 'chevron-down'} color={c.muted} />
-      </Pressable>
+      </Press>
       {open === label && (
         <View accessibilityRole="radiogroup" style={{ paddingLeft: 20 }}>
           {[{ id: undefined, name: 'Tất cả', icon: 'shape' as const, color: c.accent }, ...options].map((o) => (

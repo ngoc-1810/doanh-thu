@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
@@ -100,7 +101,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
               {WEEK.map((d) => {
                 const checked = days.includes(d);
                 return (
-                  <Pressable
+                  <Press
                     key={d}
                     accessibilityRole="checkbox"
                     accessibilityLabel={d === 0 ? 'Chủ nhật' : `Thứ ${d + 1}`}
@@ -111,7 +112,7 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
                     <Text style={{ fontSize: 14, fontWeight: '600', color: checked ? c.onAccent : c.text }}>
                       {repeatName(weekly([d]))}
                     </Text>
-                  </Pressable>
+                  </Press>
                 );
               })}
             </View>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Button, Card, ErrorText, Icon, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
@@ -69,7 +70,7 @@ export function CategoryEditor(props: {
         <Text style={{ fontSize: 14, color: c.muted }}>Biểu tượng</Text>
         <View accessibilityRole="radiogroup" style={styles.grid}>
           {(Object.keys(CATEGORY_ICONS) as CategoryIcon[]).map((icon) => (
-            <Pressable
+            <Press
               key={icon}
               accessibilityRole="radio"
               accessibilityLabel={CATEGORY_ICONS[icon]}
@@ -81,13 +82,13 @@ export function CategoryEditor(props: {
               ]}
             >
               <Icon name={icon} color={icon === look.icon ? c.text : c.muted} />
-            </Pressable>
+            </Press>
           ))}
         </View>
         <Text style={{ fontSize: 14, color: c.muted }}>Màu</Text>
         <View accessibilityRole="radiogroup" style={styles.colors}>
           {Object.entries(CATEGORY_COLORS).map(([color, label]) => (
-            <Pressable
+            <Press
               key={color}
               accessibilityRole="radio"
               accessibilityLabel={label}
@@ -98,7 +99,7 @@ export function CategoryEditor(props: {
               <View style={[styles.dot, { backgroundColor: color }]}>
                 {color === look.color && <Icon name="check" color="#fff" size={20} />}
               </View>
-            </Pressable>
+            </Press>
           ))}
         </View>
         <ErrorText>{error}</ErrorText>
