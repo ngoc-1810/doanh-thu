@@ -360,3 +360,11 @@ test('hạn của mục tiêu: chia đều số còn thiếu theo tháng, làm t
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
   expect(() => setWallets(start, [{ ...wallet, goalDate: '2027-02-30' }], start.openingBalances)).toThrow('Hạn');
 });
+
+test('khoản không tính vào báo cáo vẫn trừ ví, và còn nguyên sau khi lưu rồi đọc lại', () => {
+  const data = addTransaction(parseSaved(null), {
+    kind: 'expense', amount: 90_000, wallet: 'cash', categoryId: 'khac', note: 'mua hộ', date: '2026-12-22', unreported: true,
+  });
+  expect(walletBalances(data).cash).toBe(-90_000);
+  expect(parseSaved(JSON.stringify(data)).transactions[0].unreported).toBe(true);
+});

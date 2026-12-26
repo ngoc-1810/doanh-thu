@@ -25,6 +25,7 @@ export type Transaction = {
   note: string;
   date: string; // YYYY-MM-DD theo giờ trên máy
   eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
+  unreported?: boolean; // vẫn đổi số dư ví, nhưng không cộng vào tổng thu chi và ngân sách, ví dụ mua hộ
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */

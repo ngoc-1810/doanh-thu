@@ -21,7 +21,7 @@ function totals(transactions: readonly Transaction[], period: { from: string; to
   const earned = new Map<string | null, number>();
   for (const t of transactions) {
     // Chuỗi YYYY-MM-DD so sánh theo chữ cũng chính là so sánh theo ngày.
-    if (t.date < period.from || t.date > period.to) continue;
+    if (t.unreported || t.date < period.from || t.date > period.to) continue;
     if (t.kind === 'income') {
       income += t.amount;
       earned.set(t.categoryId, (earned.get(t.categoryId) ?? 0) + t.amount);

@@ -120,3 +120,10 @@ test('kỳ đang diễn ra chỉ so với kỳ trước tới cùng lúc; hết 
   expect(sameDayBefore('quarter', new Date(2027, 1, 15))).toBe('2026-11-15');
   expect(sameDayBefore('year', new Date(2028, 1, 29))).toBe('2027-02-28');
 });
+
+test('khoản không tính vào báo cáo: tổng thu chi, khoản nhỏ và biểu đồ đều bỏ qua', () => {
+  const list = [tx('2026-12-22', 'expense', 30_000), { ...tx('2026-12-22', 'expense', 900_000), unreported: true }];
+  const week = periodOf('week', new Date(2026, 11, 23));
+  expect(summarize(list, week)).toMatchObject({ expense: 30_000, categories: [{ amount: 30_000 }] });
+  expect(spendingBars(list, week)[1].amount).toBe(30_000);
+});

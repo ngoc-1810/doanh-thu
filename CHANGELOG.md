@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Không tính vào báo cáo, 26/12/2026
+
+- Khi ghi khoản, bật Không tính vào báo cáo cho tiền mua hộ hay tiền được hoàn: ví vẫn đổi, tổng thu chi và ngân sách thì không.
+
 ## Lưu theo tài khoản, 26/12/2026
 
 - Đăng nhập bằng email và mật khẩu, hoặc bằng Google trên iPhone. Quên mật khẩu thì lấy lại qua email. Thu chi và lịch tự lưu lên tài khoản, đổi máy đăng nhập lại là có.

@@ -75,6 +75,7 @@ export function EntrySheet(props: {
   const [note, setNote] = useState(source?.note ?? prefill?.note ?? '');
   const [date, setDate] = useState(() => source?.date ?? prefill?.date ?? toDateString(today));
   const [eventId, setEventId] = useState(transaction?.eventId ?? prefill?.eventId);
+  const [unreported, setUnreported] = useState(!!transaction?.unreported);
   const [quick, setQuick] = useState('');
   const [round, setRound] = useState(0); // số khoản đã ghi liền trong lần mở này
   const [message, setMessage] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export function EntrySheet(props: {
             rest, { type: debtType, person, amount, wallet, note, date, due: canDue ? due : undefined }, entry?.id,
           );
         }
-        const input = { kind, amount, wallet, categoryId, note, date, eventId };
+        const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined };
         return every === 'none'
           ? addTransaction(rest, input, entry?.id)
           : addRecurring(rest, input, every, toDateString(new Date()));
@@ -121,6 +122,7 @@ export function EntrySheet(props: {
     setNote('');
     setQuick('');
     setEvery('none');
+    setUnreported(false);
     setError(null);
     setRound(round + 1);
     setMessage('Đã lưu. Ghi khoản tiếp theo.');
@@ -276,7 +278,7 @@ export function EntrySheet(props: {
   const spending = kind === 'expense' || kind === 'income';
   const amountColor = { expense: c.danger, income: c.income, transfer: c.text, debt: c.text }[kind];
   const notice =
-    kind === 'expense' && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
+    kind === 'expense' && !unreported && budgetNotice(entry ? removeEntry(data, entry.id) : data, categoryId, amount, date);
   const walletLabel =
     kind === 'transfer'
       ? 'Từ ví'
@@ -478,6 +480,17 @@ export function EntrySheet(props: {
           <>
             <Divider />
             {eventRow}
+            <Divider />
+            <View style={styles.row}>
+              <Badge icon="chart-donut" color="#4F6470" size={36} />
+              <Text style={[styles.flex, styles.text, { color: c.text }]}>Không tính vào báo cáo</Text>
+              <Switch
+                accessibilityLabel="Không tính vào báo cáo"
+                value={unreported}
+                onValueChange={setUnreported}
+                trackColor={{ true: c.accent }}
+              />
+            </View>
           </>
         )}
         {!entry && spending && (
