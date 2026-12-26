@@ -16,11 +16,11 @@ export function toCsv(data: FinanceData): string {
     const { title, wallet } = describeEntry(data, t);
     const root = 'kind' in t && t.categoryId ? rootOf(data.categories, t.categoryId) : null;
     const parent = root && 'kind' in t && root !== t.categoryId ? data.categories.find((c) => c.id === root)!.name : '';
-    return [formatDate(t.date), type(t), title, wallet, String(amount(t)), t.note, parent];
+    return [formatDate(t.date), type(t), title, wallet, String(amount(t)), t.note, parent, ('kind' in t && t.place) || '', ('kind' in t && t.people) || ''];
   });
   const cell = (text: string) => `"${text.replace(/"/g, '""')}"`;
   // Ký tự đầu báo cho Excel biết file dùng UTF-8, thiếu nó thì chữ có dấu bị lỗi.
-  return `\uFEFF${[['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú', 'Mục lớn'], ...rows]
+  return `\uFEFF${[['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú', 'Mục lớn', 'Địa điểm', 'Đi với'], ...rows]
     .map((row) => row.map(cell).join(','))
     .join('\r\n')}\r\n`;
 }

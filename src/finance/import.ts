@@ -23,6 +23,8 @@ const COLUMNS = {
   category: ['khoan', 'nhom', 'danh muc', 'hang muc', 'muc', 'category', 'categories'],
   wallet: ['vi', 'wallet', 'tai khoan', 'account'],
   note: ['ghi chu', 'note', 'noi dung', 'dien giai', 'mo ta', 'description', 'memo'],
+  place: ['dia diem', 'location', 'place'],
+  people: ['di voi', 'voi', 'with'],
 };
 type Column = keyof typeof COLUMNS;
 
@@ -93,13 +95,14 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
       wallet = bank.id;
     }
 
+    const [place, people] = [get(row, 'place').slice(0, 100), get(row, 'people').slice(0, 60)];
     const transaction = { kind, amount, wallet, categoryId, note: get(row, 'note').replace(/\s+/g, ' ').slice(0, 100), date };
     // Trừ dần, để hai khoản giống hệt nhau trong file vẫn đủ hai, còn nhập lại file cũ thì không ghi trùng.
     const left = existing.get(key(transaction)) ?? 0;
     if (left > 0) {
       existing.set(key(transaction), left - 1);
       result.duplicates++;
-    } else result.transactions.push({ ...transaction, id: newId() });
+    } else result.transactions.push({ ...transaction, id: newId(), ...(place && { place }), ...(people && { people }) });
   }
   return result;
 }

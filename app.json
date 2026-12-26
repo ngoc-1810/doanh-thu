@@ -68,6 +68,17 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Dùng vị trí khi bạn bấm Lấy vị trí hiện tại, để ghi địa điểm của khoản.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {

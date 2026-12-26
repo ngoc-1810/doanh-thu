@@ -23,6 +23,7 @@ import { ForeignMoney, type Foreign } from './ForeignMoney';
 import { MoneyInput } from './MoneyInput';
 import { addPhoto } from './photo';
 import { PhotoRow } from './PhotoRow';
+import { PlaceRow } from './PlaceRow';
 import { frequent, isReceipt, readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
@@ -78,6 +79,8 @@ export function EntrySheet(props: {
   );
   const [unreported, setUnreported] = useState(!!(transaction ?? prefill)?.unreported);
   const [photo, setPhoto] = useState(transaction?.photo);
+  const [place, setPlace] = useState(transaction?.place ?? '');
+  const [people, setPeople] = useState(transaction?.people ?? '');
   const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
   // Phần tách sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
   const [part, setPart] = useState<{ amount: number; categoryId: string | null } | null>(null);
@@ -113,7 +116,7 @@ export function EntrySheet(props: {
             rest, { type: debtType, person, amount, wallet, note, date, due: canDue ? due : undefined }, entry?.id,
           );
         }
-        const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined, photo };
+        const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined, photo, place: place.trim() || undefined, people: people.trim() || undefined };
         if ((part?.amount || part?.categoryId) && every === 'none') {
           if (!part.amount) throw new Error('Hãy nhập số tiền tách.');
           if (part.amount >= amount) throw new Error('Phần tách phải nhỏ hơn số tiền của cả khoản.');
@@ -147,6 +150,8 @@ export function EntrySheet(props: {
     setUnreported(false);
     setPart(null);
     setPhoto(undefined);
+    setPlace('');
+    setPeople('');
     setForeign(null);
     setError(null);
     setRound(round + 1);
@@ -552,6 +557,8 @@ export function EntrySheet(props: {
         </View>
         {spending && (
           <>
+            <Divider />
+            <PlaceRow place={place} onPlace={setPlace} people={people} onPeople={setPeople} />
             <Divider />
             {eventRow}
             {every === 'none' && (

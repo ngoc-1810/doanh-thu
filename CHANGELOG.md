@@ -9,6 +9,7 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 - Tổng kết: xuất báo cáo PDF.
 - Nhập khoản từ file Excel (.xlsx), trước đây chỉ có CSV.
 - Ngoại tệ: bấm Lấy tỷ giá hôm nay, không phải tự tra.
+- Khoản thu chi ghi được địa điểm và đi với ai. Bấm nút định vị thì app điền địa chỉ chỗ đang đứng, chỉ lấy vị trí lúc bấm.
 - Biểu tượng app mới. Rung nhẹ khi lưu khoản và khi tích việc.
 
 ## Nhắc được nhiều khoản hơn, 26/12/2026

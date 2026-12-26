@@ -31,6 +31,8 @@ export type Transaction = {
   eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
   unreported?: boolean; // vẫn đổi số dư ví, nhưng không cộng vào tổng thu chi và ngân sách, ví dụ mua hộ
   photo?: string; // mã ảnh hoá đơn, xem photo.ts
+  place?: string; // địa điểm, chữ tự gõ hoặc địa chỉ lấy từ vị trí
+  people?: string; // đi với ai
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
@@ -77,7 +79,7 @@ export type Entry = Transaction | Transfer | Debt;
 export type Every = 'week' | 'month' | 'year';
 
 /** Khoản tự ghi mỗi tuần, tháng hoặc năm. */
-export type Recurring = Omit<Transaction, 'date' | 'eventId' | 'photo'> & {
+export type Recurring = Omit<Transaction, 'date' | 'eventId' | 'photo' | 'place' | 'people'> & {
   every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
@@ -379,7 +381,8 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
 /** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
 export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string, bill?: boolean): FinanceData {
   const added = addTransaction(data, input);
-  const { date, eventId: _event, photo: _photo, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này, cũng không có ảnh này
+  // Các lần sau không thuộc sự kiện này, cũng không có ảnh, địa điểm và người đi cùng của lần này.
+  const { date, eventId: _event, photo: _photo, place: _place, people: _people, ...rest } = added.transactions[0];
   const day = Number(date.slice(8));
   const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every), ...(bill && { bill }) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
@@ -488,7 +491,7 @@ export function searchEntries(data: FinanceData, query: string, filter: EntryFil
     if (inWallet && !('from' in t ? [t.from, t.to] : [t.wallet]).includes(inWallet)) return false;
     if (family && !('kind' in t && t.categoryId && family.has(t.categoryId))) return false;
     const { title, wallet } = describeEntry(data, t);
-    const text = toPlain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
+    const text = toPlain([title, wallet, t.note, 'kind' in t && t.place, 'kind' in t && t.people, formatDate(t.date), t.amount, formatVnd(t.amount)].filter(Boolean).join(' '));
     return words.every((word) => text.includes(word));
   });
 }
@@ -715,7 +718,7 @@ export function parseSaved(json: string | null): FinanceData {
         list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
     ) &&
     data.transactions.every(
-      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet) && (t.photo === undefined || typeof t.photo === 'string'),
+      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet) && [t.photo, t.place, t.people].every((x) => x === undefined || typeof x === 'string'),
     ) &&
     data.transfers.every((t) => hasWallet(data, t.from) && hasWallet(data, t.to)) &&
     (data.debts ?? []).every(
