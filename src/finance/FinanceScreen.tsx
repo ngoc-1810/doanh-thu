@@ -37,7 +37,7 @@ export function FinanceScreen() {
     ({ [today]: 'Hôm nay', [addDays(today, -1)]: 'Hôm qua' })[day] ?? formatDate(day);
   const spent = new Map<string, number>(); // tổng chi của từng ngày
   for (const t of data.transactions) {
-    if (t.kind === 'expense') spent.set(t.date, (spent.get(t.date) ?? 0) + t.amount);
+    if (t.kind === 'expense' && !t.unreported) spent.set(t.date, (spent.get(t.date) ?? 0) + t.amount);
   }
 
   return (

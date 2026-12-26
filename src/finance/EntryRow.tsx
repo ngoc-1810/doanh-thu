@@ -59,7 +59,7 @@ function EntryRowView({ entry: t, data, hideDate }: Props) {
         <View style={styles.flex}>
           <Text numberOfLines={1} style={[styles.text, { color: c.text }]}>{title}</Text>
           <Text style={{ fontSize: 14, color: c.muted }} numberOfLines={1}>
-            {[!hideDate && shortDate(t.date), wallet, t.note].filter(Boolean).join(' · ')}
+            {[!hideDate && shortDate(t.date), wallet, 'kind' in t && t.unreported && 'Không tính', t.note].filter(Boolean).join(' · ')}
           </Text>
         </View>
         <Text style={[styles.amount, { color }]}>

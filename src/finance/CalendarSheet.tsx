@@ -20,7 +20,7 @@ export function CalendarSheet({ data, onClose }: { data: FinanceData; onClose: (
     let income = 0;
     let expense = 0;
     for (const t of data.transactions) {
-      if (t.date !== d) continue;
+      if (t.date !== d || t.unreported) continue;
       if (t.kind === 'income') income += t.amount;
       else expense += t.amount;
     }
