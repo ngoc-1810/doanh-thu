@@ -24,10 +24,11 @@ test('ảnh còn dùng khi khoản nằm trong Khoản đã xoá hoặc ở sổ
   let data = addTransaction(EMPTY_DATA, input, 'x');
   expect(parseSaved(JSON.stringify(data))).toEqual(data);
   expect(() => parseSaved(JSON.stringify({ ...data, transactions: [{ ...data.transactions[0], photo: 5 }] }))).toThrow();
+  expect(() => parseSaved(JSON.stringify({ ...data, transactions: [{ ...data.transactions[0], photoMore: 'b' }] }))).toThrow();
   data = deleteEntries(data, new Set(['x']));
   expect([...photoIds(data)]).toEqual(['a']);
   const other = addBook(data, 'Quán', '2026-12-25');
-  expect([...photoIds(addTransaction(other, { ...input, photo: 'b' }))].sort()).toEqual(['a', 'b']);
+  expect([...photoIds(addTransaction(other, { ...input, photo: 'b', photoMore: ['c'] }))].sort()).toEqual(['a', 'b', 'c']);
 
   jest.mocked(Storage.getAllKeys).mockResolvedValue(['finance', 'anh-a', 'anh-cu', 'account']);
   await cleanPhotos(data);

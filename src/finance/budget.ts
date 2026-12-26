@@ -1,20 +1,28 @@
 import { daysIn, fromDateString, periodOf } from '../summary/period';
-import { summarize, totals } from '../summary/summary';
+import { summarize, totals, type CategorySpend } from '../summary/summary';
 import { familyOf, formatVnd, rootOf, toDateString, type Category, type FinanceData } from './model';
 
 export type BudgetLine = { category: Category; budget: number; spent: number };
+
+/** Từng khoản nhỏ có đặt ngân sách tháng (`budget`) hoặc tuần (`weekBudget`). Ngân sách mục lớn tính cả mục con. */
+const linesOf = (data: FinanceData, spends: CategorySpend[], key: 'budget' | 'weekBudget'): BudgetLine[] =>
+  data.categories
+    .filter((category) => category[key] && !category.deleted)
+    .map((category) => {
+      const family = familyOf(data.categories, category.id);
+      const spent = spends.reduce((sum, s) => (s.categoryId && family.has(s.categoryId) ? sum + s.amount : sum), 0);
+      return { category, budget: category[key]!, spent };
+    });
+
+/** Ngân sách tuần của từng khoản nhỏ, trong tuần chứa `today`. */
+export const weekLines = (data: FinanceData, today: Date) =>
+  linesOf(data, summarize(data.transactions, periodOf('week', today, 0, data)).categories, 'weekBudget');
 
 /** Ngân sách của tháng chứa `today`. Có đặt ngân sách cả tháng thì tính mọi khoản chi; không thì chỉ cộng các khoản nhỏ có đặt. */
 export function monthBudget(data: FinanceData, today: Date) {
   const period = periodOf('month', today, 0, data);
   const { categories: spends, expense } = summarize(data.transactions, period);
-  const lines: BudgetLine[] = data.categories
-    .filter((category) => category.budget && !category.deleted)
-    .map((category) => {
-      const family = familyOf(data.categories, category.id); // ngân sách mục lớn tính cả mục con
-      const spent = spends.reduce((sum, s) => (s.categoryId && family.has(s.categoryId) ? sum + s.amount : sum), 0);
-      return { category, budget: category.budget!, spent };
-    });
+  const lines = linesOf(data, spends, 'budget');
   // Mục lớn đã có ngân sách thì không cộng mục con lần nữa.
   const top = lines.filter(({ category: { id } }) => {
     const root = rootOf(data.categories, id);
@@ -49,8 +57,12 @@ export function weekBudget(data: FinanceData, today: Date) {
 export function budgetNotice(data: FinanceData, categoryId: string | null, amount: number, date: string) {
   const { lines, budget, spent } = monthBudget(data, fromDateString(date));
   const root = rootOf(data.categories, categoryId);
-  const own = [categoryId, root].flatMap((id) => lines.find((l) => l.category.id === id) ?? []);
-  const line = own.find((l) => l.spent + amount > l.budget) ?? own[0];
+  const pick = (from: BudgetLine[]) => {
+    const own = [categoryId, root].flatMap((id) => from.find((l) => l.category.id === id) ?? []);
+    return own.find((l) => l.spent + amount > l.budget) ?? own[0];
+  };
+  const line = pick(lines);
+  const weekly = pick(weekLines(data, fromDateString(date)));
   const month = `tháng ${Number(periodOf('month', fromDateString(date), 0, data).from.slice(5, 7))}`;
   const notice = (name: string, budget: number, spent: number) => {
     const left = budget - spent - amount;
@@ -61,7 +73,8 @@ export function budgetNotice(data: FinanceData, categoryId: string | null, amoun
   const one = line ? notice(`${line.category.name} ${month}`, line.budget, line.spent) : null;
   const all = data.budget ? notice(month, budget, spent) : null;
   const week = weekBudget(data, fromDateString(date));
-  const found = [one, all, week && notice('tuần', week.budget, week.spent)].filter((x) => x !== null);
+  const oneWeek = weekly ? notice(`${weekly.category.name} tuần`, weekly.budget, weekly.spent) : null;
+  const found = [one, oneWeek, all, week && notice('tuần', week.budget, week.spent)].filter((x) => x !== null);
   // Chỉ báo một câu: vượt thì ưu tiên, còn lại thì báo khoản nhỏ trước.
   return found.find((x) => x.over) ?? found[0] ?? null;
 }

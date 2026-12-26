@@ -21,7 +21,7 @@ test('đường dẫn mở thẳng một mục, bấm Đóng thì về danh mụ
   await openPage('/tai-khoan?mo=debts');
   await fireEvent.press(await screen.findByText('Đóng'));
   expect(screen.queryByText('Đóng')).toBeNull();
-  await fireEvent.press(screen.getByText('Màu chủ đạo'));
+  await fireEvent.press(screen.getByText('Màu và nền'));
   expect(await screen.findByText('Đóng')).toBeTruthy();
 });
 

@@ -21,6 +21,7 @@ export function CategoryEditor(props: {
   const [name, setName] = useState(props.category?.name ?? '');
   const [look, setLook] = useState(() => lookOf(props.category));
   const [budget, setBudget] = useState(props.category?.budget ?? 0);
+  const [weekBudget, setWeekBudget] = useState(props.category?.weekBudget ?? 0);
   const [parent, setParent] = useState(() => {
     const id = props.category?.id;
     const root = id && rootOf(data!.categories, id);
@@ -41,7 +42,7 @@ export function CategoryEditor(props: {
   const save = () => {
     const id = props.category?.id ?? newId();
     try {
-      update((d) => saveCategory(d, { id, name, ...look, budget, ...(income && { income }), ...(parent && { parent }) }));
+      update((d) => saveCategory(d, { id, name, ...look, budget, ...(weekBudget && { weekBudget }), ...(income && { income }), ...(parent && { parent }) }));
       props.onSaved(id);
     } catch (e) {
       setError((e as Error).message);
@@ -67,16 +68,19 @@ export function CategoryEditor(props: {
         </View>
         {!income && (
           <>
-            <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách mỗi tháng (để trống nếu không đặt)</Text>
-            <View style={styles.name}>
-              <MoneyInput
-                label="Ngân sách mỗi tháng"
-                style={[styles.input, { backgroundColor: c.background, color: c.text }]}
-                value={budget}
-                onChange={setBudget}
-              />
-              <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
-            </View>
+            <Text style={{ fontSize: 14, color: c.muted }}>Ngân sách (để trống nếu không đặt)</Text>
+            {([['Mỗi tháng', budget, setBudget], ['Mỗi tuần', weekBudget, setWeekBudget]] as const).map(([label, value, set]) => (
+              <View key={label} style={styles.name}>
+                <Text style={{ fontSize: 16, color: c.text, width: 88 }}>{label}</Text>
+                <MoneyInput
+                  label={`Ngân sách ${label.toLowerCase()}`}
+                  style={[styles.input, { backgroundColor: c.background, color: c.text }]}
+                  value={value}
+                  onChange={set}
+                />
+                <Text style={{ fontSize: 16, color: c.text }}>đ</Text>
+              </View>
+            ))}
           </>
         )}
         {!hasChildren && roots.length > 0 && (

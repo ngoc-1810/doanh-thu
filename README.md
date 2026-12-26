@@ -112,6 +112,7 @@ npm run typecheck   # kiểm tra kiểu dữ liệu
 | `src/app/` | Mỗi tệp là một màn hình; `_layout.tsx` khai báo thanh tab |
 | `src/reminders.ts` | Đặt, hủy, hoàn thành chuỗi nhắc |
 | `src/notifications.ts` | Xin quyền, tạo kênh Android, xử lý khi chạm thông báo |
+| `src/account/sheet.ts` | Nội dung bảng Google Trang tính; cần bật Google Sheets API trong dự án Google Cloud của Firebase |
 | `modules/receipt-ocr/` | Mã gốc đọc chữ trong ảnh hoá đơn, chạy ngay trên máy; Expo Go và trình duyệt không có phần này |
 | `src/db.ts` | Mở file dữ liệu SQLite dùng chung |
 | `__mocks__/` | Bản giả của phần thông báo, dùng khi kiểm thử |

@@ -19,15 +19,24 @@ const MAX_CHARS = 900_000; // mỗi tài liệu Firestore chứa tối đa 1 MB
 export const getPhoto = (id: string) => Storage.getItem(KEY + id);
 export const keepPhoto = (id: string, base64: string) => Storage.setItem(KEY + id, base64);
 
-/** Chụp hoặc chọn ảnh, thu nhỏ, cất vào máy rồi đọc chữ trong ảnh. Trả về null khi người dùng huỷ. */
-export async function addPhoto(from: 'camera' | 'library'): Promise<{ id: string; text: string } | null> {
+export const MAX_PHOTOS = 10; // mỗi lần chọn
+export type Added = { id: string; text: string };
+
+/** Chụp một ảnh hoặc chọn nhiều ảnh, thu nhỏ, cất vào máy rồi đọc chữ trong ảnh. Trả về theo thứ tự chọn; người dùng huỷ thì trống. */
+export async function addPhotos(from: 'camera' | 'library'): Promise<Added[]> {
   if (from === 'camera' && !(await requestCameraPermissionsAsync()).granted) {
     throw new Error('Camera đang tắt cho app này. Hãy bật trong phần Cài đặt của điện thoại.');
   }
-  const picked = await (from === 'camera' ? launchCameraAsync : launchImageLibraryAsync)({ mediaTypes: ['images'] });
-  if (picked.canceled) return null;
-  const { uri, width, height } = picked.assets[0];
+  const picked = await (from === 'camera'
+    ? launchCameraAsync({ mediaTypes: ['images'] })
+    : launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, orderedSelection: true, selectionLimit: MAX_PHOTOS }));
+  const added: Added[] = [];
+  // Lần lượt từng ảnh, vì mở nhiều ảnh lớn cùng lúc dễ hết bộ nhớ.
+  for (const image of (picked.assets ?? []).slice(0, MAX_PHOTOS)) added.push(await addOne(image));
+  return added;
+}
 
+async function addOne({ uri, width, height }: { uri: string; width: number; height: number }): Promise<Added> {
   let base64 = '';
   for (const size of [1600, 1000, 600]) {
     const image = ImageManipulator.manipulate(uri);
@@ -57,7 +66,7 @@ export function toText(lines: OcrLine[]): string {
 
 /** Mã các ảnh đang dùng trong mọi sổ, kể cả ở Khoản đã xoá. */
 export const photoIds = (data: FinanceData): Set<string> =>
-  new Set(booksOf(data).flatMap(({ data: d }) => [...d.transactions, ...(d.trash ?? [])].flatMap((t) => ('kind' in t && t.photo ? [t.photo] : []))));
+  new Set(booksOf(data).flatMap(({ data: d }) => [...d.transactions, ...(d.trash ?? [])].flatMap((t) => ('kind' in t && t.photo ? [t.photo, ...(t.photoMore ?? [])] : []))));
 
 /** Dọn ảnh trên máy không còn khoản nào dùng. Chỉ gọi lúc mở app, vì form đang mở có thể giữ ảnh chưa lưu. */
 export async function cleanPhotos(data: FinanceData) {

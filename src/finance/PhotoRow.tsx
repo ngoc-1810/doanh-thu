@@ -6,23 +6,26 @@ import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, IconButton, Sheet, TextButton } from '../ui';
 
-/** Ảnh hoá đơn của một khoản: chụp, chọn từ thư viện, chạm ảnh để xem lớn. */
-export function PhotoRow({ photo, onAdd, onRemove }: { photo?: string; onAdd: (from: 'camera' | 'library') => void; onRemove: () => void }) {
+type Props = { photos: string[]; busy: boolean; onAdd: (from: 'camera' | 'library') => void; onRemove: (id: string) => void };
+
+/** Ảnh hoá đơn của một khoản: chụp, chọn từ thư viện, chạm ảnh để xem lớn. Hoá đơn dài thì có nhiều ảnh. */
+export function PhotoRow({ photos, busy, onAdd, onRemove }: Props) {
   const c = useColors();
   return (
     <View>
       <View style={styles.row}>
         <Badge icon="receipt-text-outline" color="#6A4BB0" size={36} />
         <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Ảnh hoá đơn</Text>
-        <IconButton icon="camera" label="Chụp hoá đơn" onPress={() => onAdd('camera')} />
-        <IconButton icon="image" label="Chọn ảnh từ thư viện" onPress={() => onAdd('library')} />
+        {busy && <ActivityIndicator accessibilityLabel="Đang đọc ảnh" />}
+        <IconButton icon="camera" label={photos.length ? 'Chụp phần tiếp theo' : 'Chụp hoá đơn'} disabled={busy} onPress={() => onAdd('camera')} />
+        <IconButton icon="image" label="Chọn ảnh từ thư viện" disabled={busy} onPress={() => onAdd('library')} />
       </View>
-      {photo && <Photo key={photo} id={photo} onRemove={onRemove} />}
+      {photos.map((id) => <Photo key={id} id={id} onRemove={() => onRemove(id)} />)}
     </View>
   );
 }
 
-function Photo({ id, onRemove }: { id: string; onRemove: () => void }) {
+export function Photo({ id, removeLabel = 'Bỏ ảnh', onRemove }: { id: string; removeLabel?: string; onRemove: () => void }) {
   const c = useColors();
   const { height } = useWindowDimensions();
   const { loadPhoto } = useAccount();
@@ -52,7 +55,7 @@ function Photo({ id, onRemove }: { id: string; onRemove: () => void }) {
       ) : (
         <ActivityIndicator />
       )}
-      <TextButton danger label="Bỏ ảnh" onPress={onRemove} />
+      <TextButton danger label={removeLabel} onPress={onRemove} />
       {open && (
         <Sheet title="Ảnh hoá đơn" closeLabel="Đóng" onClose={() => setOpen(false)}>
           <ScrollView maximumZoomScale={5} centerContent style={{ height: height * 0.75 }}>

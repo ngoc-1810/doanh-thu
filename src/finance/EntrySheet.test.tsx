@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EntrySheet } from './EntrySheet';
-import { FinanceProvider } from './FinanceContext';
-import { addTransaction, EMPTY_DATA, toDateString } from './model';
-import { addPhoto } from './photo';
+import { FinanceProvider, useFinance } from './FinanceContext';
+import { addTransaction, EMPTY_DATA, toDateString, type FinanceData } from './model';
+import { addPhotos, photoIds } from './photo';
 import { AppTheme } from '../theme';
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -11,7 +11,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: { getItem: jest.fn(async () => null), getAllKeys: async () => [], setItem: jest.fn(async () => {}) },
 }));
 
-jest.mock('./photo', () => ({ addPhoto: jest.fn(), cleanPhotos: async () => {} }));
+jest.mock('./photo', () => ({ ...jest.requireActual('./photo'), addPhotos: jest.fn(), cleanPhotos: async () => {} }));
 jest.mock('../account/AccountContext', () => ({ useAccount: () => ({ loadPhoto: async () => 'xx' }) }));
 
 const value = (label: string) => screen.getByLabelText(label).props.value;
@@ -55,27 +55,80 @@ test('hay ghi: chạm một cái là điền đủ số tiền, mục và ghi ch
   expect(screen.getByRole('radio', { name: /Ăn uống/ })).toBeChecked();
 });
 
-test('chụp hoá đơn: điền số tiền và đính ảnh; đã gõ số tiền thì chỉ đính ảnh; huỷ hoặc lỗi thì giữ nguyên', async () => {
-  const add = jest.mocked(addPhoto);
-  await render(<AppTheme><EntrySheet data={EMPTY_DATA} onClose={() => {}} /></AppTheme>, { wrapper: FinanceProvider });
+const Live = ({ onSaved }: { onSaved?: () => void }) => {
+  const { data } = useFinance();
+  if (data) mockLatest.data = data;
+  return data ? <EntrySheet data={data} onSaved={onSaved} onClose={() => {}} /> : null;
+};
+const mockLatest: { data: FinanceData } = { data: EMPTY_DATA };
+const add = jest.mocked(addPhotos);
+const shoot = async (from: string, ...photos: { id: string; text: string }[]) => {
+  add.mockResolvedValueOnce(photos);
+  await fireEvent.press(screen.getByLabelText(from));
+};
+const start = async (onSaved?: () => void) => {
+  await render(<AppTheme><Live onSaved={onSaved} /></AppTheme>, { wrapper: FinanceProvider });
+  await screen.findByLabelText('Chụp hoá đơn');
+};
+
+test('chụp hoá đơn: điền số tiền và đính ảnh; huỷ hoặc lỗi thì giữ nguyên; chụp thêm phần thì đọc chung', async () => {
+  await start();
   add.mockRejectedValueOnce(new Error('Camera đang tắt'));
   await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
   expect(await screen.findByText('Camera đang tắt')).toBeTruthy();
-  add.mockResolvedValueOnce(null);
-  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  await shoot('Chụp hoá đơn');
   expect(screen.queryByText('Bỏ ảnh')).toBeNull();
 
-  add.mockResolvedValueOnce({ id: 'a', text: 'KOMOREBI MART\nTổng cộng 131.000' });
-  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  await shoot('Chụp hoá đơn', { id: 'a', text: 'KOMOREBI MART\nSữa 32.000\nTổng 32.000' });
   expect(await screen.findByLabelText('Xem ảnh hoá đơn')).toBeTruthy();
-  expect(value('Số tiền')).toBe('131.000');
+  expect(value('Số tiền')).toBe('32.000');
   expect(value('Ghi chú')).toBe('KOMOREBI MART');
-  expect(value('Ghi nhanh bằng một câu')).toBe('');
-
-  add.mockResolvedValueOnce({ id: 'b', text: 'QUÁN KHÁC\nTổng cộng 50.000' });
-  await fireEvent.press(screen.getByLabelText('Chọn ảnh từ thư viện'));
-  expect(await screen.findByText('Đã đính ảnh.')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Ăn uống'));
+  await shoot('Chụp phần tiếp theo', { id: 'b', text: 'Rau 9.000\nTổng cộng 131.000' });
   expect(value('Số tiền')).toBe('131.000');
-  await fireEvent.press(screen.getByText('Bỏ ảnh'));
-  expect(screen.queryByText('Bỏ ảnh')).toBeNull();
+  expect(value('Ghi nhanh bằng một câu')).toBe('');
+  expect(await screen.findAllByLabelText('Xem ảnh hoá đơn')).toHaveLength(2);
+  await fireEvent.press(screen.getByText('Lưu'));
+  expect(mockLatest.data.transactions[0]).toMatchObject({ amount: 131_000, categoryId: 'an-uong', photo: 'a', photoMore: ['b'] });
+  expect([...photoIds(mockLatest.data)]).toEqual(['a', 'b']);
+});
+
+test('đã gõ số tiền thì chỉ đính ảnh; bỏ ảnh đầu thì ảnh sau lên thay', async () => {
+  await start();
+  await fireEvent.changeText(screen.getByLabelText('Số tiền'), '9000');
+  await shoot('Chụp hoá đơn', { id: 'a', text: 'QUÁN\nTổng cộng 50.000' });
+  expect(value('Số tiền')).toBe('9.000');
+  await shoot('Chụp phần tiếp theo', { id: 'b', text: '' });
+  await fireEvent.press(screen.getAllByText('Bỏ ảnh')[0]);
+  await fireEvent.press(screen.getByText('Khác'));
+  await fireEvent.press(screen.getByText('Lưu'));
+  expect(mockLatest.data.transactions[0]).toMatchObject({ amount: 9_000, photo: 'b' });
+  expect(mockLatest.data.transactions[0].photoMore).toBeUndefined();
+});
+
+test('chọn nhiều ảnh: mỗi ảnh một khoản, thiếu mục thì không ghi khoản nào', async () => {
+  const saved = jest.fn();
+  await start(saved);
+  const before = mockLatest.data.transactions.length;
+  await shoot('Chọn ảnh từ thư viện', { id: 'x', text: 'Bún bò Huế\nTổng cộng 45.000' }, { id: 'y', text: 'KIOSK\nTổng cộng 20.000' }, { id: 'z', text: '' });
+  await fireEvent.press(await screen.findByText('3 hoá đơn riêng'));
+  await fireEvent.press(screen.getAllByText('Bỏ hoá đơn này')[2]);
+  await fireEvent.press(screen.getByText('Lưu 2 khoản'));
+  expect(screen.getByText(/^Hoá đơn 2: Hãy chọn khoản nhỏ/)).toBeTruthy();
+  expect(mockLatest.data.transactions).toHaveLength(before);
+  await fireEvent.press(screen.getByText('Chọn khoản nhỏ'));
+  await fireEvent.press(screen.getAllByText('Khác')[0]);
+  await fireEvent.press(screen.getByText('Lưu 2 khoản'));
+  expect(mockLatest.data.transactions.slice(0, 2)).toMatchObject([
+    { amount: 20_000, categoryId: 'khac', photo: 'y' }, { amount: 45_000, categoryId: 'an-uong', photo: 'x', note: 'Bún bò Huế' },
+  ]);
+  expect(saved).toHaveBeenCalledTimes(1);
+});
+
+test('chọn nhiều ảnh là một hoá đơn dài: gộp vào một khoản', async () => {
+  await start();
+  await shoot('Chọn ảnh từ thư viện', { id: 'p', text: 'MART\nSữa 32.000' }, { id: 'q', text: 'Tổng cộng 77.000' });
+  await fireEvent.press(await screen.findByText('Một hoá đơn dài'));
+  expect(value('Số tiền')).toBe('77.000');
+  expect(await screen.findAllByLabelText('Xem ảnh hoá đơn')).toHaveLength(2);
 });

@@ -5,11 +5,15 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 ## Bản 1.1.0, phải cài file mới, 26/12/2026
 
 - Đính ảnh hoá đơn vào khoản: chụp hoặc chọn thẳng từ thư viện ảnh. App đọc chữ trong ảnh ngay trên máy để điền số tiền, ngày và cửa hàng.
+- Chọn nhiều ảnh một lần: mỗi ảnh một khoản rồi lưu một lượt, hoặc ghép thành một hoá đơn dài. Chụp hoá đơn dài thì bấm máy ảnh lần nữa để chụp phần tiếp theo.
 - Có đăng nhập thì ảnh cũng được lưu lên tài khoản, sang máy khác vẫn xem được.
 - Tổng kết: xuất báo cáo PDF.
 - Nhập khoản từ file Excel (.xlsx), trước đây chỉ có CSV.
 - Ngoại tệ: bấm Lấy tỷ giá hôm nay, không phải tự tra.
 - Khoản thu chi ghi được địa điểm và đi với ai. Bấm nút định vị thì app điền địa chỉ chỗ đang đứng, chỉ lấy vị trí lúc bấm.
+- Đặt được ngân sách tuần riêng cho từng khoản nhỏ.
+- Tài khoản > Màu và nền: 20 màu chủ đạo, chọn nền sáng, tối hoặc theo máy.
+- iPhone: đưa mọi khoản lên Google Trang tính. App chỉ thấy file do chính app tạo.
 - Biểu tượng app mới. Rung nhẹ khi lưu khoản và khi tích việc.
 
 ## Nhắc được nhiều khoản hơn, 26/12/2026
