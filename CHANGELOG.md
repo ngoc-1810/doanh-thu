@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nhập dữ liệu từ app khác, 26/12/2026
+
+- Tài khoản > Nhập, xuất file: chọn file CSV của Money Lover, Sổ thu chi hoặc app khác, xem trước rồi mới nhập. Khoản đã có thì không ghi trùng, nhập nhầm thì hoàn tác được.
+
 ## Đặt việc bằng một câu, 26/12/2026
 
 - Thêm việc trong Lịch: gõ "thi vĩ mô 8h30 thứ 6" rồi chạm dòng gợi ý, app tự điền giờ, ngày và cách lặp.
