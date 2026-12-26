@@ -191,6 +191,10 @@ export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
   return [...people.values()].reverse().filter((p) => p.owed !== 0);
 }
 
+/** Lời nhắc trả nợ để gửi cho người đang nợ mình. */
+export const debtText = ({ person, owed, due }: PersonDebt) =>
+  `Chào ${person}, mình nhắc nhẹ khoản ${formatVnd(owed)} bạn đang mượn${due ? `, hẹn trả ngày ${formatDate(due)}` : ''}. Khi nào tiện bạn gửi lại giúp mình nhé.`;
+
 export function totalBalance(data: FinanceData): number {
   const excluded = new Set(data.banks.filter((b) => b.excluded).map((b) => b.id));
   return Object.entries(walletBalances(data)).reduce((sum, [id, balance]) => (excluded.has(id) ? sum : sum + balance), 0);

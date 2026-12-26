@@ -24,6 +24,12 @@ const REPEATS = [
   { value: 'monthly', label: 'Tháng' },
   { value: 'yearly', label: 'Năm' },
 ] as const;
+const EARLY = [
+  { value: '0', label: 'Không' },
+  { value: '10', label: '10 phút' },
+  { value: '60', label: '1 giờ' },
+  { value: '1440', label: '1 ngày' },
+] as const;
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const weekly = (days: number[]): Repeat => `weekly:${days.join(',')}`;
 
@@ -71,6 +77,17 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
           value={task.title}
           onChangeText={(title) => edit({ title })}
           style={[text, styles.input]}
+        />
+        <Divider />
+        <TextInput
+          accessibilityLabel="Ghi chú"
+          placeholder="Ghi chú"
+          placeholderTextColor={c.muted}
+          value={task.note}
+          onChangeText={(note) => edit({ note })}
+          multiline
+          maxLength={300}
+          style={[text, styles.input, styles.note]}
         />
       </Card>
       <Card>
@@ -137,6 +154,15 @@ export function TaskForm({ initial, onDelete, onSave, onClose }: Props) {
             <Text style={{ fontSize: 14, color: c.muted }}>Tháng ngắn hơn thì nhắc vào ngày cuối tháng.</Text>
           )}
         </View>
+        <Divider />
+        <View style={styles.repeat}>
+          <Text style={text}>Nhắc trước</Text>
+          <Segmented
+            options={EARLY}
+            value={`${task.early ?? 0}` as (typeof EARLY)[number]['value']}
+            onChange={(early) => edit({ early: Number(early) })}
+          />
+        </View>
       </Card>
       <ErrorText>{error}</ErrorText>
       {onDelete && (
@@ -165,4 +191,5 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 50 },
+  note: { paddingVertical: 14 },
 });

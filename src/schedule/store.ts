@@ -7,13 +7,26 @@ let ready: Promise<unknown> | undefined;
 async function db() {
   const conn = await openDb();
   // AUTOINCREMENT để mã việc đã xóa không bị dùng lại: khóa lời nhắc dựa vào mã này.
-  ready ??= conn.execAsync(`
+  ready ??= createTables(conn);
+  try {
+    await ready;
+  } catch (error) {
+    ready = undefined; // để lần gọi sau thử tạo bảng lại
+    throw error;
+  }
+  return conn;
+}
+
+async function createTables(conn: Awaited<ReturnType<typeof openDb>>) {
+  await conn.execAsync(`
     CREATE TABLE IF NOT EXISTS schedule_tasks (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
       day TEXT NOT NULL,
       time TEXT NOT NULL,
-      repeat TEXT NOT NULL
+      repeat TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      early INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS schedule_done (
       task_id INTEGER NOT NULL,
@@ -27,13 +40,10 @@ async function db() {
       count INTEGER NOT NULL
     );
   `);
-  try {
-    await ready;
-  } catch (error) {
-    ready = undefined; // để lần gọi sau thử tạo bảng lại
-    throw error;
-  }
-  return conn;
+  // Máy đang dùng đã có bảng từ bản trước, nên cột mới phải thêm riêng.
+  const columns = (await conn.getAllAsync<{ name: string }>('PRAGMA table_info(schedule_tasks)')).map((x) => x.name);
+  if (!columns.includes('note')) await conn.execAsync("ALTER TABLE schedule_tasks ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('early')) await conn.execAsync('ALTER TABLE schedule_tasks ADD COLUMN early INTEGER NOT NULL DEFAULT 0');
 }
 
 export type TaskInput = Omit<Task, 'id' | 'doneDays'>;
@@ -48,16 +58,16 @@ export async function listTasks(): Promise<Task[]> {
 /** Trả về mã của việc vừa thêm. */
 export async function addTask(t: TaskInput): Promise<number> {
   const { lastInsertRowId } = await (await db()).runAsync(
-    'INSERT INTO schedule_tasks (title, day, time, repeat) VALUES (?, ?, ?, ?)',
-    [t.title.trim(), t.day, t.time, t.repeat],
+    'INSERT INTO schedule_tasks (title, day, time, repeat, note, early) VALUES (?, ?, ?, ?, ?, ?)',
+    [t.title.trim(), t.day, t.time, t.repeat, t.note?.trim() ?? '', t.early ?? 0],
   );
   return lastInsertRowId;
 }
 
 export async function updateTask(id: number, t: TaskInput): Promise<void> {
   await (await db()).runAsync(
-    'UPDATE schedule_tasks SET title = ?, day = ?, time = ?, repeat = ? WHERE id = ?',
-    [t.title.trim(), t.day, t.time, t.repeat, id],
+    'UPDATE schedule_tasks SET title = ?, day = ?, time = ?, repeat = ?, note = ?, early = ? WHERE id = ?',
+    [t.title.trim(), t.day, t.time, t.repeat, t.note?.trim() ?? '', t.early ?? 0, id],
   );
 }
 

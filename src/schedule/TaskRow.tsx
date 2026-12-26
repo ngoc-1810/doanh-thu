@@ -25,6 +25,9 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; onToggle: (
       <Press accessibilityRole="button" accessibilityHint="Sửa việc" style={styles.body} onPress={props.onPress}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.title, { color: o.done ? c.muted : c.text }, o.done && styles.done]}>{o.task.title}</Text>
+          {!!o.task.note && (
+            <Text numberOfLines={2} style={{ fontSize: 14, color: c.muted }}>{o.task.note}</Text>
+          )}
           {(isLate || o.task.repeat !== 'none') && (
             <Text style={{ fontSize: 14, color: isLate ? c.danger : c.muted }}>
               {[repeatName(o.task.repeat), isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}

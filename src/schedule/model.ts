@@ -18,6 +18,9 @@ export type Task = {
   day: Day;
   time: Time;
   repeat: Repeat;
+  note?: string;
+  /** Nhắc thêm một lần trước giờ làm bao nhiêu phút; không có hoặc bằng 0 là không. */
+  early?: number;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */
   doneDays: Day[];
 };
