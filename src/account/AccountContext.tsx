@@ -194,6 +194,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!saved || current.current) return;
         open(saved, last && JSON.parse(last));
         if (info) setProfile(JSON.parse(info));
+        // Máy khác có thể đã sửa hồ sơ. Mất mạng thì dùng bản trên máy.
+        firebase.getProfile(saved).then((fresh) => fresh && current.current === saved && keepProfile(fresh)).catch(() => {});
       })
       .catch(console.error) // coi như chưa đăng nhập, dữ liệu trên máy không đổi
       .finally(() => setReady(true));
@@ -242,17 +244,22 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     let last = await Storage.getItem(SYNC_KEY);
     if (last && JSON.parse(last).uid !== s.uid) last = await changeOwner(JSON.parse(last), s.uid);
     await saveSession(s);
-    open(s, last && JSON.parse(last));
+    // Lưu tên trước khi vào app, để thoát app ngay sau khi đăng ký cũng không mất.
+    let info: Profile | null = null;
+    let problem: string | null = null;
     try {
       const old = await firebase.getProfile(s);
-      const info = { ...firebase.BLANK_PROFILE, ...old };
-      info.name ||= from.name ?? '';
-      info.avatar ||= from.avatar ?? '';
-      if (info.name !== (old?.name ?? '') || info.avatar !== (old?.avatar ?? '')) await firebase.saveProfile(s, info);
-      keepProfile(info);
+      const next = { ...firebase.BLANK_PROFILE, ...old };
+      next.name ||= from.name ?? '';
+      next.avatar ||= from.avatar ?? '';
+      if (next.name !== (old?.name ?? '') || next.avatar !== (old?.avatar ?? '')) await firebase.saveProfile(s, next);
+      info = next;
     } catch (e) {
-      setError((e as Error).message); // đã vào được tài khoản, chỉ thiếu thông tin cá nhân
+      problem = (e as Error).message; // vẫn vào được tài khoản, chỉ thiếu thông tin cá nhân
     }
+    open(s, last && JSON.parse(last));
+    if (info) keepProfile(info);
+    setError(problem);
     sync();
   };
   const signIn: Account['signIn'] = async (email, password, name) =>

@@ -9,6 +9,7 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 - Xoá thứ gì cũng hiện bảng hỏi lại ở giữa màn hình.
 - Sửa lịch tháng trên iPhone bị rớt cột Chủ nhật, làm ngày lệch thứ.
 - Chữ dưới thanh tab và ngày ngoài tháng rõ hơn, ô nhập và khung bo góc đều nhau.
+- Sửa hồ sơ: đăng ký xong thoát ngay không mất tên, sửa ở máy khác thì máy này cũng thấy.
 - Bảo mật: bỏ các quyền không dùng trên Android, chặn thêm công thức lạ khi xuất file.
 - Trang chưa có gì có hình động, biểu tượng bật nhẹ khi mở trang.
 - Tài khoản ngân hàng đổi tên được, có sẵn danh sách ngân hàng.
