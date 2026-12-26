@@ -2,7 +2,7 @@
   "expo": {
     "name": "Quản lý",
     "slug": "doanh-thu",
-    "version": "1.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "quanly",
@@ -21,12 +21,11 @@
       "bundleIdentifier": "com.quanlycanhan.app",
       "entitlements": {
         "com.apple.developer.usernotifications.time-sensitive": true
-      },
-      "buildNumber": "2"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0F5C9E",
+        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -36,8 +35,7 @@
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM"
-      ],
-      "versionCode": 2
+      ]
     },
     "web": {
       "output": "single",
@@ -48,7 +46,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0F5C9E",
+          "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -60,25 +58,6 @@
         }
       ],
       "expo-sqlite",
-      [
-        "expo-image-picker",
-        {
-          "cameraPermission": "Dùng camera để chụp hoá đơn, đính vào khoản và điền số tiền.",
-          "photosPermission": "Dùng ảnh hoá đơn bạn chọn để đính vào khoản và điền số tiền.",
-          "microphonePermission": false
-        }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Dùng vị trí khi bạn bấm Lấy vị trí hiện tại, để ghi địa điểm của khoản.",
-          "locationAlwaysAndWhenInUsePermission": false,
-          "locationAlwaysPermission": false,
-          "motionUsagePermission": false,
-          "locationFullAccuracyPermission": false,
-          "isAndroidBackgroundLocationEnabled": false
-        }
-      ],
       "@react-native-community/datetimepicker"
     ],
     "experiments": {

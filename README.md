@@ -4,7 +4,7 @@ App quản lý cá nhân cho Android và iPhone: lịch hằng ngày có nhắc 
 
 App có năm tab: **Lịch**, **Thu chi**, **Trang chủ**, **Tổng kết** và **Tài khoản**. Mở app là vào Trang chủ: tổng tiền, lịch đã hẹn, biểu đồ chi tuần này, khoản sắp tới hạn và các khoản vừa ghi. Chạm từng mục để xem chi tiết. Tab Tài khoản là chỗ quản lý các sổ thu chi, ví, mục tiêu tiết kiệm, khoản nhỏ, ngân sách mỗi tháng, khoản lặp lại, vay nợ, nhắc nhở, xuất file, màu app, cài đặt và cập nhật.
 
-Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày. Bấm biểu tượng máy ảnh để chụp hoá đơn hoặc chọn ảnh từ thư viện: app đọc chữ ngay trên máy để điền số tiền và đính ảnh vào khoản.
+Ghi nhanh: trong màn hình Ghi khoản, gõ (hoặc đọc bằng micro của bàn phím) một câu như `cà phê 35k hôm qua`, app tự điền số tiền, mục, ghi chú và ngày. Ô này cũng nhận chữ quét hoặc chép từ hóa đơn.
 
 ## Vài khái niệm
 
@@ -113,7 +113,6 @@ npm run typecheck   # kiểm tra kiểu dữ liệu
 | `src/reminders.ts` | Đặt, hủy, hoàn thành chuỗi nhắc |
 | `src/notifications.ts` | Xin quyền, tạo kênh Android, xử lý khi chạm thông báo |
 | `src/account/sheet.ts` | Nội dung bảng Google Trang tính; cần bật Google Sheets API trong dự án Google Cloud của Firebase |
-| `modules/receipt-ocr/` | Mã gốc đọc chữ trong ảnh hoá đơn, chạy ngay trên máy; Expo Go và trình duyệt không có phần này |
 | `src/db.ts` | Mở file dữ liệu SQLite dùng chung |
 | `__mocks__/` | Bản giả của phần thông báo, dùng khi kiểm thử |
 

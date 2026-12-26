@@ -4,21 +4,18 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, useWindowDimens
 import { useAccount } from '../account/AccountContext';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, IconButton, Sheet, TextButton } from '../ui';
+import { Badge, Sheet, TextButton } from '../ui';
 
-type Props = { photos: string[]; busy: boolean; onAdd: (from: 'camera' | 'library') => void; onRemove: (id: string) => void };
+type Props = { photos: string[]; onRemove: (id: string) => void };
 
-/** Ảnh hoá đơn của một khoản: chụp, chọn từ thư viện, chạm ảnh để xem lớn. Hoá đơn dài thì có nhiều ảnh. */
-export function PhotoRow({ photos, busy, onAdd, onRemove }: Props) {
+/** Ảnh hoá đơn của một khoản: chạm ảnh để xem lớn. Hoá đơn dài thì có nhiều ảnh. */
+export function PhotoRow({ photos, onRemove }: Props) {
   const c = useColors();
   return (
     <View>
       <View style={styles.row}>
         <Badge icon="receipt-text-outline" color="#6A4BB0" size={36} />
         <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Ảnh hoá đơn</Text>
-        {busy && <ActivityIndicator accessibilityLabel="Đang đọc ảnh" />}
-        <IconButton icon="camera" label={photos.length ? 'Chụp phần tiếp theo' : 'Chụp hoá đơn'} disabled={busy} onPress={() => onAdd('camera')} />
-        <IconButton icon="image" label="Chọn ảnh từ thư viện" disabled={busy} onPress={() => onAdd('library')} />
       </View>
       {photos.map((id) => <Photo key={id} id={id} onRemove={() => onRemove(id)} />)}
     </View>

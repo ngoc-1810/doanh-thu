@@ -17,7 +17,6 @@ import {
 } from '../ui';
 import { Donut } from './Donut';
 import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
-import { reportHtml, sharePdf } from './pdf';
 import { SpendingChart } from './SpendingChart';
 import {
   averageBefore, categoryName, isPartial, recentMonths, rollUp, spendingBars, summarize, summaryText, type CategorySpend, type SpendingBar, type Summary,
@@ -181,18 +180,7 @@ export function SummaryScreen() {
             }}
           />
         )}
-        {(summary.expense > 0 || summary.income > 0) && (
-          <Button
-            soft
-            icon="file-pdf-box"
-            label="Xuất báo cáo PDF"
-            onPress={() => {
-              setFailed(false);
-              sharePdf(reportHtml(periodName(period), data, summary, period), period.from).catch(() => setFailed(true));
-            }}
-          />
-        )}
-        <ErrorText>{failed ? 'Máy này chưa gửi được. Hãy thử lại.' : null}</ErrorText>
+        <ErrorText>{failed ? 'Máy này chưa gửi được.' : null}</ErrorText>
       </ScrollView>
     </Screen>
   );

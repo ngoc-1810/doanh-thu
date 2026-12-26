@@ -1,6 +1,6 @@
 {
   "name": "doanh-thu",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
@@ -9,15 +9,9 @@
     "expo-constants": "~58.0.16",
     "expo-file-system": "~58.0.18",
     "expo-glass-effect": "~58.0.6",
-    "expo-haptics": "~58.0.8",
-    "expo-image-manipulator": "~58.0.16",
-    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.18",
-    "expo-location": "~58.0.24",
     "expo-notifications": "~58.1.12",
-    "expo-print": "~58.0.9",
     "expo-router": "~58.1.2",
-    "expo-sharing": "~58.0.25",
     "expo-splash-screen": "~58.0.16",
     "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
