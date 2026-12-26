@@ -8,7 +8,8 @@ export type Remote = { time: string; empty: boolean; summary: string; savedAt: s
 
 export const isEmpty = ({ finance, tasks = [] }: Backup): boolean =>
   !finance.books?.length &&
-  entriesOf(finance).length + tasks.length + (finance.events?.length ?? 0) + (finance.recurring?.length ?? 0) === 0 &&
+  entriesOf(finance).length + tasks.length + (finance.events?.length ?? 0) + (finance.recurring?.length ?? 0) +
+    (finance.shopping?.length ?? 0) === 0 &&
   Object.values(finance.openingBalances).every((v) => v === 0);
 
 export const describe = ({ finance, tasks = [] }: Backup) =>

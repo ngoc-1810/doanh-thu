@@ -35,3 +35,7 @@ test('cắt phần ghép lại đủ, không cắt đôi biểu tượng cảm x
   expect(digest('ab')).not.toBe(digest('ba'));
   expect(digest('ab')).toBe(digest('ab'));
 });
+
+test('chỉ có món cần mua cũng không phải máy trống', () => {
+  expect(isEmpty({ finance: { ...EMPTY_DATA, shopping: [{ id: '1', name: 'sữa' }] } } as Parameters<typeof isEmpty>[0])).toBe(false);
+});
