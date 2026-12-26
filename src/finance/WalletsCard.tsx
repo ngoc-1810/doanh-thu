@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
@@ -8,20 +8,28 @@ import { EntryRow } from './EntryRow';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  adjustBalance, cardDues, CASH, entriesOf, formatDate, formatVnd, searchEntries, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
+  adjustBalance, allWallets, cardDues, CASH, entriesOf, formatDate, formatVnd, searchEntries, setWallets, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 import { WalletsSheet } from './WalletsSheet';
 
 const LIMIT = 100;
 
+/** Gợi ý khi đặt tên ví, chạm là điền sẵn. */
+const BANKS = [
+  'MB Bank', 'Vietcombank', 'Techcombank', 'VietinBank', 'BIDV', 'Agribank', 'ACB', 'VPBank', 'TPBank', 'Sacombank', 'VIB', 'HDBank', 'SHB', 'MSB',
+  'OCB', 'MoMo', 'ZaloPay',
+];
+
 /** Số dư từng ví, chạm một ví để xem các khoản và chỉnh số dư; sửa hoặc thêm ví. */
 export function WalletsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
-  const [opened, setOpened] = useState<Bank | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const [showBanks, setShowBanks] = useState(false);
   const balances = walletBalances(data);
+  const banks = walletsOf(data).filter((w) => w.id !== CASH);
+  const wallet = allWallets(data).find((w) => w.id === opened); // lấy từ dữ liệu mới nhất, để đổi tên xong thấy ngay
   const isNew =
     entriesOf(data).length === 0 && Object.values(data.openingBalances).every((v) => v === 0);
 
@@ -41,7 +49,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
       <Press
         accessibilityRole="button"
         accessibilityHint="Xem các khoản của ví"
-        onPress={() => setOpened({ id: CASH, name: 'Tiền mặt' })}
+        onPress={() => setOpened(CASH)}
         style={styles.wallet}
       >
         <Badge icon="cash" color="#A65A00" />
@@ -56,19 +64,24 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         style={styles.wallet}
       >
         <Badge icon="bank" color="#1B6CB0" />
-        <View style={[styles.flex, styles.accounts]}>
-          <Text style={[styles.text, { color: c.text }]}>Tiền tài khoản</Text>
-          <Icon name={showBanks ? 'chevron-up' : 'chevron-down'} color={c.muted} size={22} />
+        <View style={styles.flex}>
+          <View style={styles.accounts}>
+            <Text style={[styles.text, { color: c.text }]}>Tiền tài khoản</Text>
+            <Icon name={showBanks ? 'chevron-up' : 'chevron-down'} color={c.muted} size={22} />
+          </View>
+          {!showBanks && banks.length > 0 && (
+            <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted }}>{banks.map((b) => b.name).join(', ')}</Text>
+          )}
         </View>
         {amount(totalBalance(data) - balances[CASH])}
       </Press>
       {showBanks &&
-        walletsOf(data).filter((w) => w.id !== CASH).map((b) => (
+        banks.map((b) => (
           <Press
             key={b.id}
             accessibilityRole="button"
             accessibilityHint="Xem các khoản của ví"
-            onPress={() => setOpened(b)}
+            onPress={() => setOpened(b.id)}
             style={styles.bank}
           >
             <Badge icon={b.limit ? 'credit-card' : walletIcon(b.id)} color="#1B6CB0" size={32} />
@@ -88,7 +101,7 @@ export function WalletsCard({ data }: { data: FinanceData }) {
         </View>
       )}
       {editing && <WalletsSheet data={data} onClose={() => setEditing(false)} />}
-      {opened && <WalletSheet wallet={opened} data={data} balance={balances[opened.id]} onClose={() => setOpened(null)} />}
+      {wallet && <WalletSheet wallet={wallet} data={data} balance={balances[wallet.id]} onClose={() => setOpened(null)} />}
     </Card>
   );
 }
@@ -99,6 +112,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
   const { wallet, data, balance } = props;
   const [adjusting, setAdjusting] = useState(false);
   const [paying, setPaying] = useState(false);
+  const [naming, setNaming] = useState(false);
   const { limit = 0 } = wallet;
   const owed = Math.max(0, -balance);
   const due = wallet.closeDay ? cardDues(data, toDateString(new Date())).find((x) => x.id === wallet.id) : undefined;
@@ -123,7 +137,8 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
         )}
       </Card>
       {limit > 0 && owed > 0 && <Button icon="cash-check" label="Trả nợ thẻ" onPress={() => setPaying(true)} />}
-      <Button soft icon="pencil" label="Chỉnh số dư" onPress={() => setAdjusting(true)} />
+      <Button soft icon="cash-edit" label="Chỉnh số dư" onPress={() => setAdjusting(true)} />
+      {wallet.id !== CASH && <Button soft icon="pencil" label="Đổi tên" onPress={() => setNaming(true)} />}
       <SectionTitle title={entries.length > LIMIT ? `${LIMIT} khoản mới nhất` : 'Các khoản của ví'} />
       <Card>
         {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
@@ -135,7 +150,54 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
         ))}
       </Card>
       {paying && <EntrySheet data={data} payCard={{ id: wallet.id, owed: due?.owed ?? owed }} onClose={() => setPaying(false)} />}
+      {naming && <NameSheet wallet={wallet} onClose={() => setNaming(false)} />}
       {adjusting && <BalanceSheet wallet={wallet} balance={balance} onClose={() => setAdjusting(false)} />}
+    </Sheet>
+  );
+}
+
+/** Đổi tên ví: gõ tên, hoặc chạm một ngân hàng có sẵn. */
+function NameSheet({ wallet, onClose }: { wallet: Bank; onClose: () => void }) {
+  const c = useColors();
+  const { update } = useFinance();
+  const [name, setName] = useState(wallet.name);
+  const [error, setError] = useState<string | null>(null);
+  const save = () => {
+    try {
+      update((d) => setWallets(d, d.banks.map((b) => (b.id === wallet.id ? { ...b, name } : b)), d.openingBalances));
+      onClose();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+  return (
+    <Sheet title="Đổi tên" onClose={onClose} onSave={save}>
+      <ErrorText>{error}</ErrorText>
+      <Card>
+        <TextInput
+          style={[styles.nameInput, { color: c.text }]}
+          accessibilityLabel="Tên ví"
+          placeholder="Tên ngân hàng, thẻ hoặc quỹ"
+          placeholderTextColor={c.muted}
+          value={name}
+          onChangeText={setName}
+          maxLength={30}
+        />
+      </Card>
+      <SectionTitle title="Chọn nhanh" />
+      <View style={styles.banks}>
+        {BANKS.map((bank) => (
+          <Press
+            key={bank}
+            accessibilityRole="button"
+            accessibilityState={{ selected: bank === name }}
+            onPress={() => setName(bank)}
+            style={[styles.chip, c.panel, bank === name && { borderColor: c.accent }]}
+          >
+            <Text style={{ fontSize: 16, color: bank === name ? c.accent : c.text }}>{bank}</Text>
+          </Press>
+        ))}
+      </View>
     </Sheet>
   );
 }
@@ -187,6 +249,9 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   name: { flex: 1, fontSize: 16, fontWeight: '600' },
   amount: { fontSize: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  nameInput: { fontSize: 18, fontWeight: '600', minHeight: 52 },
+  banks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   hint: { fontSize: 14, marginTop: 8 },
   actual: { fontSize: 34, fontWeight: '700', minHeight: 52 },
   limit: { gap: 8, paddingBottom: 12 },

@@ -39,3 +39,14 @@ test('đang sửa dở một khoản nhỏ thì chạm khoản khác không làm
   expect(await screen.findByText('Sữa tươi')).toBeTruthy();
   expect(screen.getByText('300.000 đ/tháng')).toBeTruthy();
 });
+
+test('đổi tên tài khoản thành tên ngân hàng có sẵn, thấy ngay ở mọi chỗ', async () => {
+  await openPage('/tai-khoan?mo=wallets');
+  await fireEvent.press(await screen.findByText('Tiền tài khoản'));
+  await fireEvent.press((await screen.findAllByText('Tài khoản')).at(-1)!); // dòng ví, sau tiêu đề trang
+  await fireEvent.press(await screen.findByText('Đổi tên'));
+  await fireEvent.press(await screen.findByText('MB Bank'));
+  await fireEvent.press(screen.getByText('Lưu'));
+  expect(screen.queryByLabelText('Tên ví')).toBeNull();
+  expect((await screen.findAllByText('MB Bank')).length).toBe(2); // tiêu đề ví và dòng ví
+});

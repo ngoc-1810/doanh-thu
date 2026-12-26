@@ -2,6 +2,12 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**; riêng 1.2.0 phải cài file mới.
 
+## Đổi tên tài khoản, 26/12/2026
+
+- Đổi tên tài khoản thành MB Bank, Vietcombank hay tên bạn muốn: tab Thu chi, chạm Tiền tài khoản, chạm tài khoản rồi bấm Đổi tên.
+- Có sẵn danh sách ngân hàng để chạm chọn, không phải gõ.
+- Dưới dòng Tiền tài khoản hiện tên các ngân hàng của bạn.
+
 ## Bản 1.2.0, 26/12/2026
 
 - Giao diện mới: nút kính lỏng, thẻ nổi nhiều lớp, thẻ tổng tiền có vệt sáng, biểu đồ mọc lần lượt.
