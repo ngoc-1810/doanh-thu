@@ -6,7 +6,7 @@ import { useColors } from '../theme';
 import { Button } from '../ui';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
-import { formatVnd, newId, toDateString, type FinanceData, type ShopItem } from './model';
+import { formatVnd, newId, throwAway, toDateString, type FinanceData, type ShopItem } from './model';
 import { addItem, priceOf, toEntry } from './shopping';
 
 /** Món cần mua. Tích các món đã mua rồi ghi chung thành một khoản chi, ghi xong thì món rời danh sách. */
@@ -35,7 +35,9 @@ export function ShoppingCard({ data }: { data: FinanceData }) {
         onAdd={add}
         items={items.map((x) => ({ name: x.price ? `${x.name} · ${formatVnd(x.price)}` : x.name, done: !!x.done }))}
         onToggle={(i) => change((list) => list.map((x) => (x.id === items[i].id ? { ...x, done: !x.done } : x)))}
-        onRemove={(i) => change((list) => list.filter((x) => x.id !== items[i].id))}
+        onRemove={(i) =>
+          update((d) => throwAway({ ...d, shopping: d.shopping?.filter((x) => x.id !== items[i].id) }, { type: 'shop', item: items[i] }))
+        }
       />
       {priceOf(items) > 0 && (
         <Text style={[styles.total, { color: c.muted }]}>Dự tính tất cả: {formatVnd(priceOf(items))}</Text>

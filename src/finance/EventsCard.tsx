@@ -6,7 +6,7 @@ import { addDays, toDate } from '../schedule/model';
 import { notifyTime } from '../summary/reminders';
 import { SwipeToDelete } from '../SwipeToDelete';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton, Toggle } from '../ui';
+import { Badge, Button, Card, Divider, Empty, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton, Toggle } from '../ui';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -261,7 +261,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
       <Button soft icon="cash-plus" label="Ghi chi phí phát sinh" onPress={() => setPaying(true)} />
       {paying && <EntrySheet data={data} prefill={{ eventId: event.id }} onClose={() => setPaying(false)} />}
       <Card>
-        {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
+        {entries.length === 0 && <Empty icon="cash" color="#A65A00">Chưa có khoản nào.</Empty>}
         {entries.map((t, i) => (
           <View key={t.id}>
             {i > 0 && <Divider />}
@@ -275,7 +275,7 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
             <Text style={{ fontSize: 14, color: c.text }}>Xoá cả kế hoạch? Các khoản đã ghi vẫn giữ nguyên.</Text>
             <TextButton
               danger
-              label="Xoá hẳn"
+              label="Xoá"
               onPress={() => {
                 update((d) => removeEvent(d, event.id));
                 forgetTasks(event.plan ?? []).catch(() => {}); // lần mở Lịch sau tự đặt lại lời nhắc
@@ -313,7 +313,6 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
   name: { fontSize: 16, fontWeight: '600', minHeight: 50 },

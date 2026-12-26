@@ -29,7 +29,10 @@ import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
 import { ShoppingCard } from './ShoppingCard';
+import { binOf } from './trash';
 import { TrashCard } from './TrashCard';
+import { BackupCard } from '../account/BackupCard';
+import { backupName } from '../account/plan';
 import { UpdateCard } from './UpdateCard';
 import { WalletsCard } from './WalletsCard';
 
@@ -106,8 +109,9 @@ export function AccountScreen() {
         { id: 'interest', title: 'Tính lãi', icon: 'percent', color: '#A65A00', body: <InterestCard /> },
         ...(data
           ? [
+              ...(hasAccounts() ? [{ id: 'backup', title: 'Sao lưu', icon: 'cloud-sync' as const, color: '#1B6CB0', value: backupName(data.backupEvery ?? 0), body: <BackupCard data={data} /> }] : []),
               { id: 'export', title: 'Nhập, xuất file', icon: 'file-export' as const, color: '#1E7A3C', body: <><ImportCard data={data} /><ExportCard data={data} /></> },
-              { id: 'trash', title: 'Khoản đã xoá', icon: 'delete-restore' as const, color: '#A8432F', value: count(data.trash?.length), body: <TrashCard data={data} /> },
+              { id: 'trash', title: 'Thùng rác', icon: 'delete-restore' as const, color: '#A8432F', value: count((data.trash?.length ?? 0) + binOf(data).length), body: <TrashCard data={data} /> },
             ]
           : []),
       ],

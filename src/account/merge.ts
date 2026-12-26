@@ -3,6 +3,7 @@
 import type { Backup } from '../finance/backup';
 import { booksOf, current, SHARED } from '../finance/books';
 import type { Book, FinanceData } from '../finance/model';
+import { liveIds } from '../finance/trash';
 import type { Task } from '../schedule/model';
 import { hash } from './plan';
 
@@ -108,14 +109,17 @@ function mergeTask(base: Task | undefined, a: Task, b: Task): Task {
 export function mergeBackup(base: Backup | null, local: Backup, remote: Backup): Backup {
   const old = base && flat(base);
   const [a, b] = (base ? [local, remote] : [remote, local]).map(flat);
-  return whole(
+  const merged = whole(
     {
-      shared: mergeFields(old?.shared, a.shared, b.shared),
+      shared: mergeFields(old?.shared, a.shared, b.shared, { bin: list }),
       books: mergeList(old?.books, a.books, b.books, (x, y, z) => ({ id: y.id, name: pick(x?.name, y.name, z.name), data: mergeBook(x?.data, y.data, z.data) })),
       tasks: mergeList(old?.tasks, a.tasks, b.tasks, mergeTask),
     },
     current(local.finance).id,
   );
+  if (!merged.finance.bin) return merged;
+  const live = liveIds(merged.finance, merged.tasks);
+  return { ...merged, finance: { ...merged.finance, bin: merged.finance.bin.filter((r) => !live.has(r.id)) } };
 }
 
 const OLD_ID = 1_000_000_000_000;

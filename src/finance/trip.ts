@@ -1,7 +1,7 @@
 // Kế hoạch chuyến đi: chỉ tính toán và ghép đường dẫn bản đồ, không đụng tới màn hình.
 import type { IconName } from '../ui';
 import { addDays } from '../schedule/model';
-import { formatDate, formatVnd, PLAN_TYPES, saveEvent, type Event, type FinanceData, type PlanItem, type PlanType, type Share } from './model';
+import { formatDate, formatVnd, PLAN_TYPES, saveEvent, throwAway, type Event, type FinanceData, type PlanItem, type PlanType, type Share } from './model';
 
 export const PLAN_LOOK: Record<PlanType, { label: string; icon: IconName; color: string }> = {
   go: { label: 'Đi lại', icon: 'bus', color: '#1B6CB0' },
@@ -129,8 +129,15 @@ export function savePlanItem(data: FinanceData, eventId: string, input: PlanItem
   );
 }
 
-export const removePlanItem = (data: FinanceData, eventId: string, id: string) =>
-  withPlan(data, eventId, (plan) => plan.filter((x) => x.id !== id));
+export function removePlanItem(data: FinanceData, eventId: string, id: string): FinanceData {
+  const gone = (data.events?.find((e) => e.id === eventId)?.plan ?? []).filter((x) => x.id === id);
+  const next = withPlan(data, eventId, (plan) => plan.filter((x) => x.id !== id));
+  return throwAway(next, ...gone.map((item) => ({ type: 'plan' as const, item, eventId })));
+}
+
+/** Việc nhắc trong Lịch của một chỗ trong kế hoạch. */
+export const planTask = (trip: string, item: PlanItem) =>
+  ({ title: `${trip}: ${item.name.trim()}`, day: item.date, time: item.time, repeat: 'none' as const });
 
 /** Ô `place` giữ cả địa chỉ và link bản đồ, cách nhau một dấu cách. */
 export function splitPlace(place: string): { address: string; link: string } {

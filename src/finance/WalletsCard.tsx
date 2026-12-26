@@ -3,7 +3,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, Progress, SectionTitle, Sheet, TextButton } from '../ui';
+import { Badge, Button, Card, Divider, Empty, ErrorText, Icon, Progress, SectionTitle, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -141,7 +141,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
       {wallet.id !== CASH && <Button soft icon="pencil" label="Đổi tên" onPress={() => setNaming(true)} />}
       <SectionTitle title={entries.length > LIMIT ? `${LIMIT} khoản mới nhất` : 'Các khoản của ví'} />
       <Card>
-        {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản nào.</Text>}
+        {entries.length === 0 && <Empty icon="cash" color="#A65A00">Chưa có khoản nào.</Empty>}
         {entries.slice(0, LIMIT).map((t, i) => (
           <View key={t.id}>
             {i > 0 && <Divider />}
@@ -255,6 +255,5 @@ const styles = StyleSheet.create({
   hint: { fontSize: 14, marginTop: 8 },
   actual: { fontSize: 34, fontWeight: '700', minHeight: 52 },
   limit: { gap: 8, paddingBottom: 12 },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   action: { paddingVertical: 10 },
 });

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { cleanPhotos } from './photo';
 import { applyRecurring, parseSaved, toDateString, type FinanceData } from './model';
+import { tidyTrash } from './trash';
 
 const STORAGE_KEY = 'finance';
 const UNSAVED = 'Chưa lưu được thay đổi vào máy. Hãy kiểm tra bộ nhớ còn trống.';
@@ -45,7 +46,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const recordDue = () => {
-    const due = (d: FinanceData) => applyRecurring(d, toDateString(new Date()));
+    const today = toDateString(new Date());
+    const due = (d: FinanceData) => tidyTrash(applyRecurring(d, today), today);
     if (due(latest.current!) !== latest.current) update(due);
   };
 

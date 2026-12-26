@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { Text } from 'react-native';
 
 import { FinanceProvider, useFinance } from '../finance/FinanceContext';
+import { EMPTY_DATA } from '../finance/model';
 import { AccountProvider, useAccount } from './AccountContext';
 import { googleUrl } from './google';
 
@@ -77,4 +78,35 @@ test('máy chưa ghi được dữ liệu thì không ghi mốc đồng bộ, đ
   await act(async () => change((d) => ({ ...d, monthStart: 9 })));
   await waitFor(() => expect(screen.getByText(/Chưa lưu được thay đổi vào máy/)).toBeTruthy(), { timeout: 8_000 });
   expect(mockSaved.get('account-sync')).toBe(synced);
+}, 20_000);
+
+test('chọn sao lưu mỗi 3 ngày: chưa tới ngày thì chỉ giữ trong máy, chọn lại ngay thì lưu liền', async () => {
+  mockFull = '';
+  const synced = JSON.parse(mockSaved.get('account-sync')!);
+  mockSaved.set('account-sync', JSON.stringify({ ...synced, savedAt: new Date().toISOString() }));
+  mockSaved.set('finance', JSON.stringify({ ...EMPTY_DATA, backupEvery: 3 }));
+  let commits = 0;
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith(':commit')) {
+      commits++;
+      return { status: 200, json: async () => ({ writeResults: [{ updateTime: 'T9' }] }) };
+    }
+    if (url.includes('accounts:lookup')) return { status: 200, json: async () => ({ users: [{ localId: 'u1' }] }) };
+    return { status: 404, json: async () => ({ error: { status: 'NOT_FOUND' } }) };
+  }) as never;
+  let change: ReturnType<typeof useFinance>['update'];
+  function Change() {
+    const finance = useFinance();
+    useEffect(() => {
+      change = finance.update;
+    });
+    return <Text>{finance.data ? 'xong' : ''}</Text>;
+  }
+  await render(<><Page /><Change /></>, { wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider> });
+  await screen.findByText('xong');
+  await act(async () => change((d) => ({ ...d, monthStart: 5 })));
+  await act(() => new Promise((done) => setTimeout(done, 2_500)));
+  expect(commits).toBe(0);
+  await act(async () => change((d) => ({ ...d, backupEvery: undefined })));
+  await waitFor(() => expect(commits).toBeGreaterThan(0), { timeout: 8_000 });
 }, 20_000);

@@ -1,7 +1,7 @@
 import { parseBackup, type Backup } from '../finance/backup';
 import { addBook, openBook, removeBook } from '../finance/books';
 import {
-  addRecurring, addTransaction, addTransfer, applyRecurring, deleteEntries, entriesOf, parseSaved, removeEvent, saveCategory, saveEvent, setWallets, totalBalance, type FinanceData,
+  addRecurring, addTransaction, addTransfer, applyRecurring, deleteEntries, entriesOf, parseSaved, removeCategory, removeEvent, saveCategory, saveEvent, setWallets, totalBalance, type FinanceData,
 } from '../finance/model';
 import type { Task } from '../schedule/model';
 import { mergeBackup, toText, withGlobalIds } from './merge';
@@ -33,6 +33,15 @@ test('một máy xoá thì máy kia cũng xoá; vừa xoá vừa sửa thì gi�
     expect(merged.finance.trash!.map((t) => t.id)).toEqual(['x']);
     expect(merged.tasks).toEqual([]);
   }
+});
+
+test('Thùng rác: hai máy cùng xoá thì còn đủ, thứ máy kia vừa sửa thì không nằm trong Thùng rác', () => {
+  const two = saveEvent(saveEvent(start, { id: 'e1', name: 'Huế' }), { id: 'e2', name: 'Đà Lạt' });
+  const a = removeEvent(removeEvent(two, 'e1'), 'e2');
+  const b = removeCategory(saveEvent(two, { id: 'e2', name: 'Đà Lạt', people: 3 }), 'an-uong');
+  const { finance } = mergeBackup(of(two), of(a), of(b));
+  expect(finance.events).toEqual([{ id: 'e2', name: 'Đà Lạt', people: 3 }]);
+  expect(finance.bin!.map((r) => r.item.id).sort()).toEqual(['an-uong', 'e1']);
 });
 
 test('một việc: máy này tích, máy kia đổi giờ thì giữ cả hai; bỏ tích cũng sang máy kia', () => {

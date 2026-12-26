@@ -178,7 +178,7 @@ export function CategoryEditor(props: {
             </Text>
             <TextButton
               danger
-              label="Xoá hẳn"
+              label="Xoá"
               onPress={() => {
                 update((d) => removeCategory(d, props.category!.id));
                 props.onCancel();

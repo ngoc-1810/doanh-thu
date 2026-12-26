@@ -13,7 +13,7 @@ import { BLANK_PROFILE as BLANK, isVerified, sendPasswordEmail, sendVerifyEmail,
 const AVATARS = ['', '😀', '😎', '🥰', '🤓', '🐱', '🐶', '🐼', '🦊', '🐰', '🌸', '⚽'];
 const MIN_PASSWORD = 8;
 
-const timeText = (iso: string) => {
+export const timeText = (iso: string) => {
   const d = new Date(iso);
   return `${[d.getHours(), d.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':')} ngày ${formatDate(toDateString(d))}`;
 };
@@ -43,12 +43,19 @@ export function ProfileRow({ onPress }: { onPress: () => void }) {
   return (
     <Card>
       <Press accessibilityRole="button" onPress={onPress} style={styles.row}>
-        <Avatar name={profile?.name || session.email} avatar={profile?.avatar} />
+        <View style={[styles.ring, c.fill]}>
+          <View style={[styles.ring, { backgroundColor: c.card }]}>
+            <Avatar name={profile?.name || session.email} avatar={profile?.avatar} size={52} />
+          </View>
+        </View>
         <View style={styles.flex}>
           <Text numberOfLines={1} style={[styles.strong, { color: c.text }]}>
             {profile?.name || session.email}
           </Text>
-          <Text numberOfLines={2} style={{ fontSize: 14, color: error ? c.danger : c.muted }}>{note}</Text>
+          <View style={styles.note}>
+            <Icon name={error ? 'cloud-alert' : savedAt ? 'cloud-check' : 'cloud-sync'} color={error ? c.danger : savedAt ? c.income : c.muted} size={18} />
+            <Text numberOfLines={2} style={[styles.flex, { fontSize: 14, color: error ? c.danger : c.muted }]}>{note}</Text>
+          </View>
         </View>
         <Icon name="chevron-right" color={c.muted} />
       </Press>
@@ -317,6 +324,8 @@ const styles = StyleSheet.create({
   page: { gap: 12 },
   signIn: { padding: 16, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   center: { alignItems: 'center' },
+  ring: { padding: 3, borderRadius: 40 },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
   strong: { fontSize: 16, fontWeight: '600' },

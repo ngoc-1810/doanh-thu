@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useFinance } from '../finance/FinanceContext';
-import type { FinanceData, TaskKind } from '../finance/model';
+import { throwAway, type FinanceData, type TaskKind } from '../finance/model';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import type { IconName } from '../ui';
@@ -38,7 +38,10 @@ export function saveKind(data: FinanceData, kind: TaskKind): FinanceData {
   return { ...data, taskKinds: kindOf(kinds, kind.id) ? kinds.map((k) => (k.id === kind.id ? next : k)) : [...kinds, next] };
 }
 
-export const removeKind = (data: FinanceData, id: string): FinanceData => ({ ...data, taskKinds: kindsOf(data).filter((k) => k.id !== id) });
+export function removeKind(data: FinanceData, id: string): FinanceData {
+  const gone = kindsOf(data).filter((k) => k.id === id);
+  return throwAway({ ...data, taskKinds: kindsOf(data).filter((k) => k.id !== id) }, ...gone.map((item) => ({ type: 'kind' as const, item })));
+}
 
 /** Chọn một nhóm; chạm lại nhóm đang chọn để bỏ chọn. */
 export function KindPicker({ value = '', onChange }: { value?: string; onChange: (id: string) => void }) {

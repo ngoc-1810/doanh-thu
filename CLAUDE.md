@@ -22,6 +22,7 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 - `src/theme.tsx`: màu cho nền sáng và tối. Không viết màu nền hay màu chữ trực tiếp trong màn hình.
 
 - `modules/urgent-alarm`, `src/schedule/alarms.ts`: việc Gấp reo bằng AlarmKit (iOS 26). Android dùng kênh thông báo `gap` theo âm lượng báo thức.
+- `src/finance/trash.ts`: Thùng rác, tự bỏ sau 30 ngày. Hàm xoá thứ gì thì gọi `throwAway` cho thứ đó; khoản thu chi nằm riêng ở `trash` (`deleteEntries`). Thêm loại mới thì sửa cả `Thrown`, `putBack`, `liveIds` và `TrashCard`.
 - `src/finance/photo.ts`: ảnh hoá đơn, cất dạng base64 trong kv-store, khoá `anh-` + mã. `Transaction.photo` chỉ giữ mã. `src/account/photos.ts` gửi ảnh lên tài khoản, tách khỏi bản dữ liệu chính.
 
 ## Giao diện

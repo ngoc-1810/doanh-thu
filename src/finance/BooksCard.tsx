@@ -6,6 +6,7 @@ import { totals } from '../summary/summary';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, TextButton } from '../ui';
+import { KEEP_DAYS } from './trash';
 import { addBook, booksOf, current, openBook, removeBook, renameBook } from './books';
 import { BookTransfer } from './BookTransfer';
 import { useFinance } from './FinanceContext';
@@ -118,7 +119,7 @@ function BookEditor(props: { book?: Book; onSave: (name: string) => void; onRemo
     return (
       <View style={styles.editor}>
         <Text style={{ fontSize: 14, color: c.danger }}>
-          Xoá sổ "{book!.name}" cùng {entriesOf(book!.data).length} khoản, ví, vay nợ và chuyến đi trong sổ. Không lấy lại được.
+          Xoá sổ "{book!.name}" cùng {entriesOf(book!.data).length} khoản, ví, vay nợ và chuyến đi trong sổ? Lấy lại được trong Thùng rác {KEEP_DAYS} ngày.
         </Text>
         <View style={styles.actions}>
           <TextButton label="Không xoá" onPress={() => setConfirming(false)} />

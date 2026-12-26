@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-nativ
 
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
-import { CARD_RADIUS, Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
+import { CARD_RADIUS, Card, Divider, Empty, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
 import { BudgetCard } from './BudgetCard';
 import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
@@ -71,9 +71,9 @@ export function FinanceScreen() {
             />
             {entries.length === 0 && (
               <Card>
-                <Text style={[styles.empty, { color: c.muted }]}>
+                <Empty icon="cash-plus" color="#A65A00">
                   Chưa có khoản nào. Bấm Ghi khoản để bắt đầu.
-                </Text>
+                </Empty>
               </Card>
             )}
           </>
@@ -116,7 +116,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row' },
   day: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 6 },
   dayText: { fontSize: 14, fontWeight: '600' },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   entry: { paddingHorizontal: 16 },
   first: { borderTopLeftRadius: CARD_RADIUS, borderTopRightRadius: CARD_RADIUS, borderCurve: 'continuous', paddingTop: 4 },
   last: { borderBottomLeftRadius: CARD_RADIUS, borderBottomRightRadius: CARD_RADIUS, borderCurve: 'continuous', paddingBottom: 4 },

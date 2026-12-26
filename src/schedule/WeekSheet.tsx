@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Card, IconButton, SectionTitle, Sheet } from '../ui';
+import { Empty, Card, IconButton, SectionTitle, Sheet } from '../ui';
 import { addDays, occurrencesOn, toDate, type Day, type Occurrence, type Task } from './model';
 
 export const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -30,7 +30,7 @@ export function WeekSheet(props: {
         </View>
         <IconButton icon="chevron-right" label="Tuần sau" onPress={() => setFirst(addDays(first, 7))} />
       </View>
-      {busy.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Tuần này chưa có việc nào.</Text>}
+      {busy.length === 0 && <Empty icon="calendar-blank" color="#1B6CB0">Tuần này chưa có việc nào.</Empty>}
       {busy.map(({ day, list }) => (
         <View key={day}>
           <SectionTitle title={`${WEEKDAYS[toDate(day).getDay()]}, ${short(day)}${day === today ? ' · Hôm nay' : ''}`} />
@@ -45,5 +45,4 @@ export function WeekSheet(props: {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { alignItems: 'center', minHeight: 44, justifyContent: 'center' },
-  empty: { fontSize: 14, textAlign: 'center', paddingVertical: 20 },
 });

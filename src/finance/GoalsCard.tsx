@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Card, Divider, Progress, SectionTitle } from '../ui';
+import { Card, Divider, Empty, Progress, SectionTitle } from '../ui';
 import { formatDate, formatVnd, savingPerMonth, toDateString, walletBalances, walletsOf, type FinanceData } from './model';
 
 /** Mỗi mục tiêu là một ví có đặt số tiền muốn để dành; chuyển tiền vào ví đó là tiết kiệm. */
@@ -16,9 +16,9 @@ export function GoalsCard({ data }: { data: FinanceData }) {
       <SectionTitle title="Mục tiêu tiết kiệm" />
       <Card>
         {goals.length === 0 && (
-          <Text style={[styles.empty, { color: c.muted }]}>
+          <Empty icon="piggy-bank" color="#B0306A">
             Chưa có quỹ nào. Bấm Sửa, thêm ví để tạo quỹ đầu tiên.
-          </Text>
+          </Empty>
         )}
         {goals.map((wallet, i) => {
           const { id, name, goal = 0, goalDate } = wallet;
@@ -56,7 +56,6 @@ export function GoalsCard({ data }: { data: FinanceData }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   goal: { gap: 6, paddingVertical: 12 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   text: { fontSize: 16, fontWeight: '600' },

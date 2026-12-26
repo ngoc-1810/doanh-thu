@@ -9,6 +9,7 @@ import { parseReminderKey } from '@/schedule/plan';
 import { addTask, deleteTask, listTasks, moveOccurrence, onTasksChanged, saveDone, updateTask, type TaskInput } from '@/schedule/store';
 import { syncReminders } from '@/schedule/sync';
 import { useFinance } from '@/finance/FinanceContext';
+import { throwAway } from '@/finance/model';
 import { MonthCalendar } from '@/schedule/month-calendar';
 import { kindOf, useKinds } from '@/schedule/kinds';
 import { TaskForm } from '@/schedule/task-form';
@@ -18,7 +19,7 @@ import { YearSheet } from '@/schedule/YearSheet';
 import { TaskRow } from '@/schedule/TaskRow';
 import { tap } from '../motion';
 import { useColors } from '@/theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, Segmented, TextButton, Title } from '@/ui';
+import { Card, Divider, Empty, ErrorText, Fab, FAB_SPACE, IconButton, Row, Screen, SectionTitle, Segmented, TextButton, Title } from '@/ui';
 
 const VIEWS = [{ value: 'week', label: 'Tuần' }, { value: 'month', label: 'Tháng' }, { value: 'year', label: 'Năm' }] as const;
 
@@ -94,7 +95,8 @@ export default function LichScreen() {
   }, [refresh]);
   useFocusEffect(useCallback(() => void refresh(), [refresh])); // việc có thể vừa được tích ở Trang chủ
 
-  const weekStart = useFinance().data?.weekStart;
+  const { data, update } = useFinance();
+  const weekStart = data?.weekStart;
   const kinds = useKinds();
   const today = toDay(now);
   const day = picked ?? today;
@@ -173,6 +175,8 @@ export default function LichScreen() {
         !('id' in editing)
           ? undefined
           : async () => {
+              const { on: _, ...item } = editing;
+              update((d) => throwAway(d, { type: 'task', item }));
               await deleteTask(editing.id);
               saved();
             }
@@ -232,7 +236,7 @@ export default function LichScreen() {
             ))}
             {festivals.length > 0 && list.length > 0 && <Divider />}
             {list.map(row)}
-            {tasks && list.length + festivals.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Ngày này chưa có việc nào.</Text>}
+            {tasks && list.length + festivals.length === 0 && <Empty icon="calendar-blank" color="#1B6CB0">Ngày này chưa có việc nào.</Empty>}
           </Card>
         </View>
         <View>
@@ -300,5 +304,4 @@ const styles = StyleSheet.create({
   lunar: { fontSize: 12, lineHeight: 14, marginTop: -2 },
   dots: { flexDirection: 'row', gap: 3, height: 5 },
   dot: { width: 5, height: 5, borderRadius: 3 },
-  empty: { fontSize: 14, textAlign: 'center', paddingVertical: 20 },
 });

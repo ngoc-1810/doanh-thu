@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateField } from '../schedule/date-field';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, Toggle, type IconName } from '../ui';
+import { Badge, Card, Divider, Empty, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, Toggle, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -34,9 +34,9 @@ export function RecurringCard({ data }: { data: FinanceData }) {
     <View>
       <Card>
         {items.length === 0 && (
-          <Text style={[styles.empty, { color: c.muted }]}>
+          <Empty icon="calendar-sync" color="#1E7A3C">
             Chưa có khoản nào. Chọn Lặp lại khi ghi khoản để thêm.
-          </Text>
+          </Empty>
         )}
         {items.map((r, i) => {
           const { title, wallet } = describeEntry(data, { ...r, date: r.next });
@@ -237,7 +237,6 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
   bill: { flexDirection: 'row', justifyContent: 'flex-end', columnGap: 24 },

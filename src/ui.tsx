@@ -134,7 +134,7 @@ export function Row(props: {
       onPress={props.onPress}
       style={styles.option}
     >
-      <Badge icon={props.icon} color={props.color} size={36} />
+      <Animated.View style={usePop(120)}><Badge icon={props.icon} color={props.color} size={36} /></Animated.View>
       <Text numberOfLines={2} style={[styles.flex, { fontSize: 16, color: c.text }]}>{props.label}</Text>
       <Text numberOfLines={1} style={{ fontSize: 14, color: c.muted, flexShrink: 1 }}>{props.value}</Text>
       <Icon name={arrow[`${props.expanded}`]} color={c.muted} />
@@ -177,6 +177,25 @@ export function Tile(props: { label: string; icon: IconName; color: string; onPr
         </View>
       </Press>
     </Animated.View>
+  );
+}
+
+/** Trang hay danh sách chưa có gì: biểu tượng bồng bềnh và một câu ngắn. */
+export function Empty({ icon, color, children }: { icon: IconName; color: string; children: ReactNode }) {
+  const c = useColors();
+  const duration = useDuration(1900);
+  return (
+    <View style={styles.empty}>
+      <Animated.View
+        style={duration > 0 && {
+          animationName: { from: { transform: [{ translateY: 3 }] }, to: { transform: [{ translateY: -5 }] } },
+          animationDuration: duration, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out',
+        }}
+      >
+        <Badge icon={icon} color={color} size={52} />
+      </Animated.View>
+      <Text style={{ fontSize: 14, color: c.muted, textAlign: 'center' }}>{children}</Text>
+    </View>
   );
 }
 
@@ -506,6 +525,7 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 28, borderCurve: 'continuous', paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
   bubble: { position: 'absolute', backgroundColor: 'rgba(255, 255, 255, 0.1)', backgroundImage: 'linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0))' },
   track: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  empty: { alignItems: 'center', gap: 12, paddingVertical: 22 },
   section: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
     marginTop: 8, paddingHorizontal: 4, gap: 12,

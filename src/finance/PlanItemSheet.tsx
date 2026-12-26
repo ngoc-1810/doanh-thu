@@ -12,7 +12,7 @@ import { useFinance } from './FinanceContext';
 import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
 import { MoneyInput } from './MoneyInput';
 import { currentPlace } from './place';
-import { costOf, mapUrls, perPerson, PLAN_LOOK, removePlanItem, savePlanItem, splitPlace } from './trip';
+import { costOf, mapUrls, perPerson, PLAN_LOOK, planTask, removePlanItem, savePlanItem, splitPlace } from './trip';
 
 const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
 
@@ -65,7 +65,7 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
 
   const save = () =>
     run(async () => {
-      const task = { title: `${event.name}: ${item.name.trim()}`, day: item.date, time: item.time, repeat: 'none' as const };
+      const task = planTask(event.name, item);
       const same = initial.name === item.name && initial.date === item.date && initial.time === item.time;
       const keep = remind && same && initial.taskId !== undefined;
       if (link && !splitPlace(link).link) throw new Error('Link bản đồ phải bắt đầu bằng https://');
@@ -227,7 +227,7 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
             <>
               <TextButton
                 danger
-                label="Xoá hẳn"
+                label="Xoá"
                 disabled={busy}
                 onPress={() =>
                   run(async () => {

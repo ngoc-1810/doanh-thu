@@ -13,7 +13,7 @@ import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title,
+  Badge, Button, Card, Divider, Empty, ErrorText, Hero, IconButton, Progress, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title,
 } from '../ui';
 import { Donut } from './Donut';
 import { daysIn, fromDateString, isDateString, isMonthly, type Period, periodOf } from './period';
@@ -262,7 +262,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
     <View>
       <SectionTitle title={props.title} />
       <Card>
-        {spends.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Chưa có khoản chi nào.</Text>}
+        {spends.length === 0 && <Empty icon="chart-pie" color="#1B6CB0">Chưa có khoản chi nào.</Empty>}
         {spends.length > 1 && (
           <>
             <Donut
@@ -322,7 +322,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
           )}
           <TrendCard income={income} transactions={inside} period={period} />
           <Card>
-            {entries.length === 0 && <Text style={[styles.empty, { color: c.muted }]}>Kỳ này chưa có khoản nào.</Text>}
+            {entries.length === 0 && <Empty icon="chart-pie" color="#1B6CB0">Kỳ này chưa có khoản nào.</Empty>}
             {entries.map((t, i) => (
               <View key={t.id}>
                 {i > 0 && <Divider />}
@@ -402,7 +402,6 @@ const styles = StyleSheet.create({
   amount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5 },
   heroText: { color: '#fff' },
-  empty: { fontSize: 14, textAlign: 'center', paddingVertical: 16 },
   category: { paddingVertical: 12 },
   categoryBody: { gap: 6 },
 });

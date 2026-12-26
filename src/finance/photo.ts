@@ -64,9 +64,9 @@ export function toText(lines: OcrLine[]): string {
   return rows.map((row) => row.sort((a, b) => a.x - b.x).map((l) => l.text).join(' ')).join('\n');
 }
 
-/** Mã các ảnh đang dùng trong mọi sổ, kể cả ở Khoản đã xoá. */
+/** Mã các ảnh đang dùng trong mọi sổ, kể cả ở Thùng rác và sổ đã xoá. */
 export const photoIds = (data: FinanceData): Set<string> =>
-  new Set(booksOf(data).flatMap(({ data: d }) => [...d.transactions, ...(d.trash ?? [])].flatMap((t) => ('kind' in t && t.photo ? [t.photo, ...(t.photoMore ?? [])] : []))));
+  new Set([...booksOf(data), ...(data.bin ?? []).flatMap((r) => (r.type === 'book' ? [r.item] : []))].flatMap(({ data: d }) => [...d.transactions, ...(d.trash ?? [])].flatMap((t) => ('kind' in t && t.photo ? [t.photo, ...(t.photoMore ?? [])] : []))));
 
 /** Dọn ảnh trên máy không còn khoản nào dùng. Chỉ gọi lúc mở app, vì form đang mở có thể giữ ảnh chưa lưu. */
 export async function cleanPhotos(data: FinanceData) {

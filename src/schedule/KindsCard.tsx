@@ -79,7 +79,7 @@ function Editor({ kind, isNew, onDone }: { kind: TaskKind; isNew?: boolean; onDo
         {!isNew && (
           <TextButton
             danger
-            label={confirming ? 'Xoá hẳn' : 'Xoá nhóm'}
+            label={confirming ? 'Xoá' : 'Xoá nhóm'}
             onPress={() => {
               if (!confirming) return setConfirming(true);
               update((d) => removeKind(d, kind.id));

@@ -3,7 +3,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Button, Card, Divider, ErrorText, SectionTitle, Sheet, TextButton } from '../ui';
+import { Button, Card, Divider, Empty, ErrorText, SectionTitle, Sheet, TextButton } from '../ui';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { debtsByPerson, debtText, entriesOf, formatDate, formatVnd, toDateString, type FinanceData, type PersonDebt } from './model';
@@ -25,7 +25,7 @@ export function DebtsCard({ data }: { data: FinanceData }) {
       />
       <Card>
         {people.length === 0 && (
-          <Text style={[styles.empty, { color: c.muted }]}>Không ai nợ ai.</Text>
+          <Empty icon="handshake" color="#6A4BB0">Không ai nợ ai.</Empty>
         )}
         {people.map(({ person, owed, due }, i) => (
           <View key={person}>
@@ -98,7 +98,6 @@ function PersonSheet({ debt, data, onClose }: { debt: PersonDebt; data: FinanceD
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 6 },
   text: { fontSize: 16, fontWeight: '600' },
   total: { paddingVertical: 14, gap: 4 },

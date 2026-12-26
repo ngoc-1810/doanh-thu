@@ -17,6 +17,14 @@ export const describe = ({ finance, tasks = [] }: Backup) =>
     booksOf(finance).reduce((sum, b) => sum + totalBalance(b.data), 0),
   )}, ${tasks.length} việc trong lịch`;
 
+/** Các lựa chọn cách mấy ngày thì sao lưu; 0 là ngay khi có thay đổi. */
+export const BACKUP_DAYS = [0, 1, 3, 7] as const;
+export const backupName = (days: number) => (days ? `Mỗi ${days} ngày` : 'Ngay khi có thay đổi');
+
+/** Lúc được sao lưu lần tới. Lưu ngay, hoặc chưa lưu lần nào, thì là null. */
+export const nextBackup = (days: number | undefined, savedAt: string | null | undefined) =>
+  days && savedAt ? new Date(new Date(savedAt).getTime() + days * 86_400_000).toISOString() : null;
+
 /** Cắt chữ thành từng phần, vì mỗi tài liệu Firestore chứa tối đa 1 MB. Không cắt giữa một biểu tượng cảm xúc. */
 export function split(text: string, size = 250_000): string[] {
   const parts: string[] = [];

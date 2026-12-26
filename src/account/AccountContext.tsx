@@ -14,7 +14,7 @@ import type { Profile, Session } from './firebase';
 import { googleUrl, readReturn } from './google';
 import { mergeBackup, toText, withGlobalIds } from './merge';
 import { loadPhoto, syncPhotos } from './photos';
-import { describe, isEmpty } from './plan';
+import { describe, isEmpty, nextBackup } from './plan';
 import { clearSession, loadSession, saveSession } from './session';
 import { toSheet } from './sheet';
 
@@ -42,6 +42,8 @@ type Account = {
   /** Xin quyền Google rồi tạo bảng tính từ sổ đang mở. Kết quả báo ở `sheet`. */
   exportSheet: () => Promise<void>;
   sheet: string | null;
+  /** Lưu lên tài khoản ngay, không chờ tới ngày đã chọn. */
+  backUp: () => void;
   signOut: () => void;
   /** Xoá tài khoản và dữ liệu trên máy chủ. Dữ liệu trong máy vẫn còn. */
   deleteAccount: () => Promise<void>;
@@ -70,6 +72,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const synced = useRef<Synced | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const running = useRef<Promise<void>>(Promise.resolve());
+  const unsaved = useRef(false); // có thay đổi đang chờ tới ngày sao lưu
 
   const open = (s: Session, last: Synced | null) => {
     current.current = s;
@@ -140,6 +143,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await syncPhotos(s, finance.current);
   };
 
+  /** Người dùng chọn sao lưu cách vài ngày và chưa tới ngày. */
+  const waiting = () => (nextBackup(finance.current?.backupEvery, synced.current?.savedAt) ?? '') > new Date().toISOString();
+  const changed = () => {
+    if (waiting()) unsaved.current = true;
+    else schedule(WAIT);
+  };
+
   // Chạy lần lượt, hai lần đồng bộ chồng nhau có thể lấy nhầm bản cũ.
   const sync = () => {
     clearTimeout(timer.current);
@@ -148,6 +158,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (!current.current) return;
       setBusy(true);
       try {
+        unsaved.current = false;
         await syncNow();
         setError(null);
       } catch (e) {
@@ -170,9 +181,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const remote = await firebase.getRemote(s).catch(() => undefined);
     if (remote !== undefined && current.current === s && remote?.time !== synced.current?.base) sync();
   };
-  const latest = useRef({ sync, schedule, look });
+  const latest = useRef({ sync, look, changed, waiting });
   useEffect(() => {
-    latest.current = { sync, schedule, look };
+    latest.current = { sync, look, changed, waiting };
   });
 
   // Đọc phiên đăng nhập đã lưu trên máy.
@@ -190,15 +201,15 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     finance.current = data;
-    if (data && session) latest.current.schedule(WAIT);
+    if (data && session) latest.current.changed();
   }, [data, session]);
 
   useEffect(() => {
     if (!session) return;
-    const stop = onTasksChanged(() => latest.current.schedule(WAIT));
+    const stop = onTasksChanged(() => latest.current.changed());
     // Rời app thì lưu ngay, mở lại thì xem máy khác có lưu gì mới không.
-    const app = AppState.addEventListener('change', (state) => state !== 'inactive' && latest.current.sync());
-    const looking = setInterval(() => latest.current.look(), LOOK);
+    const app = AppState.addEventListener('change', (state) => state !== 'inactive' && !latest.current.waiting() && latest.current.sync());
+    const looking = setInterval(() => (unsaved.current && !latest.current.waiting() ? latest.current.sync() : latest.current.look()), LOOK);
     return () => {
       stop();
       app.remove();
@@ -308,7 +319,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   return (
     <AccountContext
-      value={{ ready, session, profile, busy, savedAt, error, signIn, openGoogle, exportSheet, sheet, signOut, deleteAccount, saveProfile, loadPhoto: (id) => loadPhoto(current.current, id) }}
+      value={{ ready, session, profile, busy, savedAt, error, signIn, openGoogle, exportSheet, sheet, backUp: () => schedule(WAIT), signOut, deleteAccount, saveProfile, loadPhoto: (id) => loadPhoto(current.current, id) }}
     >
       {children}
     </AccountContext>

@@ -1,5 +1,5 @@
 import { EMPTY_DATA } from '../finance/model';
-import { hash, isEmpty, split } from './plan';
+import { hash, isEmpty, split, nextBackup } from './plan';
 
 test('dữ liệu mặc định là trống, có số dư hoặc có việc thì không', () => {
   expect(isEmpty({ finance: EMPTY_DATA, tasks: [] })).toBe(true);
@@ -20,4 +20,10 @@ test('cắt phần ghép lại đủ, không cắt đôi biểu tượng cảm x
 
 test('chỉ có món cần mua cũng không phải máy trống', () => {
   expect(isEmpty({ finance: { ...EMPTY_DATA, shopping: [{ id: '1', name: 'sữa' }] } } as Parameters<typeof isEmpty>[0])).toBe(false);
+});
+
+test('sao lưu cách vài ngày tính từ lần gần nhất; chọn ngay hoặc chưa lưu lần nào thì không phải chờ', () => {
+  expect(nextBackup(3, '2026-12-26T01:00:00.000Z')).toBe('2026-12-29T01:00:00.000Z');
+  expect(nextBackup(undefined, '2026-12-26T01:00:00.000Z')).toBeNull();
+  expect(nextBackup(7, null)).toBeNull();
 });

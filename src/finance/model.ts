@@ -1,3 +1,5 @@
+import type { Task } from '../schedule/model';
+
 // Mọi số tiền là VND, số nguyên.
 export type WalletId = string; // CASH hoặc id của một ngân hàng
 export type TransactionKind = 'income' | 'expense';
@@ -97,6 +99,21 @@ export type Book = { id: string; name: string; data: FinanceData };
 /** Nhóm việc trong Lịch, dùng chung cho mọi sổ. */
 export type TaskKind = { id: string; name: string; color: string };
 
+type Thrown =
+  | { type: 'task'; item: Task }
+  | { type: 'kind'; item: TaskKind }
+  | { type: 'book'; item: Book }
+  | { type: 'event'; item: Event; links?: string[] } // links: các khoản từng gắn với chuyến
+  | { type: 'plan'; item: PlanItem; eventId: string }
+  | { type: 'pack'; item: PackItem; eventId: string }
+  | { type: 'recurring'; item: Recurring }
+  | { type: 'shop'; item: ShopItem }
+  | { type: 'category'; item: Category }
+  | { type: 'wallet'; item: Bank };
+
+/** Một thứ đã xoá đang nằm trong Thùng rác. bookId không có là của chung cả app. */
+export type Removed = Thrown & { id: string; at: string; bookId?: string };
+
 export type NotifyKind = 'week' | 'month' | 'due';
 
 export type FinanceData = {
@@ -111,7 +128,9 @@ export type FinanceData = {
   recurring?: Recurring[];
   events?: Event[];
   shopping?: ShopItem[];
-  trash?: Entry[]; // khoản vừa xoá, mới nhất trước, nhiều nhất MAX_TRASH
+  trash?: (Entry & { deletedAt?: string })[]; // khoản đã xoá, mới nhất trước, tự bỏ sau 30 ngày (trash.ts)
+  bin?: Removed[]; // các thứ khác đã xoá, chung cho mọi sổ, mới nhất trước
+  backupEvery?: number; // cách mấy ngày thì sao lưu lên tài khoản: 1, 3, 7; không có là ngay khi có thay đổi
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
   weekBudget?: number; // như trên, cho mỗi tuần
   bookId?: string; // sổ đang mở; không có là Sổ chính
@@ -132,7 +151,6 @@ export type FinanceData = {
 };
 
 export const CASH = 'cash';
-const MAX_TRASH = 500;
 export const MAX_MONTH_START = 28; // tháng nào cũng có ngày này
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
@@ -309,7 +327,8 @@ export function setWallets(
   if (wallets.some((w) => !isMoney(w.limit ? Math.abs(openingBalances[w.id]) : openingBalances[w.id]))) {
     throw new Error('Số dư ban đầu phải là số nguyên từ 0 trở lên.');
   }
-  return next;
+  const gone = next.banks.filter((b) => b.deleted && data.banks.some((old) => old.id === b.id && !old.deleted));
+  return throwAway(next, ...gone.map((item) => ({ type: 'wallet' as const, item })));
 }
 
 /** Mỗi tháng cần để dành bao nhiêu để kịp hạn, làm tròn lên nghìn đồng. Đã đủ tiền hoặc quá hạn thì null. */
@@ -415,7 +434,8 @@ export function editRecurring(
 }
 
 export function stopRecurring(data: FinanceData, id: string): FinanceData {
-  return { ...data, recurring: data.recurring?.filter((r) => r.id !== id) };
+  const gone = (data.recurring ?? []).filter((r) => r.id === id);
+  return throwAway({ ...data, recurring: data.recurring?.filter((r) => r.id !== id) }, ...gone.map((item) => ({ type: 'recurring' as const, item })));
 }
 
 /** Hoá đơn kỳ này đã trả hoặc bỏ qua, chờ kỳ sau. */
@@ -445,7 +465,7 @@ export function applyRecurring(data: FinanceData, today: string): FinanceData {
   return next;
 }
 
-function nextDue(date: string, day: number, every: Every = 'month'): string {
+export function nextDue(date: string, day: number, every: Every = 'month'): string {
   const [year, month, dayOfMonth] = date.split('-').map(Number);
   if (every === 'week') return toDateString(new Date(year, month - 1, dayOfMonth + 7));
   const target = month - 1 + (every === 'year' ? 12 : 1); // Date đếm tháng từ 0
@@ -576,12 +596,15 @@ export function saveEvent(data: FinanceData, input: Event): FinanceData {
 
 /** Xoá sự kiện. Các khoản đã ghi vẫn giữ, chỉ thôi gắn với sự kiện. */
 export function removeEvent(data: FinanceData, id: string): FinanceData {
-  return {
+  const gone = (data.events ?? []).filter((e) => e.id === id);
+  const links = data.transactions.filter((t) => t.eventId === id).map((t) => t.id);
+  const next = {
     ...data,
     travelId: data.travelId === id ? undefined : data.travelId,
     events: data.events?.filter((e) => e.id !== id),
     transactions: data.transactions.map((t) => (t.eventId === id ? { ...t, eventId: undefined } : t)),
   };
+  return throwAway(next, ...gone.map((item) => ({ type: 'event' as const, item, links })));
 }
 
 /** Đổi mục hoặc ví của nhiều khoản. Khoản không hợp (mục khác loại thu chi, chuyển tiền) thì giữ nguyên. */
@@ -605,14 +628,29 @@ export function removeEntries(data: FinanceData, ids: ReadonlySet<string>): Fina
   return { ...data, transactions: data.transactions.filter(keep), transfers: data.transfers.filter(keep), debts: data.debts?.filter(keep) };
 }
 
-/** Xoá theo ý người dùng: khoản chuyển vào Khoản đã xoá để còn lấy lại được. */
-export function deleteEntries(data: FinanceData, ids: ReadonlySet<string>): FinanceData {
-  const gone = entriesOf(data).filter((t) => ids.has(t.id));
-  return { ...removeEntries(data, ids), trash: [...gone, ...(data.trash ?? [])].slice(0, MAX_TRASH) };
+/** Xoá theo ý người dùng: khoản chuyển vào Thùng rác để còn lấy lại được. */
+export function deleteEntries(data: FinanceData, ids: ReadonlySet<string>, today = toDateString(new Date())): FinanceData {
+  const gone = entriesOf(data).filter((t) => ids.has(t.id)).map((t) => ({ ...t, deletedAt: today }));
+  return { ...removeEntries(data, ids), trash: [...gone, ...(data.trash ?? [])] };
+}
+
+export const binId = (type: Removed['type'], id: string | number, bookId = '') => `${type}:${bookId}:${id}`;
+
+/** Bỏ các thứ vào Thùng rác. Nơi gọi tự gỡ chúng khỏi chỗ cũ. */
+export function throwAway(data: FinanceData, ...things: Thrown[]): FinanceData {
+  if (things.length === 0) return data;
+  const at = toDateString(new Date());
+  const added = things.map((x): Removed => {
+    const bookId = ['task', 'kind', 'book'].includes(x.type) ? undefined : (data.bookId ?? 'main');
+    return { ...x, id: binId(x.type, x.item.id, bookId), at, ...(bookId && { bookId }) };
+  });
+  const ids = new Set(added.map((x) => x.id));
+  return { ...data, bin: [...added, ...(data.bin ?? []).filter((x) => !ids.has(x.id))] };
 }
 
 /** Đưa các khoản về đúng như lúc trước, kể cả khoản đã xoá. */
-export function restoreEntries(data: FinanceData, entries: Entry[]): FinanceData {
+export function restoreEntries(data: FinanceData, trashed: (Entry & { deletedAt?: string })[]): FinanceData {
+  const entries = trashed.map(({ deletedAt: _, ...t }) => t as Entry);
   const live = new Set(walletsOf(data).map((w) => w.id));
   if (entries.some((t) => !('from' in t ? [t.from, t.to] : [t.wallet]).every((id) => live.has(id)))) {
     throw new Error('Ví của khoản này đã xoá nên không lấy lại được.');
@@ -631,8 +669,12 @@ export function restoreEntries(data: FinanceData, entries: Entry[]): FinanceData
 
 /** Xoá khoản nhỏ khỏi danh sách chọn. Khoản đã ghi, khoản lặp lại và số dư không đổi. */
 export function removeCategory(data: FinanceData, id: string): FinanceData {
-  return { ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, deleted: true } : c)) };
+  const gone = data.categories.filter((c) => c.id === id);
+  return throwAway(hideCategory(data, id), ...gone.map((item) => ({ type: 'category' as const, item })));
 }
+
+const hideCategory = (data: FinanceData, id: string): FinanceData =>
+  ({ ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, deleted: true } : c)) });
 
 /** Chuyển mọi khoản đã ghi và khoản lặp lại của mục `from` sang mục `to`, rồi bỏ mục `from`. */
 export function mergeCategory(data: FinanceData, from: string, to: string): FinanceData {
@@ -644,7 +686,7 @@ export function mergeCategory(data: FinanceData, from: string, to: string): Fina
   // Mục con của mục bị gộp chuyển theo sang mục lớn của mục nhận.
   const root = rootOf(data.categories, to) === from ? to : rootOf(data.categories, to);
   const categories = data.categories.map((c) => (c.parent === from ? { ...c, parent: c.id === root ? undefined : root } : c));
-  return removeCategory({ ...data, categories, transactions: data.transactions.map(move), recurring: data.recurring?.map(move) }, from);
+  return hideCategory({ ...data, categories, transactions: data.transactions.map(move), recurring: data.recurring?.map(move) }, from);
 }
 
 /** Thêm các khoản nhỏ có sẵn vào dữ liệu lưu từ bản cũ, đúng một lần. Tên người dùng đã đặt thì bỏ qua. */
@@ -727,6 +769,10 @@ export function parseSaved(json: string | null): FinanceData {
         Array.isArray(list) &&
         list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
     ) &&
+    (data.trash ?? []).every((t) => t.deletedAt === undefined || isDate(t.deletedAt)) &&
+    Array.isArray(data.bin ?? []) &&
+    (data.bin ?? []).every((x) => typeof x?.id === 'string' && typeof x.type === 'string' && isDate(x.at) && ['string', 'number'].includes(typeof x.item?.id)) &&
+    [undefined, 1, 3, 7].includes(data.backupEvery) &&
     data.transactions.every(
       (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet) && [t.photo, t.place, t.people, ...(Array.isArray(t.photoMore ?? []) ? (t.photoMore ?? []) : [0])].every((x) => x === undefined || typeof x === 'string'),
     ) &&
