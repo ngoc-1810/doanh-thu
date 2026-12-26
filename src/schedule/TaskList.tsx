@@ -3,7 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
 import { Card, Divider, Row, Sheet } from '../ui';
-import { KindPicker, kindOf } from './kinds';
+import { kindIcon, KindPicker, kindOf, useKinds } from './kinds';
 import { findTasks, nextOccurrence, type Task } from './model';
 
 const short = (day: string) => day.split('-').reverse().join('/');
@@ -11,6 +11,7 @@ const short = (day: string) => day.split('-').reverse().join('/');
 /** Mọi việc đã đặt, tìm theo tên, ghi chú hoặc nhóm. `children` là form sửa việc, phải nằm trong màn hình này thì iPhone mới mở được. */
 export function TaskList(props: { tasks: Task[]; now: Date; onPick: (task: Task) => void; onClose: () => void; children: ReactNode }) {
   const c = useColors();
+  const kinds = useKinds();
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('');
   const found = findTasks(props.tasks, query, kind)
@@ -39,8 +40,8 @@ export function TaskList(props: { tasks: Task[]; now: Date; onPick: (task: Task)
               {i > 0 && <Divider />}
               <Row
                 label={task.title}
-                icon={kindOf(task.kind)?.icon ?? 'calendar-check'}
-                color={kindOf(task.kind)?.color ?? '#4F6470'}
+                icon={kindOf(kinds, task.kind) ? kindIcon(task.kind!) : 'calendar-check'}
+                color={kindOf(kinds, task.kind)?.color ?? '#4F6470'}
                 value={
                   next ? short(next)
                     : task.repeat !== 'none' ? 'Đã hết lặp'

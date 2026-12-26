@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Nhóm việc tự đặt, 26/12/2026
+
+- Vào Tài khoản, Nhóm việc để thêm, đổi tên, đổi màu hoặc xoá nhóm, ví dụ mỗi môn học một nhóm một màu.
+- Xoá nhóm thì các việc trong nhóm vẫn còn, chỉ thành chưa xếp nhóm.
+
 ## Bước nhỏ trong một việc, 26/12/2026
 
 - Chia một việc thành nhiều bước rồi tích dần, ví dụ Báo cáo cuối kỳ: tìm tài liệu, viết bài, làm slide. Dòng việc hiện Bước 1/3.

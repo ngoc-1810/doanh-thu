@@ -320,7 +320,31 @@ export function Sheet(props: {
   );
 }
 
+/** Hàng ô màu, chọn một. `colors` là mã màu và tên màu. */
+export function ColorPicker<T extends string>(props: { colors: Record<T, string>; value: T; onChange: (color: T) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row' }}>
+      {(Object.keys(props.colors) as T[]).map((color) => (
+        <Press
+          key={color}
+          accessibilityRole="radio"
+          accessibilityLabel={props.colors[color]}
+          accessibilityState={{ checked: color === props.value }}
+          onPress={() => props.onChange(color)}
+          style={styles.color}
+        >
+          <View style={[styles.colorDot, { backgroundColor: color }]}>
+            {color === props.value && <Icon name="check" color="#fff" size={20} />}
+          </View>
+        </Press>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  color: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
+  colorDot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 4 },

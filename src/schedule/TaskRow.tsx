@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Icon } from '../ui';
-import { kindOf } from './kinds';
+import { kindOf, useKinds } from './kinds';
 import { repeatName, stepDone, stepsOf, type Day, type Occurrence } from './model';
 
 /** Một việc: ô tích, tên và giờ. Việc không thuộc ngày `day` thì hiện thêm ngày. */
 export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boolean; onToggle: () => void; onPress: () => void }) {
   const c = useColors();
   const { o } = props;
-  const kind = kindOf(o.task.kind);
+  const kind = kindOf(useKinds(), o.task.kind);
   const until = o.task.until && ` đến ${o.task.until.split('-').reverse().join('/')}`;
   const steps = stepsOf(o.task.steps);
   const progress = steps.length > 0 && `Bước ${steps.filter((s) => stepDone(o.task, s, o.day)).length}/${steps.length}`;
