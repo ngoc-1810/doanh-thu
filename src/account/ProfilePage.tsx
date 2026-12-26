@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { formatDate, toDateString } from '../finance/model';
 import { Press } from '../motion';
@@ -75,14 +75,14 @@ function Field({ label, right, ...input }: TextInputProps & { label: string; rig
 
 function SignIn() {
   const c = useColors();
-  const { signIn, error: lastError } = useAccount();
+  const { signIn, openGoogle, busy: entering, error: lastError } = useAccount();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(lastError); // ví dụ phiên đăng nhập vừa hết hạn
+  const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const run = async (action: () => Promise<unknown>) => {
@@ -129,9 +129,12 @@ function SignIn() {
           right={<IconButton icon={shown ? 'eye-off' : 'eye'} label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onPress={() => setShown(!shown)} />}
         />
       </Card>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{error ?? (message ? null : lastError)}</ErrorText>
       {message && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>{message}</Text>}
-      <Button label={mode === 'up' ? 'Tạo tài khoản' : 'Đăng nhập'} disabled={busy} onPress={submit} />
+      <Button label={mode === 'up' ? 'Tạo tài khoản' : 'Đăng nhập'} disabled={busy || entering} onPress={submit} />
+      {Platform.OS === 'ios' && (
+        <Button soft icon="google" label="Đăng nhập bằng Google" disabled={busy || entering} onPress={() => run(openGoogle)} />
+      )}
       {mode === 'in' && (
         <View style={styles.center}>
           <TextButton label="Quên mật khẩu" disabled={busy} onPress={forgot} />

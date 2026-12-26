@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.',
   USER_DISABLED: 'Tài khoản này đã bị khoá.',
   TOKEN_EXPIRED: EXPIRED, INVALID_REFRESH_TOKEN: EXPIRED, USER_NOT_FOUND: EXPIRED,
+  GOOGLE: 'Google chưa cho đăng nhập. Hãy bấm lại nút Đăng nhập bằng Google.',
   RESOURCE_EXHAUSTED: 'Hôm nay đã lưu quá nhiều lần. App sẽ tự lưu lại sau.',
 };
 /** Những lỗi phải đăng nhập lại mới hết. */
@@ -51,6 +52,7 @@ async function call(url: string, body?: unknown, headers: Record<string, string>
     clearTimeout(timer);
   }
   if (status < 400) return json;
+  if (url.includes('oauth2')) throw new FirebaseError('GOOGLE');
   const error = (Array.isArray(json) ? json[0] : json)?.error ?? {};
   // Firestore để mã ở status, phần đăng nhập để ở message, có khi kèm lời giải thích sau dấu hai chấm.
   const code = url.includes('firestore') ? error.status : String(error.message).split(' ')[0];
@@ -69,6 +71,16 @@ export async function signIn(email: string, password: string, isNew: boolean): P
   const r = await auth(isNew ? 'signUp' : 'signInWithPassword', { email, password, returnSecureToken: true });
   keep(r.localId, r.idToken, r.expiresIn);
   return { uid: r.localId, email: r.email, refreshToken: r.refreshToken };
+}
+
+/** Đổi mã Google đưa thành phiên đăng nhập. Gmail trùng với tài khoản đã có thì vào đúng tài khoản đó. */
+export async function signInGoogle(exchange: object): Promise<{ session: Session; name: string }> {
+  const google = await call('https://oauth2.googleapis.com/token', exchange);
+  const r = await auth('signInWithIdp', {
+    postBody: `id_token=${google.id_token}&providerId=google.com`, requestUri: 'http://localhost', returnSecureToken: true,
+  });
+  keep(r.localId, r.idToken, r.expiresIn);
+  return { session: { uid: r.localId, email: r.email, refreshToken: r.refreshToken }, name: r.displayName ?? '' };
 }
 
 export const sendPasswordEmail = (email: string) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });

@@ -4,7 +4,7 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 
 ## Lưu theo tài khoản, 26/12/2026
 
-- Đăng nhập bằng email và mật khẩu, quên thì lấy lại qua email. Thu chi và lịch tự lưu lên tài khoản, đổi máy đăng nhập lại là có.
+- Đăng nhập bằng email và mật khẩu, hoặc bằng Google trên iPhone. Quên mật khẩu thì lấy lại qua email. Thu chi và lịch tự lưu lên tài khoản, đổi máy đăng nhập lại là có.
 - Trang tài khoản có thông tin cá nhân. Hai máy có dữ liệu khác nhau thì app hỏi giữ bản nào.
 - Bỏ mục iCloud.
 

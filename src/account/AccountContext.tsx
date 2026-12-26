@@ -1,3 +1,4 @@
+import * as Linking from 'expo-linking';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -8,6 +9,7 @@ import { listTasks, onTasksChanged } from '../schedule/store';
 import { hasAccounts } from './config';
 import * as firebase from './firebase';
 import type { Profile, Session } from './firebase';
+import { googleUrl, readReturn } from './google';
 import { decide, describe, digest, isEmpty } from './plan';
 
 const SESSION_KEY = 'account';
@@ -29,6 +31,8 @@ type Account = {
   error: string | null;
   choice: Choice | null;
   signIn: (email: string, password: string, name?: string) => Promise<void>;
+  /** Mở Safari để chọn tài khoản Google; đăng nhập xong Safari đưa về app. */
+  openGoogle: () => Promise<void>;
   signOut: () => void;
   saveProfile: (profile: Profile) => Promise<void>;
   /** Không có `side` thì tự xét; có thì theo lựa chọn của người dùng. */
@@ -170,27 +174,57 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
 
-  const signIn: Account['signIn'] = async (email, password, name) => {
-    const s = await firebase.signIn(email, password, name !== undefined);
+  /** newName: tên để ghi nếu tài khoản chưa có thông tin cá nhân. */
+  const enter = async (s: Session, newName?: string) => {
     const last = await Storage.getItem(SYNC_KEY);
     await Storage.setItem(SESSION_KEY, JSON.stringify(s));
     open(s, last && JSON.parse(last));
     try {
-      const info = name === undefined ? await firebase.getProfile(s) : { name, phone: '', birthday: '' };
-      if (name !== undefined) await firebase.saveProfile(s, info!);
+      let info = await firebase.getProfile(s);
+      if (!info && newName) {
+        info = { name: newName, phone: '', birthday: '' };
+        await firebase.saveProfile(s, info);
+      }
       if (info) keepProfile(info);
     } catch (e) {
       setError((e as Error).message); // đã vào được tài khoản, chỉ thiếu thông tin cá nhân
     }
     sync();
   };
+  const signIn: Account['signIn'] = async (email, password, name) =>
+    enter(await firebase.signIn(email, password, name !== undefined), name);
+
+  const finishGoogle = async (url: string | null) => {
+    try {
+      const exchange = url && (await readReturn(url));
+      if (!exchange) return;
+      setBusy(true);
+      const { session: s, name } = await firebase.signInGoogle(exchange);
+      await enter(s, name);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (!hasAccounts()) return;
+    Linking.getInitialURL().then(finishGoogle).catch(console.error); // iPhone đã đóng app trong lúc ở Safari
+    const back = Linking.addEventListener('url', ({ url }) => finishGoogle(url));
+    return () => back.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ nghe một lần, hàm chỉ dùng ref và setState
+  }, []);
+  const openGoogle = async () => {
+    setError(null);
+    await Linking.openURL(await googleUrl());
+  };
+
   const saveProfile = async (next: Profile) => {
     await firebase.saveProfile(current.current!, next);
     keepProfile(next);
   };
 
   return (
-    <AccountContext value={{ session, profile, busy, savedAt, error, choice, signIn, signOut, saveProfile, sync }}>
+    <AccountContext value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, saveProfile, sync }}>
       {children}
     </AccountContext>
   );
