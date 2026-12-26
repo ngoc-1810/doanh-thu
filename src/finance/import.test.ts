@@ -1,0 +1,50 @@
+import { toCsv } from './export';
+import { applyImport, readImport, undoImport } from './import';
+import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, walletBalances } from './model';
+
+const short = (text: string, data = EMPTY_DATA) => {
+  const plan = readImport(data, text);
+  const all = [...data.categories, ...plan.categories];
+  return { ...plan, rows: plan.transactions.map((t) => [t.date, t.kind, t.amount, all.find((c) => c.id === t.categoryId)?.name, t.note]) };
+};
+
+test('kiểu Money Lover: số âm là chi, tạo mục và ví còn thiếu, hoàn tác thì sổ như cũ', () => {
+  const plan = short(
+    'Id,Date,Category,Amount,Currency,Note,Wallet\n1,25/12/2026,Ăn uống,"-50,000.00",VND,"Phở, 2 tô",Tiền mặt\n' +
+      '2,24/12/2026,Học bổng,2000000,VND,,Vietcombank\n3,23/12/2026,Travel,-20,USD,,Cash\n',
+  );
+  expect(plan.rows).toEqual([['2026-12-25', 'expense', 50_000, 'Ăn uống', 'Phở, 2 tô'], ['2026-12-24', 'income', 2_000_000, 'Học bổng', '']]);
+  expect([plan.categories.length, plan.banks.map((b) => b.name), plan.skipped]).toEqual([1, ['Vietcombank'], 1]);
+
+  const after = applyImport(EMPTY_DATA, plan);
+  expect(parseSaved(JSON.stringify(after))).toEqual(after);
+  expect(walletBalances(after)).toMatchObject({ cash: -50_000, [plan.banks[0].id]: 2_000_000 });
+  const undone = undoImport(after, plan);
+  expect(undone.transactions).toEqual([]);
+  expect(undone.categories.filter((c) => !c.deleted)).toEqual(EMPTY_DATA.categories);
+});
+
+test('có cột loại, ngăn bằng dấu chấm phẩy, số không dấu trừ, có dòng tựa phía trên', () => {
+  expect(short('Sổ thu chi\nNgày;Loại;Danh mục;Số tiền (VND);Ghi chú\n2026/12/25 08:30;Chi tiêu;Sữa;32.000 đ;a\n2026-12-24;Thu nhập;Lương;9.000.000;b\n').rows).toEqual([
+    ['2026-12-25', 'expense', 32_000, 'Sữa', 'a'], ['2026-12-24', 'income', 9_000_000, 'Lương', 'b'],
+  ]);
+});
+
+test('ngày kiểu Mỹ, ngày sai và dòng trống', () => {
+  const plan = short('Date\tAmount\tNote\n12/25/2026\t-1000\tx\n01/02/2026\t5000\ty\n\n31/31/2026\t-1\tz\n');
+  expect(plan.rows).toEqual([['2026-12-25', 'expense', 1000, 'Khác', 'x'], ['2026-01-02', 'income', 5000, undefined, 'y']]);
+  expect(plan.skipped).toBe(1);
+});
+
+test('nhập lại file của chính app: khoản đã có thì không ghi trùng, chuyển tiền và vay nợ bỏ qua', () => {
+  const milk = { kind: 'expense' as const, amount: 32_000, wallet: 'cash', categoryId: 'sua', note: 'Hộp "to"', date: '2026-12-25' };
+  let data = addTransaction(addTransaction(EMPTY_DATA, milk), milk);
+  data = addTransfer(data, { from: 'cash', to: 'account', amount: 10_000, note: '', date: '2026-01-02' });
+  data = addDebt(data, { type: 'borrow', person: 'Nam', amount: 20_000, wallet: 'cash', note: '', date: '2026-01-01' });
+  expect(readImport(data, toCsv(data))).toMatchObject({ transactions: [], categories: [], banks: [], duplicates: 2, skipped: 2 });
+  expect(readImport(EMPTY_DATA, toCsv(data)).transactions).toHaveLength(2);
+});
+
+test('không phải CSV thì báo rõ', () => {
+  expect(() => readImport(EMPTY_DATA, 'PK\u0003\u0004 abc')).toThrow('file CSV');
+});
