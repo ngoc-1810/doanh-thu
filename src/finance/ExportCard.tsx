@@ -34,7 +34,10 @@ export function ExportCard({ data }: { data: FinanceData }) {
           {hasAccounts() && Platform.OS !== 'android' && (
             <Button
               soft icon="google-spreadsheet" label="Đưa lên Google Trang tính"
-              onPress={() => exportSheet().catch(() => setMessage('Không mở được Google. Hãy thử lại.'))}
+              onPress={() => {
+                setMessage(null); // còn câu cũ thì che mất kết quả lần này
+                exportSheet().catch(() => setMessage('Không mở được Google. Hãy thử lại.'));
+              }}
             />
           )}
           {(message ?? sheet) && (

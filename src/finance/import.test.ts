@@ -2,7 +2,7 @@ import { strToU8, zipSync } from 'fflate';
 
 import { toCsv } from './export';
 import { applyImport, readImport, undoImport } from './import';
-import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, saveCategory, walletBalances } from './model';
+import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, removeCategory, saveCategory, walletBalances } from './model';
 import { readXlsx } from './xlsx';
 
 const short = (text: string, data = EMPTY_DATA) => {
@@ -78,4 +78,11 @@ test('đọc file Excel: chữ dùng chung, ô trống, ngày kiểu Excel, số
     { date: '2026-12-24', amount: 12_000, kind: 'expense', categoryId: 'sua' },
   ]);
   expect(() => readXlsx(strToU8('PK hỏng'))).toThrow();
+});
+
+test('nhập lại file của chính app: mục đã xoá hoặc khoản thu không mục vẫn không ghi trùng', () => {
+  let data = addTransaction(EMPTY_DATA, { kind: 'expense', amount: 5_000, wallet: 'cash', categoryId: 'sua', note: 'hai  dấu cách', date: '2026-12-20' });
+  data = addTransaction(data, { kind: 'income', amount: 7_000, wallet: 'account', categoryId: null, note: '', date: '2026-12-21' });
+  data = removeCategory(data, 'sua');
+  expect(readImport(data, toCsv(data))).toMatchObject({ transactions: [], categories: [], banks: [], duplicates: 2 });
 });

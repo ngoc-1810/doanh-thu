@@ -9,6 +9,9 @@ const TOTAL = [/thanh toan|phai tra/, /tong cong/, /tong tien|grand total/, /\bt
 const NOT_TOTAL =
   /khach|thua|tra lai|tien mat|tam tinh|sub ?total|giam|chiet khau|thue|\bvat\b|so luong|\bsl\b|hinh thuc|chuyen khoan|\bthe\b|cash|change/;
 
+// "Tổng cộng (đã gồm VAT)" vẫn là tổng tiền, không phải dòng tiền thuế.
+const WITH_TAX = /(da )?(bao )?gom (ca )?(thue|vat)( gtgt| vat)?/g;
+
 /** Tìm tổng tiền, ngày và tên cửa hàng trong chữ chép từ hóa đơn. Không chắc thì để null. */
 export function readReceipt(text: string, today: string): Receipt {
   const rows = text.normalize('NFC').split('\n').map((row) => row.trim()).filter(Boolean);
@@ -16,7 +19,7 @@ export function readReceipt(text: string, today: string): Receipt {
 }
 
 function findTotal(rows: string[]): number | null {
-  const labels = rows.map(toPlain);
+  const labels = rows.map((row) => toPlain(row).replace(WITH_TAX, ''));
   for (const pattern of TOTAL) {
     for (let i = rows.length - 1; i >= 0; i--) {
       if (!pattern.test(labels[i]) || NOT_TOTAL.test(labels[i])) continue;

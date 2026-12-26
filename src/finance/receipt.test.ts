@@ -42,3 +42,8 @@ test('tên cửa hàng: dòng chữ đầu tiên, bỏ qua tiêu đề và dòng
 test('nhãn và số chép thành hai cột rời thì không đoán', () => {
   expect(read(['Sữa'], ['Tổng cộng'], ['32.000'], ['41.000']).amount).toBeNull();
 });
+
+test('tổng tiền ghi kèm "đã gồm thuế" vẫn là tổng, dòng tiền thuế thì không', () => {
+  expect(read(['Tổng tiền thuế GTGT', '12.000'], ['Tổng cộng (đã bao gồm VAT)', '131.000']).amount).toBe(131_000);
+  expect(read(['Tổng tiền (gồm thuế GTGT)', '131.000'], ['Thuế VAT', '12.000']).amount).toBe(131_000);
+});

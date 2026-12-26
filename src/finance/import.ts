@@ -1,7 +1,7 @@
 import { isDay } from '../schedule/model';
 import { parseDecimal } from './currency';
 import {
-  CASH, MAX_AMOUNT, newId, rootOf, toPlain, type Bank, type Category, type FinanceData, type Transaction, type TransactionKind,
+  CASH, describeEntry, MAX_AMOUNT, newId, rootOf, toPlain, type Bank, type Category, type FinanceData, type Transaction, type TransactionKind,
 } from './model';
 
 /** Kết quả đọc file, để xem trước rồi mới ghi vào sổ. */
@@ -51,9 +51,14 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
     [...data.categories, ...result.categories].find((x) => !x.deleted && !!x.income === income && same(x.name, name));
   const cut = (name: string) => name.normalize('NFC').slice(0, 30).trim();
 
-  const key = (t: Omit<Transaction, 'id'>) => JSON.stringify([t.date, t.kind, t.amount, t.categoryId, t.wallet, t.note]);
+  // So theo tên chứ không theo mã, vì mục hoặc ví của khoản cũ có thể đã xoá.
+  const key = (t: Pick<Transaction, 'date' | 'kind' | 'amount' | 'note'>, title: string, wallet: string) =>
+    JSON.stringify([t.date, t.kind, t.amount, toPlain(cut(title)), toPlain(cut(wallet)), oneLine(t.note)]);
   const existing = new Map<string, number>();
-  for (const t of data.transactions) existing.set(key(t), (existing.get(key(t)) ?? 0) + 1);
+  for (const t of data.transactions) {
+    const { title, wallet } = describeEntry(data, t);
+    existing.set(key(t, title, wallet), (existing.get(key(t, title, wallet)) ?? 0) + 1);
+  }
 
   for (const row of body) {
     const date = readDate(get(row, 'date'), monthFirst);
@@ -64,6 +69,19 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
       (isNegative(get(row, 'amount')) ? 'expense' : signed || (name && findCategory(name, true) && !findCategory(name, false)) ? 'income' : 'expense');
     if (!date || !(amount > 0 && amount <= MAX_AMOUNT) || kind === 'other' || !['', 'vnd', 'd', '₫', 'dong'].includes(currency)) {
       result.skipped++;
+      continue;
+    }
+
+    const note = oneLine(get(row, 'note'));
+    const walletName = cut(get(row, 'wallet'));
+    const inCash = !walletName || ['tien mat', 'cash'].includes(toPlain(walletName));
+    // Trừ dần, để hai khoản giống hệt nhau trong file vẫn đủ hai, còn nhập lại file cũ thì không ghi trùng.
+    const other = data.categories.find((x) => x.id === 'khac')?.name ?? '';
+    const seen = key({ date, kind, amount, note }, name || (kind === 'income' ? 'Khoản thu' : other), inCash ? 'Tiền mặt' : walletName);
+    const left = existing.get(seen) ?? 0;
+    if (left > 0) {
+      existing.set(seen, left - 1);
+      result.duplicates++;
       continue;
     }
 
@@ -84,9 +102,8 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
       }
       categoryId = category.id;
     }
-    const walletName = cut(get(row, 'wallet'));
     let wallet = CASH;
-    if (walletName && !['tien mat', 'cash'].includes(toPlain(walletName))) {
+    if (!inCash) {
       let bank = [...data.banks, ...result.banks].find((b) => !b.deleted && same(b.name, walletName));
       if (!bank) {
         bank = { id: newId(), name: walletName };
@@ -96,13 +113,7 @@ export function readImport(data: FinanceData, source: string | string[][]): Impo
     }
 
     const [place, people] = [get(row, 'place').slice(0, 100), get(row, 'people').slice(0, 60)];
-    const transaction = { kind, amount, wallet, categoryId, note: get(row, 'note').replace(/\s+/g, ' ').slice(0, 100), date };
-    // Trừ dần, để hai khoản giống hệt nhau trong file vẫn đủ hai, còn nhập lại file cũ thì không ghi trùng.
-    const left = existing.get(key(transaction)) ?? 0;
-    if (left > 0) {
-      existing.set(key(transaction), left - 1);
-      result.duplicates++;
-    } else result.transactions.push({ ...transaction, id: newId(), ...(place && { place }), ...(people && { people }) });
+    result.transactions.push({ id: newId(), kind, amount, wallet, categoryId, note, date, ...(place && { place }), ...(people && { people }) });
   }
   return result;
 }
@@ -128,6 +139,8 @@ export function undoImport(data: FinanceData, { transactions, categories, banks 
     banks: hide(data.banks),
   };
 }
+
+const oneLine = (note: string) => note.replace(/\s+/g, ' ').trim().slice(0, 100);
 
 function findColumns(header: string[]): Partial<Record<Column, number>> {
   const names = header.map((h) => toPlain(h).trim());

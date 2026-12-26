@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
@@ -14,13 +14,17 @@ export function PlaceRow({ place, onPlace, people, onPeople }: Props) {
   const [open, setOpen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const turn = useRef(0); // đổi khi người dùng tự gõ hoặc sang khoản khác, để vị trí tìm xong muộn không ghi đè
+  useEffect(() => () => void turn.current++, []);
   const locate = async () => {
+    const mine = ++turn.current;
     setError(null);
     setFinding(true);
     try {
-      onPlace(await currentPlace());
+      const found = await currentPlace();
+      if (mine === turn.current) onPlace(found);
     } catch (e) {
-      setError((e as Error).message);
+      if (mine === turn.current) setError((e as Error).message);
     }
     setFinding(false);
   };
@@ -42,11 +46,12 @@ export function PlaceRow({ place, onPlace, people, onPeople }: Props) {
               style={input} accessibilityLabel="Địa điểm" placeholder="Địa điểm" placeholderTextColor={c.muted}
               value={place}
               onChangeText={(text) => {
+                turn.current++;
                 onPlace(text);
                 setError(null);
               }} maxLength={100}
             />
-            {finding ? <ActivityIndicator accessibilityLabel="Đang lấy vị trí" style={styles.wait} /> : <IconButton icon="crosshairs-gps" label="Lấy vị trí hiện tại" onPress={locate} />}
+            {finding ? <ActivityIndicator accessibilityLabel="Đang lấy vị trí" style={styles.wait} /> : <IconButton icon="crosshairs-gps" label="Lấy vị trí hiện tại" onPress={() => void locate()} />}
             {!!place.trim() && (
               <IconButton
                 icon="map-outline" label="Mở bản đồ"

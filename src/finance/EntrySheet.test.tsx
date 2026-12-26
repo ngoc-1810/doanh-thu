@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EntrySheet } from './EntrySheet';
 import { FinanceProvider, useFinance } from './FinanceContext';
 import { addTransaction, EMPTY_DATA, toDateString, type FinanceData } from './model';
 import { addPhotos, photoIds } from './photo';
+import { currentPlace } from './place';
 import { AppTheme } from '../theme';
 
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -12,6 +13,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 jest.mock('./photo', () => ({ ...jest.requireActual('./photo'), addPhotos: jest.fn(), cleanPhotos: async () => {} }));
+jest.mock('./place', () => ({ currentPlace: jest.fn() }));
 jest.mock('../account/AccountContext', () => ({ useAccount: () => ({ loadPhoto: async () => 'xx' }) }));
 
 const value = (label: string) => screen.getByLabelText(label).props.value;
@@ -131,4 +133,71 @@ test('chọn nhiều ảnh là một hoá đơn dài: gộp vào một khoản',
   await fireEvent.press(await screen.findByText('Một hoá đơn dài'));
   expect(value('Số tiền')).toBe('77.000');
   expect(await screen.findAllByLabelText('Xem ảnh hoá đơn')).toHaveLength(2);
+});
+
+/** Một việc chưa xong, để thử phần xảy ra trong lúc chờ. */
+const wait = <T,>() => {
+  let finish!: (value: T) => void;
+  const promise = new Promise<T>((done) => (finish = done));
+  return { promise, finish: (x: T) => act(async () => finish(x)) };
+};
+
+test('đang đọc ảnh: chưa cho lưu, số tiền gõ trong lúc chờ không bị ghi đè', async () => {
+  await start();
+  const { promise, finish } = wait<{ id: string; text: string }[]>();
+  add.mockReturnValueOnce(promise);
+  await fireEvent.press(screen.getByLabelText('Chụp hoá đơn'));
+  await fireEvent.changeText(screen.getByLabelText('Số tiền'), '9000');
+  await fireEvent.press(screen.getByText('Ăn uống'));
+  const before = mockLatest.data.transactions.length;
+  await fireEvent.press(screen.getByText('Lưu và ghi tiếp'));
+  expect(screen.getByText(/^Đang đọc ảnh/)).toBeTruthy();
+  expect(mockLatest.data.transactions).toHaveLength(before);
+  await finish([{ id: 'cham', text: 'QUÁN\nTổng cộng 50.000' }]);
+  expect(value('Số tiền')).toBe('9.000');
+  await fireEvent.press(screen.getByText('Lưu'));
+  expect(mockLatest.data.transactions[0]).toMatchObject({ amount: 9_000, photo: 'cham' });
+});
+
+test('chưa chọn một hay nhiều hoá đơn thì chưa cho lưu, chụp thêm thì không mất ảnh trước', async () => {
+  await start();
+  await shoot('Chọn ảnh từ thư viện', { id: 'm', text: '' }, { id: 'n', text: '' });
+  await fireEvent.changeText(screen.getByLabelText('Số tiền'), '9000');
+  await fireEvent.press(screen.getByText('Ăn uống'));
+  const before = mockLatest.data.transactions.length;
+  await fireEvent.press(screen.getByText('Lưu'));
+  expect(screen.getByText(/^Hãy chọn 2 ảnh vừa thêm/)).toBeTruthy();
+  expect(mockLatest.data.transactions).toHaveLength(before);
+  await shoot('Chụp hoá đơn', { id: 'o', text: '' });
+  expect(await screen.findByText('3 hoá đơn riêng')).toBeTruthy();
+});
+
+test('bỏ ảnh chụp nhầm rồi chụp lại: chỉ đọc ảnh còn lại', async () => {
+  await start();
+  await shoot('Chụp hoá đơn', { id: 'nham', text: 'QUÁN A\nTổng thanh toán 50.000' });
+  expect(value('Số tiền')).toBe('50.000');
+  await fireEvent.press(await screen.findByText('Bỏ ảnh'));
+  await shoot('Chụp hoá đơn', { id: 'dung', text: 'QUÁN B\nTổng cộng 20.000' });
+  expect(value('Số tiền')).toBe('20.000');
+});
+
+test('vị trí tìm xong muộn không ghi đè chữ vừa gõ, không rơi sang khoản sau', async () => {
+  await start();
+  await fireEvent.press(screen.getByText('Ở đâu, với ai'));
+  const first = wait<string>();
+  jest.mocked(currentPlace).mockReturnValueOnce(first.promise);
+  await fireEvent.press(screen.getByLabelText('Lấy vị trí hiện tại'));
+  await fireEvent.changeText(screen.getByLabelText('Địa điểm'), 'Nhà bà');
+  await first.finish('12 Lê Lợi');
+  expect(value('Địa điểm')).toBe('Nhà bà');
+
+  const second = wait<string>();
+  jest.mocked(currentPlace).mockReturnValueOnce(second.promise);
+  await fireEvent.press(screen.getByLabelText('Lấy vị trí hiện tại'));
+  await fireEvent.changeText(screen.getByLabelText('Số tiền'), '9000');
+  await fireEvent.press(screen.getByText('Ăn uống'));
+  await fireEvent.press(screen.getByText('Lưu và ghi tiếp'));
+  await second.finish('12 Lê Lợi');
+  await fireEvent.press(screen.getByText('Ở đâu, với ai'));
+  expect(value('Địa điểm')).toBe('');
 });
