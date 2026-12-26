@@ -27,8 +27,8 @@ async function sync() {
     await removeReminder(key);
   }
   // Chỉ xin quyền khi thật sự có việc cần nhắc, để người dùng hiểu vì sao app hỏi.
-  const allowed = schedule.length === 0 || (await requestNotificationPermission());
   const rings = await setAlarms(planAlarms(tasks, now)).catch((e) => (console.error(e), false)); // báo thức hỏng thì vẫn phải đặt thông báo
+  const allowed = schedule.length === 0 || (await requestNotificationPermission());
   if (!allowed) return false;
   for (const r of schedule) {
     // Ghi trước khi đặt: nếu app tắt giữa chừng thì lần sau vẫn biết khóa này để hủy.

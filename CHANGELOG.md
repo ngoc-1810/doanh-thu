@@ -6,6 +6,7 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 
 - Khoản đã xoá đổi thành Thùng rác: việc, chuyến đi, ví, sổ, món cần mua, khoản lặp lại... xoá rồi vẫn lấy lại được trong 30 ngày.
 - Mục Sao lưu trong tab Tài khoản: lưu ngay khi có thay đổi, hoặc cách 1, 3, 7 ngày.
+- Sửa lịch tháng trên iPhone bị rớt cột Chủ nhật, làm ngày lệch thứ.
 - Trang chưa có gì có hình động, biểu tượng bật nhẹ khi mở trang.
 - Tài khoản ngân hàng đổi tên được, có sẵn danh sách ngân hàng.
 - Vuốt trái để xoá chuyến đi và từng chỗ trong kế hoạch.

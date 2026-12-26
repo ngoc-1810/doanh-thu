@@ -91,11 +91,14 @@ export function MonthCalendar({ mark, day, today, onPick, weekStart = 1 }: Props
   );
 }
 
+/** Một phần bảy bề ngang, cắt bớt số lẻ: iPhone cộng bảy cột lẻ thành quá 100% một chút nên đẩy Chủ nhật xuống dòng. */
+export const WEEK_CELL = '14.28%';
+
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center' },
   month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 },
-  cell: { width: `${100 / 7}%` },
+  cell: { width: WEEK_CELL },
   weekday: { textAlign: 'center', fontSize: 12, fontWeight: '700', paddingBottom: 6 },
   day: { minHeight: 58, paddingVertical: 3, alignItems: 'center', gap: 2, borderRadius: 16, borderCurve: 'continuous' },
   outside: { opacity: 0.35 },

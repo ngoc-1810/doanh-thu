@@ -5,6 +5,7 @@ import { Press } from '../motion';
 import { useColors } from '../theme';
 import { CARD_RADIUS, IconButton, Sheet } from '../ui';
 import { festivalsOn } from './lunar';
+import { WEEK_CELL } from './month-calendar';
 import { monthGrid, occurrencesOn, type Day, type Task } from './model';
 
 /** Cả năm trên một trang. Ngày có việc được tô nền, ngày lễ đậm màu. Chạm một tháng thì mở tháng đó. */
@@ -65,6 +66,6 @@ const styles = StyleSheet.create({
   months: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   month: { flexBasis: '47%', flexGrow: 1, borderRadius: CARD_RADIUS, borderCurve: 'continuous', padding: 10, gap: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, height: 24, alignItems: 'center', justifyContent: 'center' },
+  cell: { width: WEEK_CELL, height: 24, alignItems: 'center', justifyContent: 'center' },
   number: { width: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

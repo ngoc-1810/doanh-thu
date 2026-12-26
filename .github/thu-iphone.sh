@@ -31,4 +31,11 @@ xcrun simctl terminate "$PHONE" "$ID"; sleep 2
 KEPT=$(sqlite3 "$DB" "SELECT value FROM storage WHERE key='account';")
 [ "$KEPT" = keychain ] || { echo "::error::Phiên đăng nhập chưa vào Keychain"; exit 1; }
 start; shot mo-lai 45; alive "mở lại"
+for page in trash backup; do
+  xcrun simctl openurl "$PHONE" "quanly:///tai-khoan?mo=$page"; shot "$page" 10; alive "$page"
+done
+# Có việc gấp thì app phải hỏi quyền đặt báo thức, không được tắt ngang.
+xcrun simctl terminate "$PHONE" "$ID"; sleep 2
+sqlite3 "$(dirname "$DB")/quanly.db" "INSERT INTO schedule_tasks (title, day, time, repeat, urgent) VALUES ('Nộp bài', '$(date -v+1d +%F)', '08:00', 'none', 1);"
+start; shot gap 45; alive "việc gấp"
 echo "Đăng nhập đã nằm trong Keychain, các tab mở được."
