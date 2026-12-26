@@ -2,6 +2,10 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Sửa nhiều khoản cùng lúc, 26/12/2026
+
+- Thu chi > kính lúp > Chọn nhiều khoản: đổi mục, đổi ví hoặc xoá nhiều khoản một lần, có hoàn tác.
+
 ## Danh sách cần mua, 26/12/2026
 
 - Tài khoản > Cần mua: gõ "sữa 35k" để thêm món kèm giá dự tính. Tích các món đã mua rồi bấm Ghi khoản chi, app điền sẵn tổng tiền và tên món.

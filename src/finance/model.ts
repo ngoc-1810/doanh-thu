@@ -419,12 +419,7 @@ export function entriesOf(data: FinanceData): Entry[] {
 }
 
 export function removeEntry(data: FinanceData, id: string): FinanceData {
-  return {
-    ...data,
-    transactions: data.transactions.filter((t) => t.id !== id),
-    transfers: data.transfers.filter((t) => t.id !== id),
-    debts: data.debts?.filter((t) => t.id !== id),
-  };
+  return removeEntries(data, new Set([id]));
 }
 
 export const DEBT_NAME: Record<DebtType, string> = {
@@ -515,6 +510,38 @@ export function removeEvent(data: FinanceData, id: string): FinanceData {
     travelId: data.travelId === id ? undefined : data.travelId,
     events: data.events?.filter((e) => e.id !== id),
     transactions: data.transactions.map((t) => (t.eventId === id ? { ...t, eventId: undefined } : t)),
+  };
+}
+
+/** Đổi mục hoặc ví của nhiều khoản. Khoản không hợp (mục khác loại thu chi, chuyển tiền) thì giữ nguyên. */
+export function editEntries(data: FinanceData, ids: ReadonlySet<string>, change: { categoryId: string } | { wallet: WalletId }): FinanceData {
+  if ('wallet' in change) {
+    if (!hasWallet(data, change.wallet)) throw new Error('Hãy chọn ví.');
+    const move = <T extends { id: string; wallet: WalletId }>(t: T): T => (ids.has(t.id) && t.wallet !== change.wallet ? { ...t, ...change } : t);
+    return { ...data, transactions: data.transactions.map(move), debts: data.debts?.map(move) };
+  }
+  const category = data.categories.find((c) => c.id === change.categoryId && !c.deleted);
+  if (!category) throw new Error('Hãy chọn mục.');
+  const kind = category.income ? 'income' : 'expense';
+  return {
+    ...data,
+    transactions: data.transactions.map((t) => (ids.has(t.id) && t.kind === kind && t.categoryId !== category.id ? { ...t, ...change } : t)),
+  };
+}
+
+export function removeEntries(data: FinanceData, ids: ReadonlySet<string>): FinanceData {
+  const keep = (t: { id: string }) => !ids.has(t.id);
+  return { ...data, transactions: data.transactions.filter(keep), transfers: data.transfers.filter(keep), debts: data.debts?.filter(keep) };
+}
+
+/** Đưa các khoản về đúng như lúc trước, kể cả khoản đã xoá. */
+export function restoreEntries(data: FinanceData, entries: Entry[]): FinanceData {
+  const rest = removeEntries(data, new Set(entries.map((t) => t.id)));
+  return {
+    ...rest,
+    transactions: [...entries.filter((t) => 'kind' in t), ...rest.transactions],
+    transfers: [...entries.filter((t) => 'from' in t), ...rest.transfers],
+    debts: [...entries.filter((t) => 'person' in t), ...(rest.debts ?? [])],
   };
 }
 

@@ -1,0 +1,28 @@
+import {
+  addDebt, addTransaction, addTransfer, editEntries, EMPTY_DATA, entriesOf, removeEntries, restoreEntries, walletBalances,
+} from './model';
+
+const base = { amount: 10_000, wallet: 'cash', note: '', date: '2026-12-26' };
+let data = addTransaction(EMPTY_DATA, { ...base, kind: 'expense', categoryId: 'sua' }, 'chi');
+data = addTransaction(data, { ...base, kind: 'income', categoryId: 'luong' }, 'thu');
+data = addTransfer(data, { from: 'cash', to: 'account', amount: 10_000, note: '', date: base.date }, 'chuyen');
+data = addDebt(data, { type: 'borrow', person: 'Nam', amount: 10_000, wallet: 'cash', note: '', date: base.date }, 'no');
+const all = new Set(['chi', 'thu', 'chuyen', 'no']);
+
+test('đổi mục chỉ đụng khoản cùng loại, đổi ví giữ nguyên chuyển tiền', () => {
+  const moved = editEntries(data, all, { categoryId: 'an-uong' });
+  expect(moved.transactions.map((t) => [t.id, t.categoryId])).toEqual([['thu', 'luong'], ['chi', 'an-uong']]);
+  const wallet = editEntries(data, all, { wallet: 'account' });
+  expect(walletBalances(wallet)).toMatchObject({ cash: -10_000, account: 20_000 });
+  expect(wallet.transfers).toEqual(data.transfers);
+  expect(() => editEntries(data, all, { wallet: 'la' })).toThrow();
+  expect(() => editEntries(data, all, { categoryId: 'la' })).toThrow();
+});
+
+test('xoá nhiều rồi hoàn tác thì sổ như cũ, khoản ghi thêm vẫn còn', () => {
+  const gone = removeEntries(data, all);
+  expect(entriesOf(gone)).toEqual([]);
+  expect(entriesOf(restoreEntries(gone, entriesOf(data)))).toEqual(entriesOf(data));
+  const added = addTransaction(gone, { ...base, kind: 'expense', categoryId: 'sua' }, 'moi');
+  expect(entriesOf(restoreEntries(added, entriesOf(data)))).toHaveLength(5);
+});

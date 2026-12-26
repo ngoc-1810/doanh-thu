@@ -5,11 +5,14 @@ import { DateField } from '../schedule/date-field';
 import { periodOf } from '../summary/period';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Card, Divider, Icon, OptionRow, Segmented, Sheet, type IconName } from '../ui';
+import { Card, Divider, Icon, OptionRow, Segmented, Sheet, TextButton, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
-import { allWallets, formatVnd, searchEntries, type FinanceData } from './model';
+import { useFinance } from './FinanceContext';
+import {
+  allWallets, editEntries, formatVnd, removeEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
+} from './model';
 
 const LIMIT = 100;
 const TIMES = [
@@ -29,6 +32,10 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   const [time, setTime] = useState<(typeof TIMES)[number]['value']>('all');
   const [custom, setCustom] = useState(() => periodOf('month', new Date(), 0, data));
   const [open, setOpen] = useState<string | null>(null);
+  const { update } = useFinance();
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null); // null: không ở chế độ chọn nhiều
+  const [confirming, setConfirming] = useState(false);
+  const [undo, setUndo] = useState<{ text: string; before: Entry[] } | null>(null);
 
   const range: { from?: string; to?: string } =
     time === 'all' ? {} : time === 'custom' ? custom : periodOf('month', new Date(), time === 'last' ? -1 : 0, data);
@@ -37,6 +44,32 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
   const found = searchEntries(data, query, filter);
   const sum = (kind: 'income' | 'expense') =>
     found.reduce((total, t) => ('kind' in t && t.kind === kind ? total + t.amount : total), 0);
+  // Chỉ tính khoản đang tìm thấy, nên đổi bộ lọc thì không sửa nhầm khoản đã khuất.
+  const chosen = picked ? found.filter((t) => picked.has(t.id)) : [];
+  const pick = (ids: Iterable<string>) => {
+    setPicked(new Set(ids));
+    setConfirming(false);
+  };
+  const toggle = (id: string) => {
+    setPicked((old) => {
+      const next = new Set(old);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+    setConfirming(false);
+  };
+  const apply = (verb: string, change: (d: FinanceData, ids: ReadonlySet<string>) => FinanceData) => {
+    const ids = new Set(chosen.map((t) => t.id));
+    const after = change(data, ids);
+    const still = new Set<Entry>([...after.transactions, ...after.transfers, ...(after.debts ?? [])]);
+    const before = chosen.filter((t) => !still.has(t));
+    const kept = chosen.length - before.length;
+    update((d) => change(d, ids));
+    setUndo({ text: `${verb} ${before.length} khoản.${kept ? ` ${kept} khoản giữ nguyên.` : ''}`, before });
+    pick([]);
+  };
+  const kinds = new Set(chosen.map((t) => ('kind' in t ? t.kind : undefined)));
+  const toOption = (x: Category): Option => ({ id: x.id, name: x.name, ...lookOf(x) });
   const message = !filtering
     ? 'Gõ tên khoản, ví, ghi chú, ngày hoặc số tiền, hoặc chọn bộ lọc.'
     : found.length === 0
@@ -45,7 +78,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
           found.length > LIMIT ? ` Đang hiện ${LIMIT} khoản mới nhất.` : ''
         }`;
 
-  const picker = (label: string, options: Option[], value: string | undefined, pick: (id?: string) => void) => (
+  const picker = (label: string, options: Option[], value: string | undefined, pick: (id?: string) => void, all: string | null = 'Tất cả') => (
     <>
       <Press
         accessibilityRole="button"
@@ -55,13 +88,13 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
       >
         <Text style={[styles.text, { color: c.text }]}>{label}</Text>
         <Text style={{ fontSize: 16, fontWeight: '600', color: value ? c.text : c.muted }}>
-          {options.find((o) => o.id === value)?.name ?? 'Tất cả'}
+          {options.find((o) => o.id === value)?.name ?? all ?? 'Chọn'}
         </Text>
         <Icon name={open === label ? 'chevron-up' : 'chevron-down'} color={c.muted} />
       </Press>
       {open === label && (
         <View accessibilityRole="radiogroup" style={{ paddingLeft: 20 }}>
-          {[{ id: undefined, name: 'Tất cả', icon: 'shape' as const, color: c.accent }, ...options].map((o) => (
+          {[...(all ? [{ id: undefined, name: all, icon: 'shape' as const, color: c.accent }] : []), ...options].map((o) => (
             <OptionRow
               key={o.id ?? 'all'}
               label={o.name}
@@ -125,7 +158,7 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
         <Divider />
         {picker(
           'Mục',
-          data.categories.filter((x) => !x.deleted).map((x) => ({ id: x.id, name: x.name, ...lookOf(x) })),
+          data.categories.filter((x) => !x.deleted).map(toOption),
           categoryId,
           setCategoryId,
         )}
@@ -133,12 +166,75 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
       <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.muted }}>
         {message}
       </Text>
+      {undo && chosen.length === 0 && (
+        <View style={styles.row}>
+          <Text accessibilityLiveRegion="polite" style={[styles.text, { color: c.text }]}>{undo.text}</Text>
+          {undo.before.length > 0 && (
+            <TextButton
+              label="Hoàn tác"
+              onPress={() => {
+                update((d) => restoreEntries(d, undo.before));
+                setUndo(null);
+              }}
+            />
+          )}
+        </View>
+      )}
+      {filtering && found.length > 0 && (
+        <View style={styles.actions}>
+          {picked ? (
+            <>
+              <TextButton
+                label={chosen.length === found.length ? 'Bỏ chọn hết' : `Chọn cả ${found.length} khoản`}
+                onPress={() => pick(chosen.length === found.length ? [] : found.map((t) => t.id))}
+              />
+              <TextButton label="Thôi chọn" onPress={() => setPicked(null)} />
+            </>
+          ) : (
+            <TextButton label="Chọn nhiều khoản" onPress={() => pick([])} />
+          )}
+        </View>
+      )}
+      {chosen.length > 0 && (
+        <Card>
+          <Text accessibilityLiveRegion="polite" style={[styles.count, { color: c.text }]}>Đã chọn {chosen.length} khoản</Text>
+          <Divider />
+          {(kinds.has('income') || kinds.has('expense')) && (
+            <>
+              {picker(
+                'Đổi sang mục',
+                data.categories.filter((x) => !x.deleted && kinds.has(x.income ? 'income' : 'expense')).map(toOption),
+                undefined,
+                (id) => apply('Đã đổi mục', (d, ids) => editEntries(d, ids, { categoryId: id! })),
+                null,
+              )}
+              <Divider />
+            </>
+          )}
+          {picker(
+            'Đổi sang ví',
+            walletsOf(data).map((w) => ({ id: w.id, name: w.name, icon: walletIcon(w.id), color: '#1B6CB0' })),
+            undefined,
+            (id) => apply('Đã đổi ví', (d, ids) => editEntries(d, ids, { wallet: id! })),
+            null,
+          )}
+          <Divider />
+          <View style={styles.actions}>
+            {confirming && <TextButton label="Không xoá" onPress={() => setConfirming(false)} />}
+            <TextButton
+              danger
+              label={confirming ? `Xoá hẳn ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
+              onPress={() => (confirming ? apply('Đã xoá', removeEntries) : setConfirming(true))}
+            />
+          </View>
+        </Card>
+      )}
       {found.length > 0 && (
         <Card>
           {found.slice(0, LIMIT).map((t, i) => (
             <View key={t.id}>
               {i > 0 && <Divider />}
-              <EntryRow entry={t} data={data} />
+              <EntryRow entry={t} data={data} selected={picked?.has(t.id)} onSelect={toggle} />
             </View>
           ))}
         </Card>
@@ -150,4 +246,6 @@ export function SearchSheet({ data, onClose }: { data: FinanceData; onClose: () 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   text: { flex: 1, fontSize: 16 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+  count: { fontSize: 16, fontWeight: '600', paddingVertical: 14 },
 });

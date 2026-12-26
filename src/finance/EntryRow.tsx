@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, type IconName } from '../ui';
+import { Badge, Icon, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -11,21 +11,22 @@ import {
   describeEntry, formatDate, formatVnd, moneyIn, toDateString, type Entry, type FinanceData,
 } from './model';
 
-type Props = { entry: Entry; data: FinanceData; hideDate?: boolean };
+type Props = { entry: Entry; data: FinanceData; hideDate?: boolean; selected?: boolean; onSelect?: (id: string) => void };
 
 /**
  * Một khoản đã ghi. Chạm vào để sửa hoặc xoá. hideDate: danh sách đã gom theo ngày.
+ * selected khác undefined: đang chọn nhiều khoản, chạm là gọi onSelect.
  * Danh sách có thể dài hàng nghìn dòng, nên chỉ vẽ lại khi chính khoản này, khoản nhỏ hoặc ví đổi.
  */
 export const EntryRow = memo(EntryRowView, (a, b) =>
-  a.entry === b.entry && a.hideDate === b.hideDate && a.data.categories === b.data.categories && a.data.banks === b.data.banks);
+  a.entry === b.entry && a.hideDate === b.hideDate && a.selected === b.selected && a.data.categories === b.data.categories && a.data.banks === b.data.banks);
 
 /** Bảng sửa đọc dữ liệu mới nhất, vì `data` của dòng có thể đã cũ. */
 function EditSheet({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   return <EntrySheet data={useFinance().data!} entry={entry} onClose={onClose} />;
 }
 
-function EntryRowView({ entry: t, data, hideDate }: Props) {
+function EntryRowView({ entry: t, data, hideDate, selected, onSelect }: Props) {
   const c = useColors();
   const [editing, setEditing] = useState(false);
   const { title, wallet } = describeEntry(data, t);
@@ -50,11 +51,14 @@ function EntryRowView({ entry: t, data, hideDate }: Props) {
   return (
     <>
       <Press
-        accessibilityRole="button"
-        accessibilityHint="Sửa hoặc xoá khoản này"
-        onPress={() => setEditing(true)}
+        {...(selected === undefined
+          ? { accessibilityRole: 'button', accessibilityHint: 'Sửa hoặc xoá khoản này', onPress: () => setEditing(true) }
+          : { accessibilityRole: 'checkbox', 'aria-checked': selected, onPress: () => onSelect?.(t.id) })}
         style={styles.row}
       >
+        {selected !== undefined && (
+          <Icon name={selected ? 'checkbox-marked-circle' : 'checkbox-blank-circle-outline'} color={selected ? c.accent : c.muted} />
+        )}
         <Badge {...look} />
         <View style={styles.flex}>
           <Text numberOfLines={1} style={[styles.text, { color: c.text }]}>{title}</Text>
