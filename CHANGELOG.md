@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Lịch tuần, dời một buổi, 26/12/2026
+
+- Bấm biểu tượng lịch tuần ở tab Lịch để xem việc cả tuần như thời khoá biểu, lật qua tuần trước hoặc tuần sau.
+- Dời riêng một buổi của việc lặp sang ngày giờ khác, ví dụ lịch học bù.
+
 ## Giờ xong, nghỉ một buổi, trùng giờ, 26/12/2026
 
 - Việc có thêm giờ xong, ví dụ học từ 07:30 đến 09:30. Hai việc chung khoảng giờ thì báo Trùng giờ.

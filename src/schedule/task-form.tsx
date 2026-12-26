@@ -7,16 +7,17 @@ import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker } from './kinds';
 import { lunarOf } from './lunar';
-import { addDays, repeatName, toDate, validateTask, weekdaysOf, type Day, type Repeat } from './model';
+import { addDays, repeatName, skipDay, toDate, validateTask, weekdaysOf, type Day, type Repeat } from './model';
 import type { TaskInput } from './store';
 
 type Props = {
   initial: TaskInput;
-  /** Buổi đang xem của việc lặp, để cho nghỉ riêng buổi này. */
+  /** Buổi đang xem của việc lặp, để cho nghỉ hoặc dời riêng buổi này. */
   on?: Day;
   /** Có khi đang sửa việc cũ, không có khi thêm mới. */
   onDelete?: () => Promise<void>;
-  onSave: (input: TaskInput) => Promise<void>;
+  /** Có `moved` thì `input` là buổi học bù của ngày đó, việc gốc giữ nguyên. */
+  onSave: (input: TaskInput, moved?: Day) => Promise<void>;
   onClose: () => void;
 };
 
@@ -43,6 +44,7 @@ const hourLater = (time: string) =>
 export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const c = useColors();
   const [task, setTask] = useState(initial);
+  const [moved, setMoved] = useState<Day>(); // đang dời buổi này sang ngày khác
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,11 +74,11 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const save = () => {
     const problem = validateTask(task.repeat === 'none' ? { ...task, until: '' } : task);
     if (problem) setError(problem);
-    else run(() => onSave(task));
+    else run(() => onSave(task, moved));
   };
 
   return (
-    <Sheet title={onDelete ? 'Sửa việc' : 'Thêm việc'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
+    <Sheet title={moved ? `Dời buổi ${short(moved)}` : onDelete ? 'Sửa việc' : 'Thêm việc'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
       <Card>
         <TextInput
           accessibilityLabel="Tên việc"
@@ -196,7 +198,16 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
             </View>
           )}
           {on && task.repeat !== 'none' && !skips.includes(on) && (
-            <TextButton label={`Nghỉ buổi ${short(on)}`} onPress={() => edit({ skips: [...skips, on].sort().join(',') })} />
+            <View style={styles.actions}>
+              <TextButton label={`Nghỉ buổi ${short(on)}`} onPress={() => edit({ skips: skipDay(task.skips, on) })} />
+              <TextButton
+                label="Dời buổi này"
+                onPress={() => {
+                  setMoved(on);
+                  edit({ ...initial, day: on, repeat: 'none', until: '', skips: '' });
+                }}
+              />
+            </View>
           )}
         </View>
         <Divider />
@@ -215,7 +226,7 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
         </View>
       </Card>
       <ErrorText>{error}</ErrorText>
-      {onDelete && (
+      {onDelete && !moved && (
         <View style={{ alignItems: 'center' }}>
           <TextButton
             danger
@@ -238,6 +249,7 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 56, gap: 12 },
   repeat: { paddingVertical: 12, gap: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 50 },
