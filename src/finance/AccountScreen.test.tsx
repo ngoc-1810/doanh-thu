@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
+import { AccountProvider } from '../account/AccountContext';
 import { AccountScreen } from './AccountScreen';
 import { FinanceProvider } from './FinanceContext';
 
@@ -10,7 +11,9 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 const openPage = async (initialUrl: string) => {
-  await renderRouter({ 'tai-khoan': AccountScreen }, { initialUrl, wrapper: FinanceProvider });
+  await renderRouter({ 'tai-khoan': AccountScreen }, {
+    initialUrl, wrapper: ({ children }) => <FinanceProvider><AccountProvider>{children}</AccountProvider></FinanceProvider>,
+  });
   jest.useRealTimers();
 };
 
