@@ -7,9 +7,9 @@ import { ProfilePage, ProfileRow, SignOutButton } from '../account/ProfilePage';
 import { KindsCard } from '../schedule/KindsCard';
 import { ReminderCard } from '../summary/ReminderCard';
 import { Press } from '../motion';
-import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
+import { ACCENTS, MODES, useAccent, useColors, type Accent } from '../theme';
 import {
-  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
+  Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Segmented, Sheet, TAB_SPACE, TextButton, Title, type IconName,
 } from '../ui';
 import { current, openBook } from './books';
 import { BooksCard } from './BooksCard';
@@ -106,7 +106,7 @@ export function AccountScreen() {
           id: 'reminders', title: 'Nhắc nhở', icon: 'bell', color: '#1B6CB0',
           body: <><DailyReminderCard /><ReminderCard /></>,
         },
-        { id: 'accent', title: 'Màu chủ đạo', icon: 'palette', color: '#B0306A', value: ACCENTS[accent].name, body: <Accents /> },
+        { id: 'accent', title: 'Màu và nền', icon: 'palette', color: '#B0306A', value: ACCENTS[accent].name, body: <Accents /> },
         { id: 'interest', title: 'Tính lãi', icon: 'percent', color: '#A65A00', body: <InterestCard /> },
         ...(data
           ? [
@@ -208,7 +208,7 @@ function CategoryList({ data, income }: { data: FinanceData; income: boolean }) 
               <Row
                 {...lookOf(category)}
                 label={category.name}
-                value={category.budget ? `${formatVnd(category.budget)}/tháng` : undefined}
+                value={[category.budget && `${formatVnd(category.budget)}/tháng`, category.weekBudget && `${formatVnd(category.weekBudget)}/tuần`].filter(Boolean).join(', ') || undefined}
                 // Đang sửa dở thì phải Lưu hoặc Huỷ trước, để không mất phần đang nhập.
                 onPress={() => !editing && setEditing(category.id)}
               />
@@ -251,8 +251,10 @@ function BudgetEditor(props: { label: string; budget: number; onSave: (amount: n
 }
 
 function Accents() {
-  const { accent, setAccent, colors: c } = useAccent();
+  const { accent, setAccent, mode, setMode, colors: c } = useAccent();
   return (
+    <View style={styles.list}>
+    <Segmented options={MODES} value={mode} onChange={setMode} />
     <Card>
       <View accessibilityRole="radiogroup" style={styles.accents}>
         {(Object.keys(ACCENTS) as Accent[]).map((key) => (
@@ -273,13 +275,14 @@ function Accents() {
         ))}
       </View>
     </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40 + TAB_SPACE, gap: 8 },
-  accents: { flexDirection: 'row', paddingVertical: 12 },
-  accent: { flex: 1, alignItems: 'center', gap: 6 },
+  accents: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingVertical: 12 },
+  accent: { width: '25%', alignItems: 'center', gap: 6 },
   accentName: { fontSize: 12, textAlign: 'center' },
   dot: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   list: { gap: 12 },

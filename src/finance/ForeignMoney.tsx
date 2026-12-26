@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Segmented } from '../ui';
-import { toVnd, parseDecimal } from './currency';
+import { ErrorText, Segmented, TextButton } from '../ui';
+import { fetchRate, parseDecimal, toVnd } from './currency';
 import type { FinanceData } from './model';
 
 const CODES = ['USD', 'EUR', 'JPY', 'KRW', 'THB', 'CNY'].map((value) => ({ value, label: value }));
@@ -11,16 +11,31 @@ const CODES = ['USD', 'EUR', 'JPY', 'KRW', 'THB', 'CNY'].map((value) => ({ value
 /** `text` là số ngoại tệ như người dùng gõ, để đưa vào ghi chú. */
 export type Foreign = { code: string; text: string; rate: number; vnd: number };
 
-/** Nhập số tiền bằng ngoại tệ, đổi ra đồng theo tỷ giá tự nhập. Tỷ giá lần trước được điền sẵn. */
+/** Nhập số tiền bằng ngoại tệ, đổi ra đồng theo tỷ giá tự nhập hoặc lấy trên mạng. Tỷ giá lần trước được điền sẵn. */
 export function ForeignMoney({ rates = {}, onChange }: { rates: FinanceData['rates']; onChange: (money: Foreign) => void }) {
   const c = useColors();
   const saved = (code: string) => (rates[code] ? String(rates[code]).replace('.', ',') : '');
   const [money, setMoney] = useState({ code: 'USD', text: '', rate: saved('USD') });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const latest = useRef(money);
   const edit = (change: Partial<typeof money>) => {
-    const next = { ...money, ...change };
+    const next = { ...latest.current, ...change };
+    latest.current = next;
     setMoney(next);
     const rate = parseDecimal(next.rate);
     onChange({ code: next.code, text: next.text.trim(), rate, vnd: toVnd(parseDecimal(next.text), rate) });
+  };
+  const getRate = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const rate = await fetchRate(money.code);
+      if (latest.current.code === money.code) edit({ rate: String(rate).replace('.', ',') }); // đã đổi sang tiền khác thì bỏ
+    } catch {
+      setError('Chưa lấy được tỷ giá. Hãy kiểm tra mạng hoặc tự nhập.');
+    }
+    setBusy(false);
   };
   const row = (label: string, value: string, unit: string, change: (text: string) => void) => (
     <View style={styles.row}>
@@ -43,6 +58,11 @@ export function ForeignMoney({ rates = {}, onChange }: { rates: FinanceData['rat
       <Segmented options={CODES} value={money.code} onChange={(code) => edit({ code, rate: saved(code) })} />
       {row('Số ngoại tệ', money.text, money.code, (text) => edit({ text }))}
       {row(`1 ${money.code} bằng`, money.rate, 'đ', (rate) => edit({ rate }))}
+      <View style={styles.row}>
+        <Text style={[styles.flex, { fontSize: 12, color: c.muted }]}>Nguồn: exchangerate-api.com</Text>
+        <TextButton label={busy ? 'Đang lấy…' : 'Lấy tỷ giá hôm nay'} disabled={busy} onPress={getRate} />
+      </View>
+      <ErrorText>{error}</ErrorText>
     </View>
   );
 }

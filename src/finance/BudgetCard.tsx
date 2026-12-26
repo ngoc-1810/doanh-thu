@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useColors } from '../theme';
 import { fromDateString, periodOf } from '../summary/period';
 import { Badge, Card, Divider, IconButton, Progress, SectionTitle, TextButton } from '../ui';
-import { monthBudget, weekBudget } from './budget';
+import { monthBudget, weekBudget, weekLines } from './budget';
 import { lookOf } from './category-look';
 import { formatVnd, type FinanceData } from './model';
 
@@ -18,8 +18,13 @@ export function BudgetCard({ data }: { data: FinanceData }) {
   const period = periodOf('month', now, offset, data);
   const { lines, budget, spent, daysLeft, perDay, forecast } = monthBudget(data, offset ? fromDateString(period.to) : now);
   const week = offset && budget ? null : weekBudget(data, now);
-  if (!budget && !data.weekBudget) return null;
-  const shown = all ? lines : lines.filter((l) => l.spent >= l.budget * 0.8);
+  const rows = [
+    ...lines.map((l) => ({ ...l, name: l.category.name })),
+    ...(offset && budget ? [] : weekLines(data, now)).map((l) => ({ ...l, name: `${l.category.name}, tuần này` })),
+  ];
+  const headed = budget > 0 || !!week;
+  if (!headed && !rows.length) return null;
+  const shown = all || !headed ? rows : rows.filter((l) => l.spent >= l.budget * 0.8);
   const left = (budget: number, spent: number) =>
     spent > budget ? `Vượt ${formatVnd(spent - budget)}` : `Còn ${formatVnd(budget - spent)}`;
   const bar = (budget: number, spent: number, color: string) => (
@@ -73,16 +78,16 @@ export function BudgetCard({ data }: { data: FinanceData }) {
             </View>
           </>
         )}
-        {shown.map(({ category, budget, spent }) => {
+        {shown.map(({ category, name, budget, spent }, i) => {
           const look = lookOf(category);
           return (
-            <View key={category.id}>
-              <Divider />
+            <View key={name}>
+              {(headed || i > 0) && <Divider />}
               <View style={styles.row}>
                 <Badge {...look} />
                 <View style={[styles.flex, { gap: 6 }]}>
                   <View style={styles.line}>
-                    <Text style={[styles.name, styles.text, { color: c.text }]}>{category.name}</Text>
+                    <Text style={[styles.name, styles.text, { color: c.text }]}>{name}</Text>
                     <Text style={[styles.text, { color: color(budget, spent) }]}>{left(budget, spent)}</Text>
                   </View>
                   {bar(budget, spent, look.color)}
@@ -91,10 +96,10 @@ export function BudgetCard({ data }: { data: FinanceData }) {
             </View>
           );
         })}
-        {(all || shown.length < lines.length) && (
+        {headed && (all || shown.length < rows.length) && (
           <>
             <Divider />
-            <TextButton label={all ? 'Thu gọn' : `Xem cả ${lines.length} khoản`} onPress={() => setAll(!all)} />
+            <TextButton label={all ? 'Thu gọn' : `Xem cả ${rows.length} khoản`} onPress={() => setAll(!all)} />
           </>
         )}
       </Card>

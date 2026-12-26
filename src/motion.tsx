@@ -9,6 +9,9 @@ export const GLASS = isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
 /** Thời lượng chuyển động; bằng 0 khi máy bật Giảm chuyển động. */
 export const useDuration = (ms: number) => (useReducedMotion() ? 0 : ms);
 
+/** Rung nhẹ báo đã xong. App bản 1.0.0 chưa có phần rung. */
+export const tap = () => {};
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Pressable thu nhỏ nhẹ khi chạm. */

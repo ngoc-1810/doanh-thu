@@ -1,4 +1,4 @@
-import { parseDecimal, toVnd } from './currency';
+import { fetchRate, parseDecimal, toVnd } from './currency';
 import { MAX_AMOUNT, parseSaved } from './model';
 
 test.each([
@@ -12,4 +12,15 @@ test('đổi ra số nguyên đồng, không vượt mức tối đa; tỷ giá 
   const saved = (rates: unknown) => () => parseSaved(JSON.stringify({ ...parseSaved(null), rates }));
   expect(saved({ KRW: 18.4 })().rates).toEqual({ KRW: 18.4 });
   expect(saved({ KRW: 'x' })).toThrow();
+});
+
+test('tỷ giá trên mạng: làm tròn để đọc lại không nhầm hàng nghìn, trả lời lạ thì báo lỗi', async () => {
+  const reply = (body: object) => jest.spyOn(globalThis, 'fetch').mockResolvedValueOnce({ json: async () => body } as Response);
+  reply({ rates: { VND: 26_312.4567 } });
+  expect(await fetchRate('USD')).toBe(26_312);
+  reply({ rates: { VND: 168.1239 } });
+  const yen = await fetchRate('JPY');
+  expect(parseDecimal(String(yen))).toBe(168.12);
+  reply({ result: 'error' });
+  await expect(fetchRate('USD')).rejects.toThrow();
 });

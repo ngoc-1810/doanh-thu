@@ -3,8 +3,10 @@ import { Platform, Share } from 'react-native';
 
 import { describeEntry, entriesOf, formatDate, moneyIn, rootOf, toDateString, type Entry, type FinanceData } from './model';
 
-/** Mọi khoản đã ghi dưới dạng CSV, mở được bằng Excel và Google Sheets. */
-export function toCsv(data: FinanceData): string {
+export const HEADER = ['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú', 'Mục lớn', 'Địa điểm', 'Đi với'];
+
+/** Mọi khoản đã ghi, mỗi khoản một dòng theo các cột của HEADER. Ngày dạng YYYY-MM-DD. */
+export function toRows(data: FinanceData): (string | number)[][] {
   const amount = (t: Entry) => {
     if ('from' in t) return t.amount;
     const plus = 'person' in t ? moneyIn(t.type) : t.kind === 'income';
@@ -12,15 +14,20 @@ export function toCsv(data: FinanceData): string {
   };
   const type = (t: Entry) =>
     'from' in t ? 'Chuyển tiền' : 'person' in t ? 'Vay nợ' : t.kind === 'income' ? 'Thu' : 'Chi';
-  const rows = entriesOf(data).map((t) => {
+  return entriesOf(data).map((t) => {
     const { title, wallet } = describeEntry(data, t);
     const root = 'kind' in t && t.categoryId ? rootOf(data.categories, t.categoryId) : null;
     const parent = root && 'kind' in t && root !== t.categoryId ? data.categories.find((c) => c.id === root)!.name : '';
-    return [formatDate(t.date), type(t), title, wallet, String(amount(t)), t.note, parent];
+    return [t.date, type(t), title, wallet, amount(t), t.note, parent, ('kind' in t && t.place) || '', ('kind' in t && t.people) || ''];
   });
+}
+
+/** Mọi khoản đã ghi dưới dạng CSV, mở được bằng Excel và Google Sheets. */
+export function toCsv(data: FinanceData): string {
+  const rows = toRows(data).map(([date, ...rest]) => [formatDate(date as string), ...rest.map(String)]);
   const cell = (text: string) => `"${text.replace(/"/g, '""')}"`;
   // Ký tự đầu báo cho Excel biết file dùng UTF-8, thiếu nó thì chữ có dấu bị lỗi.
-  return `\uFEFF${[['Ngày', 'Loại', 'Khoản', 'Ví', 'Số tiền', 'Ghi chú', 'Mục lớn'], ...rows]
+  return `\uFEFF${[HEADER, ...rows]
     .map((row) => row.map(cell).join(','))
     .join('\r\n')}\r\n`;
 }

@@ -18,6 +18,7 @@ import { TaskRow } from '@/schedule/TaskRow';
 import { periodOf } from '@/summary/period';
 import { SpendingChart } from '@/summary/SpendingChart';
 import { spendingBars } from '@/summary/summary';
+import { tap } from '../motion';
 import { useColors } from '@/theme';
 import { Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
@@ -58,6 +59,7 @@ export default function TrangChuScreen() {
   const toggle = async (o: Occurrence) => {
     try {
       await saveDone(o.task.id, o.day, !o.done);
+      tap();
     } catch {
       setTaskError('Chưa lưu được. Hãy thử lại.');
       return;

@@ -2,6 +2,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { cleanPhotos } from './photo';
 import { applyRecurring, parseSaved, toDateString, type FinanceData } from './model';
 
 const STORAGE_KEY = 'finance';
@@ -27,6 +28,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         latest.current = parseSaved(json);
         setData(latest.current);
         recordDue();
+        cleanPhotos(latest.current).catch(console.error);
       })
       .catch(() =>
         setError('Không đọc được dữ liệu thu chi. Dữ liệu cũ vẫn còn trên máy. Hãy đóng app rồi mở lại.'),

@@ -12,10 +12,10 @@ export type Bank = {
 };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
-// budget là số tiền định chi mỗi tháng; không có hoặc bằng 0 là chưa đặt.
+// budget là số tiền định chi mỗi tháng, weekBudget là mỗi tuần; không có hoặc bằng 0 là chưa đặt.
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên và biểu tượng.
 export type Category = {
-  id: string; name: string; icon?: string; color?: string; budget?: number; deleted?: boolean;
+  id: string; name: string; icon?: string; color?: string; budget?: number; weekBudget?: number; deleted?: boolean;
   income?: boolean; // mục của khoản thu, ví dụ Lương
   parent?: string; // mục lớn chứa mục này, chỉ một cấp; đọc qua rootOf vì mục lớn có thể đã bị xoá
 };
@@ -30,6 +30,10 @@ export type Transaction = {
   date: string; // YYYY-MM-DD theo giờ trên máy
   eventId?: string; // chuyến đi hoặc sự kiện, không bắt buộc
   unreported?: boolean; // vẫn đổi số dư ví, nhưng không cộng vào tổng thu chi và ngân sách, ví dụ mua hộ
+  photo?: string; // mã ảnh hoá đơn, xem photo.ts
+  photoMore?: string[]; // các phần sau của hoá đơn dài
+  place?: string; // địa điểm, chữ tự gõ hoặc địa chỉ lấy từ vị trí
+  people?: string; // đi với ai
 };
 
 /** Chuyến đi hoặc sự kiện để gom các khoản thu chi. ended: đã kết thúc, không hiện khi ghi khoản mới. */
@@ -76,7 +80,7 @@ export type Entry = Transaction | Transfer | Debt;
 export type Every = 'week' | 'month' | 'year';
 
 /** Khoản tự ghi mỗi tuần, tháng hoặc năm. */
-export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
+export type Recurring = Omit<Transaction, 'date' | 'eventId' | 'photo' | 'photoMore' | 'place' | 'people'> & {
   every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
@@ -378,7 +382,8 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
 /** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
 export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string, bill?: boolean): FinanceData {
   const added = addTransaction(data, input);
-  const { date, eventId: _, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này nữa
+  // Các lần sau không thuộc sự kiện này, cũng không có ảnh, địa điểm và người đi cùng của lần này.
+  const { date, eventId: _event, photo: _photo, photoMore: _more, place: _place, people: _people, ...rest } = added.transactions[0];
   const day = Number(date.slice(8));
   const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every), ...(bill && { bill }) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
@@ -487,7 +492,7 @@ export function searchEntries(data: FinanceData, query: string, filter: EntryFil
     if (inWallet && !('from' in t ? [t.from, t.to] : [t.wallet]).includes(inWallet)) return false;
     if (family && !('kind' in t && t.categoryId && family.has(t.categoryId))) return false;
     const { title, wallet } = describeEntry(data, t);
-    const text = toPlain([title, wallet, t.note, formatDate(t.date), t.amount, formatVnd(t.amount)].join(' '));
+    const text = toPlain([title, wallet, t.note, 'kind' in t && t.place, 'kind' in t && t.people, formatDate(t.date), t.amount, formatVnd(t.amount)].filter(Boolean).join(' '));
     return words.every((word) => text.includes(word));
   });
 }
@@ -513,7 +518,7 @@ export function inTree(categories: Category[]): Category[] {
 export function saveCategory(data: FinanceData, input: Category): FinanceData {
   const category = { ...input, name: input.name.trim().normalize('NFC') };
   if (!category.name) throw new Error('Hãy nhập tên khoản nhỏ.');
-  if (!isMoney(category.budget ?? 0)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
+  if (!isMoney(category.budget ?? 0) || !isMoney(category.weekBudget ?? 0)) throw new Error('Ngân sách phải là số nguyên từ 0 trở lên.');
   const same = (c: Category) => !c.deleted && !!c.income === !!category.income && c.name.toLowerCase() === category.name.toLowerCase();
   if (data.categories.some((c) => c.id !== category.id && same(c))) {
     throw new Error(`Khoản "${category.name}" đã có rồi.`);
@@ -714,7 +719,7 @@ export function parseSaved(json: string | null): FinanceData {
         list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
     ) &&
     data.transactions.every(
-      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet),
+      (t) => (t.kind === 'income' || t.kind === 'expense') && hasWallet(data, t.wallet) && [t.photo, t.place, t.people, ...(Array.isArray(t.photoMore ?? []) ? (t.photoMore ?? []) : [0])].every((x) => x === undefined || typeof x === 'string'),
     ) &&
     data.transfers.every((t) => hasWallet(data, t.from) && hasWallet(data, t.to)) &&
     (data.debts ?? []).every(

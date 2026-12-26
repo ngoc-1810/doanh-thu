@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+
+import { useAccount } from '../account/AccountContext';
+import { hasAccounts } from '../account/config';
 
 import { useColors } from '../theme';
 import { Button, Card } from '../ui';
@@ -8,6 +11,7 @@ import type { FinanceData } from './model';
 
 export function ExportCard({ data }: { data: FinanceData }) {
   const c = useColors();
+  const { exportSheet, sheet } = useAccount();
   const [message, setMessage] = useState<string | null>(null);
 
   const run = async () => {
@@ -27,9 +31,15 @@ export function ExportCard({ data }: { data: FinanceData }) {
             Tạo file CSV gồm mọi khoản đã ghi, mở bằng Excel hoặc Google Sheets.
           </Text>
           <Button soft icon="file-export" label="Xuất file CSV" onPress={run} />
-          {message && (
+          {hasAccounts() && Platform.OS !== 'android' && (
+            <Button
+              soft icon="google-spreadsheet" label="Đưa lên Google Trang tính"
+              onPress={() => exportSheet().catch(() => setMessage('Không mở được Google. Hãy thử lại.'))}
+            />
+          )}
+          {(message ?? sheet) && (
             <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>
-              {message}
+              {message ?? sheet}
             </Text>
           )}
         </View>

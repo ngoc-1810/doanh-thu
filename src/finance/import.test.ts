@@ -1,6 +1,9 @@
+import { strToU8, zipSync } from 'fflate';
+
 import { toCsv } from './export';
 import { applyImport, readImport, undoImport } from './import';
 import { addDebt, addTransaction, addTransfer, EMPTY_DATA, parseSaved, saveCategory, walletBalances } from './model';
+import { readXlsx } from './xlsx';
 
 const short = (text: string, data = EMPTY_DATA) => {
   const plan = readImport(data, text);
@@ -46,7 +49,7 @@ test('nhập lại file của chính app: khoản đã có thì không ghi trùn
 });
 
 test('không phải CSV thì báo rõ', () => {
-  expect(() => readImport(EMPTY_DATA, 'PK\u0003\u0004 abc')).toThrow('file CSV');
+  expect(() => readImport(EMPTY_DATA, 'PK\u0003\u0004 abc')).toThrow('.csv hoặc .xlsx');
 });
 
 test('mục con xuất ra rồi nhập vào sổ mới vẫn nằm trong mục lớn', () => {
@@ -56,4 +59,23 @@ test('mục con xuất ra rồi nhập vào sổ mới vẫn nằm trong mục l
   const find = (name: string) => after.categories.filter((c) => c.name === name);
   expect(find('Giải trí')).toHaveLength(1);
   expect(find('Xem phim')).toMatchObject([{ parent: find('Giải trí')[0].id }]);
+});
+
+test('đọc file Excel: chữ dùng chung, ô trống, ngày kiểu Excel, số thực', () => {
+  const cell = (ref: string, value: string, type = '') => `<c r="${ref}"${type && ` t="${type}"`}><v>${value}</v></c>`;
+  const file = zipSync({
+    'xl/sharedStrings.xml': strToU8('<sst><si><t>Ngày</t></si><si><r><t>Số </t></r><r><t xml:space="preserve">tiền</t></r></si><si><t>Nhóm</t></si><si><t>Ghi chú</t></si><si><t>Sữa</t></si><si><t>Bánh &amp; kẹo</t></si></sst>'),
+    'xl/worksheets/sheet1.xml': strToU8(
+      `<worksheet><cols><col min="1"/></cols><sheetData><row r="1">${cell('A1', '0', 's')}${cell('B1', '1', 's')}${cell('C1', '2', 's')}${cell('D1', '3', 's')}</row>` +
+      `<row r="2">${cell('A2', '46381.75')}${cell('B2', '-35000.0')}<c r="C2"/>${cell('D2', '5', 's')}</row>` +
+      `<row r="3"><c r="A3" t="inlineStr"><is><t>24/12/2026</t></is></c>${cell('B3', '-1.2E4')}${cell('C3', '4', 's')}</row></sheetData></worksheet>`,
+    ),
+  });
+  const { transactions, skipped } = readImport(EMPTY_DATA, readXlsx(file));
+  expect(skipped).toBe(0);
+  expect(transactions).toMatchObject([
+    { date: '2026-12-25', amount: 35_000, kind: 'expense', note: 'Bánh & kẹo' },
+    { date: '2026-12-24', amount: 12_000, kind: 'expense', categoryId: 'sua' },
+  ]);
+  expect(() => readXlsx(strToU8('PK hỏng'))).toThrow();
 });

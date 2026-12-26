@@ -10,6 +10,8 @@ import { hasAccounts } from './config';
 import * as firebase from './firebase';
 import type { Profile, Session } from './firebase';
 import { googleUrl, readReturn } from './google';
+import { loadPhoto, syncPhotos } from './photos';
+import { toSheet } from './sheet';
 import { decide, describe, digest, isEmpty } from './plan';
 
 const SESSION_KEY = 'account';
@@ -33,12 +35,17 @@ type Account = {
   signIn: (email: string, password: string, name?: string) => Promise<void>;
   /** Mở Safari để chọn tài khoản Google; đăng nhập xong Safari đưa về app. */
   openGoogle: () => Promise<void>;
+  /** Xin quyền Google rồi tạo bảng tính từ sổ đang mở. Kết quả báo ở `sheet`. */
+  exportSheet: () => Promise<void>;
+  sheet: string | null;
   signOut: () => void;
   /** Xoá tài khoản và dữ liệu trên máy chủ. Dữ liệu trong máy vẫn còn. */
   deleteAccount: () => Promise<void>;
   saveProfile: (profile: Profile) => Promise<void>;
   /** Không có `side` thì tự xét; có thì theo lựa chọn của người dùng. */
   sync: (side?: 'push' | 'pull') => void;
+  /** Ảnh hoá đơn dạng base64; chưa có trên máy thì tải từ tài khoản. */
+  loadPhoto: (id: string) => Promise<string | null>;
 };
 
 const AccountContext = createContext<Account | null>(null);
@@ -52,6 +59,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
+
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [sheetExchange, setSheetExchange] = useState<object | null>(null);
 
   const finance = useRef(data);
   const current = useRef<Session | null>(null);
@@ -119,6 +129,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     } else {
       setChoice(null);
     }
+    if (!left()) await syncPhotos(s, finance.current);
   };
 
   // Chạy lần lượt, hai lần đồng bộ chồng nhau có thể lấy nhầm bản cũ.
@@ -199,10 +210,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const finishGoogle = async (url: string | null) => {
     try {
-      const exchange = url && (await readReturn(url));
-      if (!exchange) return;
+      const back = url && (await readReturn(url));
+      if (!back) return;
+      if (back.sheet) return setSheetExchange(back.exchange);
       setBusy(true);
-      const { session: s, ...from } = await firebase.signInGoogle(exchange);
+      const { session: s, ...from } = await firebase.signInGoogle(back.exchange);
       await enter(s, from);
     } catch (e) {
       setError((e as Error).message);
@@ -220,6 +232,23 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     setError(null);
     await Linking.openURL(await googleUrl());
   };
+
+  const exportSheet = async () => {
+    setSheet(null);
+    await Linking.openURL(await googleUrl(true));
+  };
+  // iPhone có thể đã đóng app trong lúc ở Safari, nên phải chờ đọc xong dữ liệu mới tạo bảng.
+  useEffect(() => {
+    if (!sheetExchange || !data) return;
+    setSheetExchange(null);
+    setSheet('Đang tạo bảng tính...');
+    firebase.createSheet(sheetExchange, toSheet(data))
+      .then(async (link) => {
+        setSheet('Đã tạo bảng tính trong Google Drive.');
+        await Linking.openURL(link);
+      })
+      .catch((e) => setSheet((e as Error).message));
+  }, [sheetExchange, data]);
 
   const deleteAccount = () => {
     clearTimeout(timer.current);
@@ -240,7 +269,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   return (
     <AccountContext
-      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, signOut, deleteAccount, saveProfile, sync }}
+      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, exportSheet, sheet, signOut, deleteAccount, saveProfile, sync, loadPhoto: (id) => loadPhoto(current.current, id) }}
     >
       {children}
     </AccountContext>

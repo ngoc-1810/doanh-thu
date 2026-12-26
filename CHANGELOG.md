@@ -2,6 +2,15 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Màu và nền, ngân sách tuần từng mục, nhập Excel, 26/12/2026
+
+- Tài khoản > Màu và nền: 20 màu chủ đạo, chọn nền sáng, tối hoặc theo máy.
+- Đặt được ngân sách tuần riêng cho từng khoản nhỏ.
+- Khoản thu chi ghi được địa điểm và đi với ai, mở được bản đồ.
+- Nhập khoản từ file Excel (.xlsx), trước đây chỉ có CSV.
+- Ngoại tệ: bấm Lấy tỷ giá hôm nay, không phải tự tra.
+- iPhone: đưa mọi khoản lên Google Trang tính. App chỉ thấy file do chính app tạo.
+
 ## Nhắc được nhiều khoản hơn, 26/12/2026
 
 - App đặt trước 10 lời nhắc gần nhất cho nợ, thẻ và hoá đơn, trước đây chỉ 3.

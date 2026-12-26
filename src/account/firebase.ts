@@ -24,6 +24,8 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Bạn đã thử quá nhiều lần. Hãy đợi vài phút rồi thử lại.',
   USER_DISABLED: 'Tài khoản này đã bị khoá.',
   TOKEN_EXPIRED: EXPIRED, INVALID_REFRESH_TOKEN: EXPIRED, USER_NOT_FOUND: EXPIRED,
+  SHEET_OFF: 'Google Sheets chưa được bật cho app này. Hãy bật Google Sheets API trong Google Cloud, đợi vài phút rồi thử lại.',
+  SHEET_DENIED: 'Google chưa cho app tạo bảng tính. Hãy thử lại và tích vào ô cho phép.',
   GOOGLE: 'Google chưa cho đăng nhập. Hãy bấm lại nút Đăng nhập bằng Google.',
   NEED_PASSWORD: 'Email này đã có mật khẩu. Hãy đăng nhập bằng mật khẩu.',
   CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Để chắc là bạn, hãy đăng xuất, đăng nhập lại rồi xoá tài khoản ngay sau đó.',
@@ -58,6 +60,9 @@ async function call(url: string, body?: unknown, headers: Record<string, string>
   if (status < 400) return json;
   if (url.includes('oauth2')) throw new FirebaseError('GOOGLE');
   const error = (Array.isArray(json) ? json[0] : json)?.error ?? {};
+  if (url.includes('sheets') && status === 403) {
+    throw new FirebaseError(JSON.stringify(error).includes('SERVICE_DISABLED') ? 'SHEET_OFF' : 'SHEET_DENIED');
+  }
   // Firestore để mã ở status, phần đăng nhập để ở message, có khi kèm lời giải thích sau dấu hai chấm.
   const code = url.includes('firestore') ? error.status : String(error.message).split(' ')[0];
   throw new FirebaseError(code || `HTTP ${status}`);
@@ -90,6 +95,13 @@ export async function signInGoogle(exchange: object): Promise<{ session: Session
     name: r.displayName ?? '',
     avatar: (r.photoUrl ?? '').replace(/=s\d+-c$/, '=s256-c'), // Google đưa ảnh nhỏ, xin bản nét hơn
   };
+}
+
+/** Tạo một bảng tính mới trong Google Drive của người dùng. Trả về đường dẫn để mở. */
+export async function createSheet(exchange: object, sheet: object): Promise<string> {
+  const { access_token } = await call('https://oauth2.googleapis.com/token', exchange);
+  const made = await call('https://sheets.googleapis.com/v4/spreadsheets', sheet, { Authorization: `Bearer ${access_token}` });
+  return made.spreadsheetUrl;
 }
 
 export const sendPasswordEmail = (email: string) => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email });
@@ -183,6 +195,12 @@ export async function getProfile(s: Session): Promise<Profile | null> {
 export const saveProfile = (s: Session, profile: Profile) =>
   store(s, ':commit', { writes: [{ update: { name: `${root()}/users/${s.uid}/info/profile`, fields: fields(profile) } }] });
 
+export const savePhoto = (s: Session, id: string, base64: string) =>
+  store(s, ':commit', { writes: [{ update: { name: `${root()}/users/${s.uid}/photos/${id}`, fields: fields({ base64 }) } }] });
+export const getPhoto = async (s: Session, id: string) => (await read(s, `/users/${s.uid}/photos/${id}`))?.values.base64 ?? null;
+export const deletePhotos = (s: Session, ids: string[]) =>
+  store(s, ':commit', { writes: ids.map((id) => ({ delete: `${root()}/users/${s.uid}/photos/${id}` })) });
+
 /** Đã bao nhiêu giây từ lần nhập mật khẩu hoặc chọn Google, theo đồng hồ máy chủ ghi trong mã phiên. */
 export function loginAge(jwt: string): number {
   const text = atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'));
@@ -197,6 +215,11 @@ export async function deleteAccount(s: Session) {
   if (!(loginAge(jwt) < 240)) throw new FirebaseError('CREDENTIAL_TOO_OLD_LOGIN_AGAIN'); // Firebase chỉ cho trong khoảng 5 phút
   const user = `${root()}/users/${s.uid}`;
   const parts = Array.from({ length: (await getRemote(s))?.parts ?? 0 }, (_, i) => `${user}/data/${i}`);
+  for (;;) {
+    const { documents = [] } = await store(s, `/users/${s.uid}/photos?pageSize=300&mask.fieldPaths=none`); // chỉ lấy tên
+    if (documents.length === 0) break;
+    await deletePhotos(s, documents.map((d: { name: string }) => d.name.split('/').at(-1)!));
+  }
   await store(s, ':commit', { writes: [...parts, `${user}/info/profile`, user].map((name) => ({ delete: name })) });
   await auth('delete', { idToken: jwt });
   token = null;

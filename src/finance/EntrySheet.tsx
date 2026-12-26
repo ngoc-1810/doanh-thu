@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { requestNotificationPermission } from '../notifications';
 import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
-import { Press } from '../motion';
+import { Press, tap } from '../motion';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, IconButton, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
+  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton,
   type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
@@ -21,6 +21,8 @@ import {
 } from './model';
 import { ForeignMoney, type Foreign } from './ForeignMoney';
 import { MoneyInput } from './MoneyInput';
+import { PhotoRow } from './PhotoRow';
+import { PlaceRow } from './PlaceRow';
 import { frequent, isReceipt, readQuick } from './quick';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
@@ -37,11 +39,6 @@ const REPEATS = [
   { value: 'month', label: 'Tháng' },
   { value: 'year', label: 'Năm' },
 ] as const;
-// Máy tự đọc chữ, app chỉ đọc phần chữ được dán vào, nên không cần quyền camera hay cài lại app.
-const SCAN_HELP =
-  Platform.OS === 'ios'
-    ? 'Quét hóa đơn: chạm hai lần vào ô Ghi nhanh, chọn Quét văn bản rồi đưa camera vào hóa đơn. Nếu đã có ảnh: mở ảnh, nhấn giữ vào chữ, chọn hết, chép rồi dán vào ô này.'
-    : 'Quét hóa đơn: chụp bằng Google Ống kính, chọn hết chữ, sao chép rồi dán vào ô Ghi nhanh.';
 const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ value, label: DEBT_NAME[value] }));
 
 /** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `payCard`: điền sẵn để chuyển tiền trả nợ thẻ tín dụng. `prefill`: điền sẵn một phần khoản chi. */
@@ -80,6 +77,9 @@ export function EntrySheet(props: {
     source ? transaction?.eventId : (prefill?.eventId ?? data.events?.find((e) => e.id === data.travelId && !e.ended)?.id),
   );
   const [unreported, setUnreported] = useState(!!(transaction ?? prefill)?.unreported);
+  const [photos, setPhotos] = useState(() => (transaction?.photo ? [transaction.photo, ...(transaction.photoMore ?? [])] : []));
+  const [place, setPlace] = useState(transaction?.place ?? '');
+  const [people, setPeople] = useState(transaction?.people ?? '');
   const [fee, setFee] = useState(0); // phí chuyển tiền, ghi thành một khoản chi riêng
   // Phần tách sang mục khác, ví dụ hoá đơn siêu thị có cả đồ ăn và đồ dùng.
   const [part, setPart] = useState<{ amount: number; categoryId: string | null } | null>(null);
@@ -115,7 +115,7 @@ export function EntrySheet(props: {
             rest, { type: debtType, person, amount, wallet, note, date, due: canDue ? due : undefined }, entry?.id,
           );
         }
-        const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined };
+        const input = { kind, amount, wallet, categoryId, note, date, eventId, unreported: unreported || undefined, photo: photos[0], photoMore: photos.length > 1 ? photos.slice(1) : undefined, place: place.trim() || undefined, people: people.trim() || undefined };
         if ((part?.amount || part?.categoryId) && every === 'none') {
           if (!part.amount) throw new Error('Hãy nhập số tiền tách.');
           if (part.amount >= amount) throw new Error('Phần tách phải nhỏ hơn số tiền của cả khoản.');
@@ -129,12 +129,15 @@ export function EntrySheet(props: {
       if (paid) update((d) => ({ ...d, rates: { ...d.rates, [paid.code]: paid.rate } }));
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
       if (canDue && due) requestNotificationPermission().catch(console.error);
+      tap();
       props.onSaved?.();
       done();
     } catch (e) {
       setError((e as Error).message);
     }
   };
+
+  const clearPhotos = () => setPhotos([]);
 
   // Giữ ví, ngày và sự kiện, vì các khoản ghi liền nhau thường chung những phần này.
   const next = () => {
@@ -147,6 +150,9 @@ export function EntrySheet(props: {
     setBill(false);
     setUnreported(false);
     setPart(null);
+    clearPhotos();
+    setPlace('');
+    setPeople('');
     setForeign(null);
     setError(null);
     setRound(round + 1);
@@ -216,6 +222,10 @@ export function EntrySheet(props: {
     setAddingCategory(false);
     setError(null);
   };
+
+  const photoRow = (
+    <PhotoRow photos={photos} onRemove={(id) => setPhotos(photos.filter((x) => x !== id))} />
+  );
 
   const [often] = useState(() => (source ? [] : frequent(data, toDateString(today))));
   const reuse = (t: Transaction) => {
@@ -333,7 +343,6 @@ export function EntrySheet(props: {
               multiline // giữ các dòng của hóa đơn khi dán
               blurOnSubmit
             />
-            <IconButton icon="receipt-text-outline" label="Cách quét hóa đơn" onPress={() => setMessage(SCAN_HELP)} />
           </View>
           {message && (
             <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: c.text }]}>
@@ -454,6 +463,12 @@ export function EntrySheet(props: {
         </View>
       )}
       <Card>
+        {spending && source && photos.length > 0 && (
+          <>
+            {photoRow}
+            <Divider />
+          </>
+        )}
         {walletRow('from', walletLabel, wallet, (id) => {
           setWallet(id);
           if (id === toWallet) setToWallet(null);
@@ -529,6 +544,8 @@ export function EntrySheet(props: {
         </View>
         {spending && (
           <>
+            <Divider />
+            <PlaceRow place={place} onPlace={setPlace} people={people} onPeople={setPeople} />
             <Divider />
             {eventRow}
             {every === 'none' && (
@@ -633,6 +650,7 @@ export function EntrySheet(props: {
                   setCopied(true);
                   setDate(toDateString(new Date()));
                   setDue(undefined);
+                  clearPhotos();
                 }}
               />
               <TextButton danger label="Xoá khoản này" onPress={() => setConfirming(true)} />

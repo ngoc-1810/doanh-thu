@@ -6,7 +6,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: {
     getItem: async (k: string) => mockSaved.get(k) ?? null,
-    setItem: async (k: string, v: string) => void mockSaved.set(k, v),
+    getAllKeys: async () => [], setItem: async (k: string, v: string) => void mockSaved.set(k, v),
     removeItem: async (k: string) => void mockSaved.delete(k),
   },
 }));
@@ -19,7 +19,7 @@ test('Google: chỉ nhận đường quay về của đúng lần đang chờ, v
   expect(asked.get('code_challenge')!.length).toBeGreaterThanOrEqual(43);
   expect(await readReturn(back('state=khac&code=4%2F0a'))).toBeNull(); // app khác gửi mã lạ vào
   expect(await readReturn(back(`state=${state}&code=4%2F0a&scope=email`))).toMatchObject({
-    code: '4/0a', code_verifier: asked.get('code_challenge'),
+    sheet: false, exchange: { code: '4/0a', code_verifier: asked.get('code_challenge') },
   });
   expect(await readReturn(back(`state=${state}&code=4%2F0a`))).toBeNull();
 });
@@ -29,4 +29,10 @@ test('Google: người dùng huỷ thì thôi; đường dẫn khác của app k
   expect(await readReturn(back(`state=${state}&error=access_denied`))).toBeNull();
   expect(isGoogleReturn('quanly://lich')).toBe(false);
   expect(isGoogleReturn('/tai-khoan?mo=debts')).toBe(false);
+});
+
+test('Google Trang tính: chỉ xin quyền với file do app tạo, quay về không bị nhầm là đăng nhập', async () => {
+  const asked = new URL(await googleUrl(true)).searchParams;
+  expect(asked.get('scope')).toBe('https://www.googleapis.com/auth/drive.file');
+  expect(await readReturn(back(`state=${asked.get('state')}&code=x`))).toMatchObject({ sheet: true });
 });

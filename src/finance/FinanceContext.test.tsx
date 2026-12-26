@@ -6,7 +6,7 @@ import { addRecurring, EMPTY_DATA, saveCategory } from './model';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
-  default: { getItem: jest.fn(), setItem: jest.fn(async () => {}) },
+  default: { getItem: jest.fn(), getAllKeys: async () => [], setItem: jest.fn(async () => {}) },
 }));
 
 const getItem = Storage.getItem as jest.Mock;

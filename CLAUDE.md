@@ -7,7 +7,7 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 ## Quy tắc riêng
 
 - Chữ trên màn hình, ghi chú trong mã và lời commit viết bằng tiếng Việt. Câu ngắn, từ dễ hiểu.
-- Mọi thay đổi phải tới app qua nút **Cập nhật**, không bao giờ bắt cài lại hay cài đè. Vì vậy không thêm thư viện có phần gốc, quyền điện thoại, `modules/`, không nâng SDK, không sửa phần gốc trong `app.json`. `cap-nhat.yml` so mã nền tảng và dừng nếu bị đổi. Người dùng không cần Face ID và mã PIN.
+- Mọi thay đổi phải tới app qua nút **Cập nhật**, không bao giờ bắt cài lại hay cài đè. Lần cài lại gần nhất là bản 1.1.0 (ảnh hoá đơn, PDF, vị trí, biểu tượng), do người dùng đồng ý. Vì vậy không thêm thư viện có phần gốc, quyền điện thoại, không sửa `modules/` và hình biểu tượng, không nâng SDK, không sửa phần gốc trong `app.json`. `cap-nhat.yml` so mã nền tảng và dừng nếu bị đổi. Người dùng không cần Face ID và mã PIN.
 - Mã vào nhánh `main` thì `.github/workflows/cap-nhat.yml` tự kiểm thử rồi gửi bản mới tới app. Chỉ gộp vào `main` khi người dùng đồng ý.
 - Dữ liệu thật nằm trong máy người dùng, và trên tài khoản Firebase nếu họ đăng nhập (`src/account/`, cả bản một lần, `decide` xét lưu hay tải). Thêm mã trỏ sang việc trong Lịch thì sửa cả `relinkTasks`. Đổi `FinanceData` thì `parseSaved` phải đọc được dữ liệu cũ; trường mới để không bắt buộc.
 - Nhiều sổ: `FinanceData` ngoài cùng là sổ đang mở, sổ khác nằm trong `books` (`src/finance/books.ts`). Trường dùng chung cho cả app thì thêm vào `openBook`.
@@ -19,6 +19,8 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 - `src/ui.tsx`: thành phần dùng chung (`Card`, `Hero`, `Row`, `SectionTitle`, `Sheet`, `Button`). Dùng lại, không tự vẽ dòng hay nút riêng.
 - `src/motion.tsx`: `Press` (nút, dòng chạm được), `useDuration` (thời lượng, tự tắt khi máy bật Giảm chuyển động), `GLASS` (máy có kính lỏng, dùng thanh tab `NativeTabs` của hệ thống, xem `src/app/_layout.tsx`).
 - `src/theme.tsx`: màu cho nền sáng và tối. Không viết màu nền hay màu chữ trực tiếp trong màn hình.
+
+- `src/finance/photo.ts`: ảnh hoá đơn, cất dạng base64 trong kv-store, khoá `anh-` + mã. `Transaction.photo` chỉ giữ mã. `src/account/photos.ts` gửi ảnh lên tài khoản, tách khỏi bản dữ liệu chính.
 
 ## Giao diện
 

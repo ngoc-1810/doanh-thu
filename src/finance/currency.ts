@@ -12,3 +12,17 @@ export function parseDecimal(text: string): number {
 }
 
 export const toVnd = (amount: number, rate: number) => Math.min(Math.round(amount * rate), MAX_AMOUNT);
+
+/** Một đơn vị ngoại tệ bằng bao nhiêu đồng, theo tỷ giá mới nhất trên mạng. Chỉ gửi đi mã tiền. */
+export async function fetchRate(code: string): Promise<number> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 15_000);
+  try {
+    const response = await fetch(`https://open.er-api.com/v6/latest/${code}`, { signal: stop.signal });
+    const rate = (await response.json()).rates?.VND;
+    if (!(rate > 0)) throw new Error('Không có tỷ giá.');
+    return Number(rate.toFixed(rate < 1000 ? 2 : 0)); // ba số lẻ sẽ bị đọc thành hàng nghìn
+  } finally {
+    clearTimeout(timer);
+  }
+}
