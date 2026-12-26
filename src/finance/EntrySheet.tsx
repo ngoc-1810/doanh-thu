@@ -47,7 +47,7 @@ const DEBT_TYPES = (Object.keys(DEBT_NAME) as DebtType[]).map((value) => ({ valu
 /** Ghi khoản mới, hoặc sửa, chép, xoá khoản đã ghi khi có `entry`. `settle`: điền sẵn để trả hết nợ với một người. `payCard`: điền sẵn để chuyển tiền trả nợ thẻ tín dụng. `prefill`: điền sẵn một phần khoản chi. */
 export function EntrySheet(props: {
   data: FinanceData; initialKind?: EntryKind; entry?: Entry; settle?: PersonDebt; payCard?: { id: WalletId; owed: number };
-  prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId'>>; onClose: () => void;
+  prefill?: Partial<Pick<Transaction, 'amount' | 'note' | 'date' | 'categoryId' | 'eventId'>>; onSaved?: () => void; onClose: () => void;
 }) {
   const { data, entry: source, settle, payCard, prefill } = props;
   const [copied, setCopied] = useState(false); // đang chép: giữ nội dung nhưng lưu thành khoản mới
@@ -128,6 +128,7 @@ export function EntrySheet(props: {
       if (paid) update((d) => ({ ...d, rates: { ...d.rates, [paid.code]: paid.rate } }));
       // Hỏi quyền xong app hoạt động lại, SummaryReminders sẽ tự đặt lời nhắc.
       if (canDue && due) requestNotificationPermission().catch(console.error);
+      props.onSaved?.();
       done();
     } catch (e) {
       setError((e as Error).message);

@@ -81,6 +81,9 @@ export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
   next: string; // lần ghi tới, YYYY-MM-DD
 };
 
+/** Món cần mua; `done` là đã mua nhưng chưa ghi thành khoản chi. */
+export type ShopItem = { id: string; name: string; price?: number; done?: boolean };
+
 /** Một sổ đang cất. Các cài đặt chung của app trong `data` không dùng tới, lấy theo sổ đang mở. */
 export type Book = { id: string; name: string; data: FinanceData };
 
@@ -98,6 +101,7 @@ export type FinanceData = {
   debts?: Debt[];
   recurring?: Recurring[];
   events?: Event[];
+  shopping?: ShopItem[];
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
   bookId?: string; // sổ đang mở; không có là Sổ chính
   bookName?: string;
@@ -595,6 +599,8 @@ export function parseSaved(json: string | null): FinanceData {
     [0, 1].includes(data.weekStart ?? 1) &&
     Number.isInteger(data.yearStart ?? 1) && (data.yearStart ?? 1) >= 1 && (data.yearStart ?? 1) <= 12 &&
     [undefined, 'income', 'expense'].includes(data.defaultKind) &&
+    Array.isArray(data.shopping ?? []) &&
+    (data.shopping ?? []).every((x) => typeof x?.id === 'string' && typeof x.name === 'string' && isMoney(x.price ?? 0)) &&
     Array.isArray(data.home ?? []) && (data.home ?? []).every((x) => typeof x?.id === 'string') &&
     Object.values(data.rates ?? {}).every((rate) => Number.isFinite(rate) && rate > 0) &&
     (data.taskKinds ?? []).every((k) => /^#[0-9a-f]{6}$/i.test(k.color)) &&

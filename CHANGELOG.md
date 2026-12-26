@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Danh sách cần mua, 26/12/2026
+
+- Tài khoản > Cần mua: gõ "sữa 35k" để thêm món kèm giá dự tính. Tích các món đã mua rồi bấm Ghi khoản chi, app điền sẵn tổng tiền và tên món.
+- Còn món cần mua thì Trang chủ nhắc.
+
 ## Sắp xếp Trang chủ, 26/12/2026
 
 - Tài khoản > Xếp Trang chủ: ẩn mục không cần, đưa mục hay xem lên trên.

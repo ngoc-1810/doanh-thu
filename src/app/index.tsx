@@ -136,6 +136,20 @@ export default function TrangChuScreen() {
       </View>
     ),
     upcoming: data && <UpcomingCard data={data} today={today} />,
+    shopping: data && !!data.shopping?.length && (
+      <View>
+        <SectionTitle title="Cần mua" />
+        <Card>
+          <Row
+            label={data.shopping.map((x) => x.name).join(', ')}
+            icon="cart"
+            color="#1B6CB0"
+            value={`${data.shopping.length} món`}
+            onPress={() => router.navigate({ pathname: '/tai-khoan', params: { mo: 'shopping' } })}
+          />
+        </Card>
+      </View>
+    ),
     recent: data && recent.length > 0 && (
       <View>
         <SectionTitle

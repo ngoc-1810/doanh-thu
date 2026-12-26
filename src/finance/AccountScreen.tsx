@@ -28,6 +28,7 @@ import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, toDateString, total
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
+import { ShoppingCard } from './ShoppingCard';
 import { UpdateCard } from './UpdateCard';
 import { WalletsCard } from './WalletsCard';
 
@@ -74,6 +75,10 @@ export function AccountScreen() {
               {
                 id: 'events', title: 'Chuyến đi, sự kiện', icon: 'bag-suitcase', color: '#B0306A', value: count(data.events?.length),
                 body: <EventsCard data={data} />,
+              },
+              {
+                id: 'shopping', title: 'Cần mua', icon: 'cart', color: '#1B6CB0', value: count(data.shopping?.length),
+                body: <ShoppingCard data={data} />,
               },
             ] satisfies Page[],
           },

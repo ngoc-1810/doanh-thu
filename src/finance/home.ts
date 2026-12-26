@@ -3,6 +3,7 @@ import type { FinanceData } from './model';
 /** Các mục ở Trang chủ, theo thứ tự có sẵn. Thẻ tổng tiền luôn hiện nên không nằm ở đây. */
 export const HOME_NAME = {
   tasks: 'Lịch đã hẹn', countdown: 'Đếm ngược', week: 'Chi tuần này', upcoming: 'Sắp tới', recent: 'Vừa ghi',
+  shopping: 'Cần mua',
 };
 export type HomeId = keyof typeof HOME_NAME;
 type HomeItem = { id: HomeId; hidden?: boolean };
