@@ -38,13 +38,16 @@ test('Trang chủ: hiện lịch đã hẹn, tích xong thì lưu, hết nhắc 
   await addTask({ title: 'Uống sữa', day: toDay(new Date()), time: '23:59', repeat: 'none' });
   await openApp('/');
   expect(screen).toHavePathname('/');
-  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Hoàn thành: Uống sữa' }));
+  // Thanh tab iPhone nạp sẵn mọi tab: ô đầu của tab Lịch, ô sau của Trang chủ.
+  const boxes = () => screen.getAllByRole('checkbox', { name: 'Hoàn thành: Uống sữa' });
+  await waitFor(() => expect(boxes()).toHaveLength(2));
+  await fireEvent.press(boxes()[1]);
   await waitFor(async () => expect((await listTasks())[0].doneDays).toHaveLength(1));
   await waitFor(() => expect(pending()).toEqual([]));
 
   await fireEvent.press(screen.getByText('Xem lịch'));
   await waitFor(() => expect(screen).toHavePathname('/lich'));
-  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Hoàn thành: Uống sữa' })).toBeChecked());
+  await waitFor(() => expect(boxes()[0]).toBeChecked());
 });
 
 test('tích trên màn hình và bấm "Hoàn thành" trên thông báo đều lưu lại', async () => {
