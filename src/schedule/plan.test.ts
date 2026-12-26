@@ -1,5 +1,5 @@
 import { setDone, type Task } from './model';
-import { BUDGET, parseReminderKey, planReminders, reminderKey, type Reminder } from './plan';
+import { BUDGET, parseReminderKey, planAlarms, planReminders, reminderKey, type Reminder } from './plan';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m);
 const make = (id: number, over: Partial<Task> = {}): Task => ({
@@ -87,4 +87,13 @@ test.each([5, 20, 80])('%i việc hằng ngày đều nhắc trước vẫn khô
   const { schedule } = planReminders(tasks, at(25, 8), []);
   expect(total(schedule)).toBeLessThanOrEqual(BUDGET);
   expect(schedule.every((r) => r.count >= 1)).toBe(true);
+});
+
+test('báo thức: lặp thì đủ 7 ngày, việc xa vẫn có, việc đã tích hay đã qua thì không', () => {
+  const tasks = [
+    make(1, { urgent: 1, repeat: 'daily', doneDays: ['2026-12-26'] }), make(2, { urgent: 1, day: '2027-01-20' }), make(3), make(4, { urgent: 1, day: '2026-12-20' }),
+  ];
+  const alarms = planAlarms(tasks, at(25, 10));
+  expect(alarms.map((x) => new Date(x.at).getDate())).toEqual([27, 28, 29, 30, 31, 20]);
+  expect(parseReminderKey('schedule:12:2026-12-25:gap')).toEqual({ id: 12, day: '2026-12-25' });
 });

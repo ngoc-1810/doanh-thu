@@ -281,6 +281,14 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
         </View>
         <Divider />
         <View style={styles.row}>
+          <View style={{ flex: 1 }}>
+            <Text style={text}>Gấp</Text>
+            <Text style={{ fontSize: 14, color: c.muted }}>Reo như báo thức, kể cả khi máy im lặng</Text>
+          </View>
+          <Toggle accessibilityLabel="Gấp" value={!!task.urgent} onValueChange={(on) => edit({ urgent: on ? 1 : 0 })} />
+        </View>
+        <Divider />
+        <View style={styles.row}>
           <Text style={[text, { flex: 1 }]}>Đếm ngược ở Trang chủ</Text>
           <Toggle
             accessibilityLabel="Đếm ngược ở Trang chủ"

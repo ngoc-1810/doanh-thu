@@ -14,11 +14,15 @@ export type Reminder = { key: string; title: string; startAt: number; count: num
 
 export const reminderKey = (id: number, day: Day) => `schedule:${id}:${day}`;
 
+/** Việc gấp có khóa riêng, để bật tắt Gấp thì lời nhắc được đặt lại đúng kiểu. */
+const mainKey = (o: Occurrence) => reminderKey(o.task.id, o.day) + (o.task.urgent ? ':gap' : '');
+export const isUrgentKey = (key: string) => key.endsWith(':gap');
+
 /** Lời nhắc trước giờ có khóa riêng; bấm Hoàn thành trên đó cũng là xong việc của ngày ấy. */
 const earlyKey = (o: Occurrence) => `${reminderKey(o.task.id, o.day)}:truoc`;
 
 export function parseReminderKey(key: string): { id: number; day: Day } | null {
-  const m = /^schedule:(\d+):(\d{4}-\d{2}-\d{2})(?::truoc)?$/.exec(key);
+  const m = /^schedule:(\d+):(\d{4}-\d{2}-\d{2})(?::truoc|:gap)?$/.exec(key);
   return m && { id: Number(m[1]), day: m[2] };
 }
 
@@ -55,9 +59,8 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
   const wanted = [...late, ...next, ...far].slice(0, room);
 
   const byKey = new Map(existing.map((r) => [r.key, r]));
-  const keyOf = (o: Occurrence) => reminderKey(o.task.id, o.day);
   const running = (o: Occurrence) => {
-    const r = byKey.get(keyOf(o));
+    const r = byKey.get(mainKey(o));
     const ok = r && o.at <= nowDate && r.title === o.task.title && r.startAt <= now + STEP && firesAfter(r, now) > 0;
     return ok ? r : undefined;
   };
@@ -70,7 +73,7 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
     left = room;
   }
   const keptKeys = new Set(kept.map((r) => r.key));
-  const fresh = wanted.filter((o) => !keptKeys.has(keyOf(o)));
+  const fresh = wanted.filter((o) => !keptKeys.has(mainKey(o)));
 
   // Mỗi việc được số lần tối thiểu, phần dư dành cho việc gần nhất trước.
   const base = Math.min(MIN_PER_TASK, Math.floor(left / Math.max(fresh.length, 1)));
@@ -79,7 +82,7 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
     const more = Math.min(MAX_PER_TASK - base, extra);
     extra -= more;
     return {
-      key: keyOf(o),
+      key: mainKey(o),
       title: o.task.title,
       startAt: o.at <= nowDate ? now + STEP : o.at.getTime(),
       count: base + more,
@@ -92,4 +95,18 @@ export function planReminders(tasks: Task[], nowDate: Date, existing: Reminder[]
   const schedule = target.filter((r) => !same(r, byKey.get(r.key)));
   const stay = new Set([...keptKeys, ...target.filter((r) => same(r, byKey.get(r.key))).map((r) => r.key)]);
   return { cancel: existing.map((r) => r.key).filter((k) => !stay.has(k)), schedule };
+}
+
+export type Alarm = { title: string; at: number };
+const MAX_ALARMS = 20;
+
+/** Các lần cần reo như báo thức, gần nhất trước: 7 ngày tới, và lần kế tiếp của việc còn xa hơn. */
+export function planAlarms(tasks: Task[], now: Date): Alarm[] {
+  const urgent = tasks.filter((t) => t.urgent);
+  const next = upcoming(urgent, now, MAX_DAYS);
+  const near = new Set(next.map((o) => o.task.id));
+  return [...next, ...urgent.flatMap((t) => (near.has(t.id) ? [] : (nextOccurrence(t, now) ?? [])))]
+    .map((o) => ({ title: o.task.title, at: o.at.getTime() }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, MAX_ALARMS);
 }

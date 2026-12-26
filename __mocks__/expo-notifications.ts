@@ -5,6 +5,7 @@ export const os = { scheduled: [] as any[], presented: [] as any[] };
 
 export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily' };
 export const AndroidImportance = { DEFAULT: 5, MAX: 7 };
+export const AndroidAudioUsage = { ALARM: 4 };
 
 export const getPermissionsAsync = async () => ({ granted: true });
 export const setNotificationChannelAsync = async () => null;

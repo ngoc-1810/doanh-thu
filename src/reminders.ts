@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 export const REMINDER_CHANNEL = 'nhac';
+export const URGENT_CHANNEL = 'gap';
 export const REMINDER_CATEGORY = 'nhac';
 export const DONE_ACTION = 'hoan-thanh';
 
@@ -15,6 +16,8 @@ export type Reminder = {
   count?: number;
   /** Khoảng cách giữa hai lần nhắc, tính bằng phút. */
   everyMinutes?: number;
+  /** Việc gấp: Android reo theo âm lượng báo thức. iPhone có báo thức riêng, xem schedule/alarms.ts. */
+  urgent?: boolean;
 };
 
 // Đặt và hủy chạy lần lượt: hai lời gọi chồng nhau có thể đặt trùng chuỗi, vượt giới hạn hoặc bỏ sót lần hủy.
@@ -42,7 +45,7 @@ export function scheduleReminder(reminder: Reminder): Promise<number> {
   });
 }
 
-async function scheduleNow({ key, title, startAt, count = 10, everyMinutes = 2 }: Reminder): Promise<number> {
+async function scheduleNow({ key, title, startAt, count = 10, everyMinutes = 2, urgent }: Reminder): Promise<number> {
   await cancelNow(key);
 
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
@@ -68,7 +71,7 @@ async function scheduleNow({ key, title, startAt, count = 10, everyMinutes = 2 }
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: time,
-        channelId: REMINDER_CHANNEL,
+        channelId: urgent ? URGENT_CHANNEL : REMINDER_CHANNEL,
         delivery: 'alarmClock',
       },
     });

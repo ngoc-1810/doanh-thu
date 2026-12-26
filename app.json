@@ -19,6 +19,9 @@
     "ios": {
       "icon": "./assets/quanly.icon",
       "bundleIdentifier": "com.quanlycanhan.app",
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "Để việc bạn đánh dấu Gấp reo như báo thức khi tới giờ."
+      },
       "entitlements": {
         "com.apple.developer.usernotifications.time-sensitive": true
       },

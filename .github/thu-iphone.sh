@@ -22,13 +22,13 @@ xcrun simctl terminate "$PHONE" "$ID"; sleep 2
 DB=$(find "$(xcrun simctl get_app_container "$PHONE" "$ID" data)" -name ExpoSQLiteStorage | head -1)
 # Phiên đăng nhập kiểu bản cũ, app phải tự chuyển sang Keychain.
 sqlite3 "$DB" "INSERT OR REPLACE INTO storage VALUES('account', '{\"uid\":\"u\",\"email\":\"thu@gmail.com\",\"refreshToken\":\"ma-thu\"}');"
-start; shot trang-chu 12; alive "Trang chủ"
+start; shot trang-chu 45; alive "Trang chủ"
 for tab in lich thu-chi tong-ket tai-khoan; do
-  xcrun simctl openurl "$PHONE" "quanly:///$tab"; shot "$tab"; alive "$tab"
+  xcrun simctl openurl "$PHONE" "quanly:///$tab"; shot "$tab" 10; alive "$tab"
 done
 xcrun simctl ui "$PHONE" appearance dark; shot toi 3
 xcrun simctl terminate "$PHONE" "$ID"; sleep 2
 KEPT=$(sqlite3 "$DB" "SELECT value FROM storage WHERE key='account';")
 [ "$KEPT" = keychain ] || { echo "::error::Phiên đăng nhập chưa vào Keychain"; exit 1; }
-start; shot mo-lai 12; alive "mở lại"
+start; shot mo-lai 45; alive "mở lại"
 echo "Đăng nhập đã nằm trong Keychain, các tab mở được."

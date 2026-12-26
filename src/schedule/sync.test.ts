@@ -5,6 +5,10 @@ import { addTask, deleteTask, listReminders, listTasks, saveDone, updateTask } f
 import { syncReminders } from './sync';
 
 jest.mock('../db', () => jest.requireActual('./testing/fake-db'));
+const mockAlarms = { supported: true, authorize: jest.fn(async () => true), replace: jest.fn(async (_: unknown[]) => {}) };
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: () => ({
+  get supported() { return mockAlarms.supported; }, authorize: () => mockAlarms.authorize(), replace: (x: unknown[]) => mockAlarms.replace(x),
+}) }));
 jest.mock('../notifications', () => ({ requestNotificationPermission: jest.fn() }));
 
 // Dùng phần nhắc thật (src/reminders.ts), chỉ giả hệ điều hành bằng __mocks__/expo-notifications.ts.
@@ -92,4 +96,28 @@ test('chưa có quyền thì báo lại, có quyền rồi thì đặt', async (
   expect(os.scheduled).toEqual([]);
   expect(await syncReminders()).toBe(true);
   expect(os.scheduled.length).toBeGreaterThan(0);
+});
+
+test('việc gấp thì đặt báo thức; tắt Gấp hoặc tích xong thì gỡ, thông báo vẫn đặt', async () => {
+  await addTask(task);
+  await addTask({ ...task, title: 'Nộp bài', urgent: 1 });
+  await syncReminders();
+  const at = new Date(2026, 11, 25, 9).getTime();
+  expect(mockAlarms.replace).toHaveBeenLastCalledWith([{ title: 'Nộp bài', at }]);
+  expect(os.scheduled.filter((r) => r.trigger.channelId === 'gap').map((r) => r.content.title)).toContain('Nộp bài');
+  expect(os.scheduled.some((r) => r.trigger.channelId === 'nhac')).toBe(true);
+
+  const t = (await listTasks()).find((x) => x.urgent)!;
+  await updateTask(t.id, { ...t, urgent: 0 });
+  await syncReminders();
+  expect(mockAlarms.replace).toHaveBeenLastCalledWith([]);
+  expect(os.scheduled.some((r) => r.trigger.channelId === 'gap')).toBe(false);
+
+  await updateTask(t.id, { ...t, urgent: 1 });
+  mockAlarms.authorize.mockResolvedValueOnce(false);
+  expect(await syncReminders()).toBe(false); // không cho đặt báo thức thì báo lại, nhưng vẫn có thông báo
+  expect(os.scheduled.some((r) => r.trigger.channelId === 'gap')).toBe(true);
+  await saveDone(t.id, '2026-12-25', true);
+  await syncReminders();
+  expect(mockAlarms.replace).toHaveBeenLastCalledWith([]);
 });

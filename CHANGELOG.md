@@ -15,6 +15,7 @@ Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nh�
 - Trang chủ có lối tắt tới Ví, Vay nợ, Đi chơi, Mua sắm.
 - Có bản mới thì hiện bảng này ở giữa màn hình, kể rõ có gì mới.
 - Bảo mật hơn: thông tin đăng nhập được cất trong Keychain của iPhone, kho khoá của Android.
+- Việc trong Lịch có nút Gấp: tới giờ thì reo như báo thức, kể cả khi máy im lặng. iPhone cần iOS 26.
 - Sửa hình thông báo vẫn còn hình cũ.
 
 ## Giao diện có màu và chuyển động hơn, 26/12/2026

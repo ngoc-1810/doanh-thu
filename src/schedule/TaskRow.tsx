@@ -32,10 +32,10 @@ export function TaskRow(props: { o: Occurrence; day: Day; now: Date; clash?: boo
           {!!o.task.note && (
             <Text numberOfLines={2} style={{ fontSize: 14, color: c.muted }}>{o.task.note}</Text>
           )}
-          {(isLate || alert || kind || progress || o.task.repeat !== 'none') && (
+          {(isLate || alert || o.task.urgent || kind || progress || o.task.repeat !== 'none') && (
             <Text style={{ fontSize: 14, color: isLate || alert ? c.danger : c.muted }}>
               {kind && <Text style={{ color: kind.color }}>● </Text>}
-              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), progress, alert, isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
+              {[kind?.name, o.task.repeat !== 'none' && repeatName(o.task.repeat) + (until || ''), progress, !!o.task.urgent && 'Gấp', alert, isLate && 'Đã đến giờ'].filter(Boolean).join(' · ')}
             </Text>
           )}
         </View>

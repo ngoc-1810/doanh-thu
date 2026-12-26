@@ -3,7 +3,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { completeReminder, DONE_ACTION, REMINDER_CATEGORY, REMINDER_CHANNEL } from '@/reminders';
+import { completeReminder, DONE_ACTION, REMINDER_CATEGORY, REMINDER_CHANNEL, URGENT_CHANNEL } from '@/reminders';
 
 export const SUMMARY_CHANNEL = 'tong-ket';
 
@@ -20,6 +20,13 @@ async function setUpNotifications() {
       name: 'Nhắc lịch',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 500, 250, 500],
+    });
+    await Notifications.setNotificationChannelAsync(URGENT_CHANNEL, {
+      name: 'Việc gấp',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 800, 300, 800, 300, 800],
+      bypassDnd: true,
+      audioAttributes: { usage: Notifications.AndroidAudioUsage.ALARM }, // reo cả khi máy để im lặng
     });
     await Notifications.setNotificationChannelAsync(SUMMARY_CHANNEL, {
       name: 'Tổng kết thu chi',

@@ -32,6 +32,8 @@ export type Task = {
   steps?: string;
   /** Bằng 1 là đếm ngược ở Trang chủ. */
   pin?: number;
+  /** Bằng 1 là việc gấp: tới giờ thì reo như báo thức. */
+  urgent?: number;
   /** Nhóm việc, mã trong kinds.tsx; không có hoặc rỗng là chưa xếp nhóm. */
   kind?: string;
   /** Những ngày đã tích hoàn thành. Việc lặp được tích riêng từng ngày. */

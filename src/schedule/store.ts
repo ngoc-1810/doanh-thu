@@ -32,7 +32,8 @@ async function createTables(conn: Awaited<ReturnType<typeof openDb>>) {
       "end" TEXT NOT NULL DEFAULT '',
       skips TEXT NOT NULL DEFAULT '',
       steps TEXT NOT NULL DEFAULT '',
-      pin INTEGER NOT NULL DEFAULT 0
+      pin INTEGER NOT NULL DEFAULT 0,
+      urgent INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS schedule_done (
       task_id INTEGER NOT NULL,
@@ -49,7 +50,7 @@ async function createTables(conn: Awaited<ReturnType<typeof openDb>>) {
   // Máy đang dùng đã có bảng từ bản trước, nên cột mới phải thêm riêng.
   const columns = (await conn.getAllAsync<{ name: string }>('PRAGMA table_info(schedule_tasks)')).map((x) => x.name);
   if (!columns.includes('note')) await conn.execAsync("ALTER TABLE schedule_tasks ADD COLUMN note TEXT NOT NULL DEFAULT ''");
-  for (const name of ['early', 'pin']) {
+  for (const name of ['early', 'pin', 'urgent']) {
     if (!columns.includes(name)) await conn.execAsync(`ALTER TABLE schedule_tasks ADD COLUMN ${name} INTEGER NOT NULL DEFAULT 0`);
   }
   for (const name of ['until', 'kind', 'end', 'skips', 'steps']) {
@@ -69,7 +70,7 @@ export type TaskInput = Omit<Task, 'id' | 'doneDays'>;
 
 const values = (t: TaskInput) => [
   t.title.trim(), t.day, t.time, t.repeat, t.note?.trim() ?? '', t.early ?? 0, (t.repeat !== 'none' && t.until) || '', t.kind ?? '',
-  t.end ?? '', (t.repeat !== 'none' && t.skips) || '', t.steps ?? '', t.pin ?? 0,
+  t.end ?? '', (t.repeat !== 'none' && t.skips) || '', t.steps ?? '', t.pin ?? 0, t.urgent ?? 0,
 ];
 
 export async function listTasks(): Promise<Task[]> {
@@ -81,7 +82,7 @@ export async function listTasks(): Promise<Task[]> {
 
 const insert = async (id: number, t: TaskInput) =>
   (await db()).runAsync(
-    'INSERT OR REPLACE INTO schedule_tasks (id, title, day, time, repeat, note, early, until, kind, "end", skips, steps, pin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO schedule_tasks (id, title, day, time, repeat, note, early, until, kind, "end", skips, steps, pin, urgent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [id, ...values(t)],
   );
 
@@ -96,7 +97,7 @@ export async function addTask(t: TaskInput): Promise<number> {
 
 export async function updateTask(id: number, t: TaskInput): Promise<void> {
   await (await db()).runAsync(
-    'UPDATE schedule_tasks SET title = ?, day = ?, time = ?, repeat = ?, note = ?, early = ?, until = ?, kind = ?, "end" = ?, skips = ?, steps = ?, pin = ? WHERE id = ?',
+    'UPDATE schedule_tasks SET title = ?, day = ?, time = ?, repeat = ?, note = ?, early = ?, until = ?, kind = ?, "end" = ?, skips = ?, steps = ?, pin = ?, urgent = ? WHERE id = ?',
     [...values(t), id],
   );
   changed();

@@ -58,7 +58,7 @@ export default function LichScreen() {
         setError(
           Platform.OS === 'web'
             ? 'Trình duyệt không gửi được lời nhắc. Hãy mở app trên điện thoại.'
-            : 'App chưa được phép gửi thông báo nên chưa nhắc được. Hãy bật thông báo trong Cài đặt.',
+            : 'App chưa được phép gửi thông báo hoặc đặt báo thức nên chưa nhắc đủ. Hãy bật trong Cài đặt của điện thoại.',
         );
       }
     } catch {
