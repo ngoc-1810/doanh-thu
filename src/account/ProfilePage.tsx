@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AppState, Image, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { AppState, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { formatDate, toDateString } from '../finance/model';
 import { Press } from '../motion';
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
-import { Button, Card, Divider, ErrorText, Icon, IconButton, SectionTitle, Segmented, TextButton } from '../ui';
+import { Button, Card, Divider, ErrorText, Icon, IconButton, Screen, SectionTitle, Segmented, TextButton, Title } from '../ui';
 import { useAccount } from './AccountContext';
 import { BLANK_PROFILE as BLANK, isVerified, sendPasswordEmail, sendVerifyEmail, type Profile, type Session } from './firebase';
 
@@ -37,18 +37,18 @@ function Avatar({ name, avatar, size = 48 }: { name: string; avatar?: string; si
 /** Dòng đầu tab Tài khoản: ai đang đăng nhập, dữ liệu đã lưu chưa. */
 export function ProfileRow({ onPress }: { onPress: () => void }) {
   const c = useColors();
-  const { session, profile, error, choice, savedAt } = useAccount();
-  const problem = choice ? 'Cần chọn bản dữ liệu' : session && error;
-  const note = problem || (session ? (savedAt ? `Đã lưu ${timeText(savedAt)}` : session.email) : 'Để dữ liệu không mất khi đổi máy');
+  const { session, profile, error, savedAt } = useAccount();
+  if (!session) return null;
+  const note = error ?? (savedAt ? `Đã đồng bộ ${timeText(savedAt)}` : 'Đang đồng bộ…');
   return (
     <Card>
       <Press accessibilityRole="button" onPress={onPress} style={styles.row}>
-        <Avatar name={session ? profile?.name || session.email : ''} avatar={session ? profile?.avatar : ''} />
+        <Avatar name={profile?.name || session.email} avatar={profile?.avatar} />
         <View style={styles.flex}>
           <Text numberOfLines={1} style={[styles.strong, { color: c.text }]}>
-            {session ? profile?.name || session.email : 'Đăng nhập'}
+            {profile?.name || session.email}
           </Text>
-          <Text numberOfLines={2} style={{ fontSize: 14, color: problem ? c.danger : c.muted }}>{note}</Text>
+          <Text numberOfLines={2} style={{ fontSize: 14, color: error ? c.danger : c.muted }}>{note}</Text>
         </View>
         <Icon name="chevron-right" color={c.muted} />
       </Press>
@@ -77,7 +77,21 @@ export function SignOutButton() {
 
 export function ProfilePage() {
   const { session } = useAccount();
-  return session ? <SignedIn key={session.uid} session={session} /> : <SignIn />;
+  return session && <SignedIn key={session.uid} session={session} />;
+}
+
+/** Màn hình đầu tiên khi chưa đăng nhập. Chưa đăng nhập thì không dùng được phần nào của app. */
+export function SignInScreen() {
+  return (
+    <Screen>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.signIn} keyboardShouldPersistTaps="handled">
+          <Title>Quản lý</Title>
+          <SignIn />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Screen>
+  );
 }
 
 function Field({ label, right, ...input }: TextInputProps & { label: string; right?: React.ReactNode }) {
@@ -170,7 +184,7 @@ function SignIn() {
 function SignedIn({ session }: { session: Session }) {
   const c = useColors();
   const account = useAccount();
-  const { profile, choice, busy } = account;
+  const { profile } = account;
   const saved = { ...BLANK, ...profile };
   const [picking, setPicking] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -253,29 +267,9 @@ function SignedIn({ session }: { session: Session }) {
           />
         )}
       </View>
-      {choice ? (
-        <Card>
-          <View style={styles.choice}>
-            <Text style={[styles.strong, { color: c.text }]}>Máy và tài khoản đang có dữ liệu khác nhau. Giữ bản nào?</Text>
-            <Text style={{ fontSize: 14, color: c.text }}>Trên máy: {choice.local}.</Text>
-            <Text style={{ fontSize: 14, color: c.text }}>Trên tài khoản: {choice.remote}, lưu lúc {timeText(choice.savedAt)}.</Text>
-            <Text style={{ fontSize: 14, color: c.danger }}>Bản không giữ sẽ bị thay và không lấy lại được.</Text>
-            <View style={styles.actions}>
-              <TextButton label="Giữ bản trên máy" disabled={busy} onPress={() => account.sync('push')} />
-              <TextButton label="Giữ bản trên tài khoản" disabled={busy} onPress={() => account.sync('pull')} />
-            </View>
-          </View>
-        </Card>
-      ) : (
-        <Card>
-          <View style={styles.row}>
-            <Text accessibilityLiveRegion="polite" style={[styles.flex, { fontSize: 14, color: account.error ? c.danger : c.text }]}>
-              {busy ? 'Đang lưu…' : (account.error ?? (account.savedAt ? `Đã lưu ${timeText(account.savedAt)}` : 'Chưa lưu lần nào'))}
-            </Text>
-            <TextButton label="Lưu ngay" disabled={busy} onPress={() => account.sync()} />
-          </View>
-        </Card>
-      )}
+      <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, textAlign: 'center', color: account.error ? c.danger : c.muted }}>
+        {account.error ?? (account.savedAt ? `Tự đồng bộ, lần gần nhất ${timeText(account.savedAt)}` : 'Đang đồng bộ…')}
+      </Text>
       <SectionTitle title="Thông tin cá nhân" />
       <Card>
         <Field label="Tên" value={info.name} onChangeText={(name) => edit({ name })} maxLength={40} />
@@ -321,6 +315,7 @@ function SignedIn({ session }: { session: Session }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   page: { gap: 12 },
+  signIn: { padding: 16, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' },
   center: { alignItems: 'center' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },

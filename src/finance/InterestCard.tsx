@@ -19,11 +19,12 @@ export function InterestCard() {
   const c = useColors();
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('saving');
   const [amount, setAmount] = useState(0);
+  const [extra, setExtra] = useState(0);
   const [rateText, setRate] = useState('');
   const [months, setMonths] = useState('12');
   const rate = parseDecimal(rateText);
   const n = Number(months);
-  const ready = amount > 0 && rateText !== '' && rate >= 0 && rate <= 100 && n >= 1 && n <= MAX_MONTHS;
+  const ready = (amount > 0 || (kind === 'saving' && extra > 0)) && rateText !== '' && rate >= 0 && rate <= 100 && n >= 1 && n <= MAX_MONTHS;
   const input = [styles.input, { color: c.text, backgroundColor: c.field }];
   const field = (label: string, unit: string, box: ReactNode) => (
     <View style={styles.row}>
@@ -40,8 +41,14 @@ export function InterestCard() {
   );
   const results = () => {
     if (kind === 'saving') {
-      const interest = savingInterest(amount, rate, n);
-      return <>{result('Tiền lãi', interest)}<Divider />{result('Nhận về cả gốc và lãi', amount + interest)}</>;
+      const interest = savingInterest(amount, rate, n, extra);
+      const sent = amount + extra * n;
+      return (
+        <>
+          {result('Tổng đã gửi', sent)}<Divider />{result('Tiền lãi', interest)}<Divider />
+          {result('Nhận về cả gốc và lãi', sent + interest)}
+        </>
+      );
     }
     const { monthly, interest } = loan(amount, rate, n);
     return (
@@ -58,6 +65,13 @@ export function InterestCard() {
       <Card>
         {field(kind === 'saving' ? 'Tiền gửi' : 'Tiền vay', 'đ',
           <MoneyInput label="Số tiền" style={[input, styles.wide]} value={amount} onChange={setAmount} />)}
+        {kind === 'saving' && (
+          <>
+            <Divider />
+            {field('Gửi thêm mỗi tháng', 'đ',
+              <MoneyInput label="Gửi thêm mỗi tháng" style={[input, styles.wide]} value={extra} onChange={setExtra} />)}
+          </>
+        )}
         <Divider />
         {field('Lãi suất', '%/năm',
           <TextInput
@@ -74,8 +88,8 @@ export function InterestCard() {
       {ready && <Card>{results()}</Card>}
       <Text style={[styles.note, { color: c.muted }]}>
         {kind === 'saving'
-          ? 'Lãi trả một lần cuối kỳ. Số ngân hàng trả có thể lệch chút ít vì tính theo ngày.'
-          : 'Trả đều mỗi tháng, lãi tính trên số nợ còn lại. Chưa gồm phí và bảo hiểm.'}
+          ? 'Lãi trả cuối kỳ, có thể lệch chút ít so với ngân hàng. Tiền gửi thêm tính từ đầu mỗi tháng, kể cả tháng đầu.'
+          : 'Trả đều mỗi tháng, lãi theo dư nợ. Chưa gồm phí và bảo hiểm.'}
       </Text>
     </View>
   );

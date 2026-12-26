@@ -3,9 +3,8 @@ import { Platform, Text, View } from 'react-native';
 
 import { useAccount } from '../account/AccountContext';
 import { hasAccounts } from '../account/config';
-
 import { useColors } from '../theme';
-import { Button, Card } from '../ui';
+import { Card, Divider, Row, SectionTitle } from '../ui';
 import { exportCsv } from './export';
 import type { FinanceData } from './model';
 
@@ -23,29 +22,30 @@ export function ExportCard({ data }: { data: FinanceData }) {
     }
   };
 
+  const note = message ?? sheet;
   return (
     <View>
+      <SectionTitle title="Xuất ra" />
       <Card>
-        <View style={{ paddingVertical: 12, gap: 12 }}>
-          <Text style={{ fontSize: 14, color: c.muted }}>
-            Tạo file CSV gồm mọi khoản đã ghi, mở bằng Excel hoặc Google Sheets.
-          </Text>
-          <Button soft icon="file-export" label="Xuất file CSV" onPress={run} />
-          {hasAccounts() && Platform.OS !== 'android' && (
-            <Button
-              soft icon="google-spreadsheet" label="Đưa lên Google Trang tính"
+        <Row label="File CSV" icon="file-export" color="#1E7A3C" value="Mở bằng Excel" onPress={run} />
+        {hasAccounts() && Platform.OS !== 'android' && (
+          <>
+            <Divider />
+            <Row
+              label="Google Trang tính" icon="google-spreadsheet" color="#1E7A3C" value="Lưu vào Drive"
               onPress={() => {
                 setMessage(null); // còn câu cũ thì che mất kết quả lần này
                 exportSheet().catch(() => setMessage('Không mở được Google. Hãy thử lại.'));
               }}
             />
-          )}
-          {(message ?? sheet) && (
-            <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>
-              {message ?? sheet}
-            </Text>
-          )}
-        </View>
+          </>
+        )}
+        {note && (
+          <>
+            <Divider />
+            <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text, paddingVertical: 12 }}>{note}</Text>
+          </>
+        )}
       </Card>
     </View>
   );

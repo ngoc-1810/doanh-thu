@@ -103,8 +103,8 @@ function plannedOn(task: Task, day: Day): boolean {
   if (task.repeat.startsWith('lunar-')) {
     const start = lunarOf(task.day);
     const now = lunarOf(day);
-    // Năm có tháng nhuận thì chỉ làm ở tháng chính. Tháng thiếu không có ngày 30 thì làm ngày 29.
-    if (task.repeat === 'lunar-yearly' && (now.leap || now.month !== start.month)) return false;
+    // Năm có tháng nhuận thì chỉ làm ở tháng chính, trừ chính ngày bắt đầu. Tháng thiếu không có ngày 30 thì làm ngày 29.
+    if (task.repeat === 'lunar-yearly' && ((now.leap && day !== task.day) || now.month !== start.month)) return false;
     return now.day === start.day || (start.day === 30 && now.day === 29 && lunarOf(addDays(day, 1)).day === 1);
   }
   const date = toDate(day);

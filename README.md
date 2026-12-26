@@ -98,7 +98,7 @@ Các lựa chọn của Apple, tra ngày 25/12/2026:
 
 - Nhắc cách nhau 5 phút, tối đa 12 lần mỗi việc.
 - Tên app "Quản lý", mã app `com.quanlycanhan.app`. Mã app cần chốt trước khi đưa lên App Store hoặc Google Play.
-- Dữ liệu lưu trong điện thoại, có đăng nhập thì tự lưu thêm lên Firebase (`src/account/`, quy tắc trong `firestore.rules`). Không đăng nhập mà xoá app là mất dữ liệu. File CSV nhập lại được, nhưng chỉ có khoản thu chi.
+- Phải đăng nhập mới dùng được app. Dữ liệu lưu trong điện thoại và trên Firebase (`src/account/`, quy tắc trong `firestore.rules`), các máy cùng tài khoản tự gộp với nhau. File CSV nhập lại được, nhưng chỉ có khoản thu chi.
 
 ## Cho người viết mã
 

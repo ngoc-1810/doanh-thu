@@ -19,7 +19,7 @@ export function WeekSheet(props: {
   const days = Array.from({ length: 7 }, (_, i) => addDays(first, i));
   const busy = days.map((day) => ({ day, list: occurrencesOn(props.tasks, day) })).filter((x) => x.list.length > 0);
   return (
-    <Sheet title="Lịch tuần" closeLabel="Đóng" onClose={props.onClose}>
+    <Sheet title="Lịch tuần" onClose={props.onClose}>
       <View style={styles.head}>
         <IconButton icon="chevron-left" label="Tuần trước" onPress={() => setFirst(addDays(first, -7))} />
         <View style={styles.title}>

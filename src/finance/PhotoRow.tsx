@@ -57,7 +57,7 @@ export function Photo({ id, removeLabel = 'Bỏ ảnh', onRemove }: { id: string
       )}
       <TextButton danger label={removeLabel} onPress={onRemove} />
       {open && (
-        <Sheet title="Ảnh hoá đơn" closeLabel="Đóng" onClose={() => setOpen(false)}>
+        <Sheet title="Ảnh hoá đơn" onClose={() => setOpen(false)}>
           <ScrollView maximumZoomScale={5} centerContent style={{ height: height * 0.75 }}>
             <Image source={{ uri: uri! }} accessibilityLabel="Ảnh hoá đơn" resizeMode="contain" style={{ width: '100%', height: height * 0.75 }} />
           </ScrollView>

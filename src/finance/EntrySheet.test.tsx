@@ -95,6 +95,18 @@ test('chụp hoá đơn: điền số tiền và đính ảnh; huỷ hoặc lỗ
   expect([...photoIds(mockLatest.data)]).toEqual(['a', 'b']);
 });
 
+test('chụp hoá đơn xong gõ thêm: "trà sữa" thì giữ số tiền của hoá đơn, "50k" thì chỉ đổi số tiền', async () => {
+  await start();
+  await shoot('Chụp hoá đơn', { id: 'a', text: 'QUÁN BA\nTổng cộng 131.000' });
+  const type = (text: string) => fireEvent.changeText(screen.getByLabelText('Ghi nhanh bằng một câu'), text);
+  await type('trà sữa trân châu');
+  expect([value('Số tiền'), value('Ghi chú')]).toEqual(['131.000', 'trà sữa trân châu']);
+  expect(screen.getByRole('radio', { name: /Ăn uống/ })).toBeChecked();
+  await type('50k');
+  expect([value('Số tiền'), value('Ghi chú')]).toEqual(['50.000', 'trà sữa trân châu']);
+  expect(screen.getByRole('radio', { name: /Ăn uống/ })).toBeChecked();
+});
+
 test('đã gõ số tiền thì chỉ đính ảnh; bỏ ảnh đầu thì ảnh sau lên thay', async () => {
   await start();
   await fireEvent.changeText(screen.getByLabelText('Số tiền'), '9000');

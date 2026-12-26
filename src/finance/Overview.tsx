@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Press } from '../motion';
+import { Press, Rolling } from '../motion';
 import { periodOf } from '../summary/period';
 import { summarize } from '../summary/summary';
 import { Hero, Icon } from '../ui';
@@ -21,7 +21,7 @@ export function Overview({ data }: { data: FinanceData }) {
         <Text style={styles.heroText}>{label}</Text>
       </View>
       <Text style={styles.figure} adjustsFontSizeToFit numberOfLines={1}>
-        {shownVnd(data, value)}
+        <Rolling value={value} format={(n) => shownVnd(data, n)} />
       </Text>
     </View>
   );
@@ -42,7 +42,7 @@ export function Overview({ data }: { data: FinanceData }) {
               adjustsFontSizeToFit
               numberOfLines={1}
             >
-              {shownVnd(data, total)}
+              <Rolling value={total} format={(n) => shownVnd(data, n)} />
             </Text>
           </View>
           <View style={styles.heroLine} />

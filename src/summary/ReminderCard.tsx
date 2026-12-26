@@ -1,52 +1,79 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useFinance } from '../finance/FinanceContext';
+import type { NotifyKind } from '../finance/model';
 import { requestNotificationPermission } from '../notifications';
+import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
-import { Button, Card, SectionTitle } from '../ui';
-import { REMINDER_HOUR } from './reminders';
-import { syncReminders } from './schedule';
+import { Badge, Card, Divider, ErrorText, SectionTitle, Toggle, type IconName } from '../ui';
+import { notifyTime } from './reminders';
 
+/** Bật, tắt và chọn giờ cho thông báo tổng kết và ngày hẹn. Đổi xong thì SummaryReminders tự đặt lại. */
 export function ReminderCard() {
   const c = useColors();
-  const { data } = useFinance();
-  const [message, setMessage] = useState<string | null>(null);
+  const { data, update } = useFinance();
+  const [error, setError] = useState<string | null>(null);
 
-  const enable = async () => {
+  const askPermission = async () => {
     try {
-      if (!(await requestNotificationPermission())) {
-        setMessage('Thông báo đang tắt. Hãy bật cho app này trong phần Cài đặt của điện thoại.');
-        return;
-      }
-      if (data) await syncReminders(data);
-      setMessage('Đã bật thông báo tổng kết.');
+      const allowed = await requestNotificationPermission();
+      setError(allowed ? null : 'App chưa được phép gửi thông báo. Hãy bật thông báo trong Cài đặt của điện thoại.');
     } catch {
-      setMessage('Chưa bật được thông báo. Hãy thử lại.');
+      setError('Chưa bật được thông báo. Hãy thử lại.');
     }
   };
+  useEffect(() => void askPermission(), []);
 
+  if (!data) return null;
+  const set = (kind: NotifyKind, time: string) => update((d) => ({ ...d, notify: { ...d.notify, [kind]: time } }));
+  const rows: { kind: NotifyKind; label: string; note: string; icon: IconName; color: string }[] = [
+    { kind: 'week', label: 'Tổng kết tuần', note: data.weekStart === 0 ? 'Thứ bảy' : 'Chủ nhật', icon: 'calendar-week', color: '#1B6CB0' },
+    { kind: 'month', label: 'Tổng kết tháng', note: 'Ngày cuối tháng', icon: 'chart-bar', color: '#6A4BB0' },
+    { kind: 'due', label: 'Ngày hẹn', note: 'Nợ, thẻ, hoá đơn, chuyến đi', icon: 'calendar-clock', color: '#A65A00' },
+  ];
   return (
     <View>
-      <SectionTitle title="Thông báo tổng kết" />
+      <SectionTitle title="Tổng kết và ngày hẹn" />
       <Card>
-        <View style={styles.reminder}>
-          <Text style={[styles.reminderText, { color: c.text }]}>
-            Gửi lúc {REMINDER_HOUR} giờ {data?.weekStart === 0 ? 'thứ Bảy' : 'Chủ nhật'} và {REMINDER_HOUR} giờ ngày cuối tháng.
-          </Text>
-          <Button soft icon="bell" label="Bật thông báo" onPress={enable} />
-          {message && (
-            <Text accessibilityLiveRegion="polite" style={[styles.reminderText, { color: c.text }]}>
-              {message}
-            </Text>
-          )}
-        </View>
+        {rows.map(({ kind, label, note, icon, color }, i) => {
+          const time = notifyTime(data, kind);
+          return (
+            <View key={kind}>
+              {i > 0 && <Divider />}
+              <View style={styles.row}>
+                <Badge icon={icon} color={color} size={36} />
+                <View style={styles.flex}>
+                  <Text style={{ fontSize: 16, color: c.text }}>{label}</Text>
+                  <Text style={{ fontSize: 14, color: c.muted }}>{note}</Text>
+                </View>
+                <Toggle
+                  accessibilityLabel={label}
+                  value={time !== null}
+                  onValueChange={(on) => {
+                    // Bật lại thì về giờ mặc định.
+                    update((d) => ({ ...d, notify: { ...d.notify, [kind]: on ? undefined : 'off' } }));
+                    if (on) askPermission();
+                  }}
+                />
+              </View>
+              {time && (
+                <View style={styles.time}>
+                  <Text style={[styles.flex, { fontSize: 14, color: c.muted }]}>Giờ gửi</Text>
+                  <DateField mode="time" day="2026-01-01" time={time} onDay={() => {}} onTime={(next) => set(kind, next)} />
+                </View>
+              )}
+            </View>
+          );
+        })}
+        <ErrorText>{error}</ErrorText>
       </Card>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  reminder: { paddingVertical: 12, gap: 12 },
-  reminderText: { fontSize: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  time: { flexDirection: 'row', alignItems: 'center', paddingLeft: 48, paddingBottom: 8 },
+  flex: { flex: 1 },
 });

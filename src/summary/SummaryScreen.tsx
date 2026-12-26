@@ -8,7 +8,7 @@ import { useFinance } from '../finance/FinanceContext';
 import {
   balanceAt, entriesOf, familyOf, formatVnd, toDateString, type Category, type FinanceData, type Transaction, type TransactionKind,
 } from '../finance/model';
-import { Press } from '../motion';
+import { Press, Rolling } from '../motion';
 import { DateField } from '../schedule/date-field';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
@@ -133,7 +133,7 @@ export function SummaryScreen() {
           <View style={styles.block}>
             <Text style={[styles.small, styles.heroText]}>Chênh lệch (thu trừ chi)</Text>
             <Text style={[styles.total, styles.heroText]} adjustsFontSizeToFit numberOfLines={1}>
-              {formatVnd(summary.net)}
+              <Rolling value={summary.net} format={formatVnd} />
             </Text>
             <Text style={[styles.small, styles.heroText]}>
               {capitalize(before)}: {formatVnd(previous.net)}
@@ -293,7 +293,7 @@ function CategoryList(props: { title: string; kind: TransactionKind; data: Finan
         ))}
       </Card>
       {picked !== undefined && (
-        <Sheet title={nameOf(picked)} closeLabel="Đóng" onClose={() => setPicked(undefined)}>
+        <Sheet title={nameOf(picked)} onClose={() => setPicked(undefined)}>
           <Text style={[styles.middle, { color: c.muted }]}>{periodName(period)}</Text>
           {parts.length > 1 && (
             <Card>

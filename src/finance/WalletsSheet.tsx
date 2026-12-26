@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { DateField } from '../schedule/date-field';
 import { requestNotificationPermission } from '../notifications';
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
-import { Button, Card, Divider, ErrorText, Sheet, TextButton } from '../ui';
+import { Button, Card, Divider, ErrorText, Sheet, TextButton, Toggle } from '../ui';
 import { useFinance } from './FinanceContext';
 import { CASH, newId, removeWallet, setWallets, toDateString, walletsOf, type Bank, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
@@ -60,10 +60,9 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
     money('Số dư ban đầu', label, opening[id], (value) => setOpening({ ...opening, [id]: value }));
 
   return (
-    <Sheet title="Ví của tôi" closeLabel="Huỷ" onClose={onClose} onSave={save}>
+    <Sheet title="Ví của tôi" onClose={onClose} onSave={save}>
       <Text style={{ fontSize: 14, color: c.muted }}>
-        Số dư ban đầu là số tiền trong ví trước khoản đầu tiên bạn ghi cho ví đó. Mục tiêu tiết kiệm để
-        trống nếu không cần.
+        Số dư ban đầu là số tiền có sẵn trong ví trước khi bạn bắt đầu ghi.
       </Text>
       <ErrorText>{error}</ErrorText>
       <Card>
@@ -98,8 +97,8 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
               <Divider />
               <View style={styles.row}>
                 <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Có ngày chốt sao kê</Text>
-                <Switch
-                  accessibilityLabel={`Có ngày chốt sao kê ${i + 1}`} value={!!b.closeDay} trackColor={{ true: c.accent }}
+                <Toggle
+                  accessibilityLabel={`Có ngày chốt sao kê ${i + 1}`} value={!!b.closeDay}
                   onValueChange={(on) => setBank(b.id, { closeDay: on ? 25 : undefined })}
                 />
               </View>
@@ -121,11 +120,10 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
                 {b.goalDate && (
                   <DateField mode="date" day={b.goalDate} time="00:00" onDay={(goalDate) => setBank(b.id, { goalDate })} onTime={() => {}} />
                 )}
-                <Switch
+                <Toggle
                   accessibilityLabel={`Đặt hạn mục tiêu ${i + 1}`}
                   value={!!b.goalDate}
                   onValueChange={(on) => setBank(b.id, { goalDate: on ? addDays(toDateString(new Date()), 180) : undefined })}
-                  trackColor={{ true: c.accent }}
                 />
               </View>
               <Divider />
@@ -133,7 +131,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
           )}
           <View style={styles.row}>
             <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Thẻ tín dụng</Text>
-            <Switch
+            <Toggle
               accessibilityLabel={`Thẻ tín dụng ${i + 1}`}
               value={b.limit !== undefined}
               onValueChange={(on) => {
@@ -141,17 +139,15 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
                 // Số dư của thẻ là số đang nợ, nên đổi dấu theo.
                 setOpening({ ...opening, [b.id]: on ? 0 - Math.abs(opening[b.id]) : Math.abs(opening[b.id]) });
               }}
-              trackColor={{ true: c.accent }}
             />
           </View>
           <Divider />
           <View style={styles.row}>
             <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Không tính vào tổng tiền</Text>
-            <Switch
+            <Toggle
               accessibilityLabel={`Không tính vào tổng tiền ${i + 1}`}
               value={!!b.excluded}
               onValueChange={(excluded) => setBank(b.id, { excluded })}
-              trackColor={{ true: c.accent }}
             />
           </View>
           <Divider />

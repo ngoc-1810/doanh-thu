@@ -55,7 +55,7 @@ export function ReceiptsSheet({ data, receipts, wallet, eventId, onSaved, onClos
   };
 
   return (
-    <Sheet title={`${drafts.length} hoá đơn`} closeLabel="Quay lại" onClose={onClose}>
+    <Sheet title={`${drafts.length} hoá đơn`} onClose={onClose}>
       {drafts.map((draft, i) => {
         const category = categories.find((x) => x.id === draft.categoryId);
         return (

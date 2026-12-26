@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-nativ
 
 import { addDays } from '../schedule/model';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
+import { CARD_RADIUS, Card, Divider, ErrorText, Fab, FAB_SPACE, IconButton, Screen, SectionTitle, Title } from '../ui';
 import { BudgetCard } from './BudgetCard';
 import { CalendarSheet } from './CalendarSheet';
 import { EntryRow } from './EntryRow';
@@ -17,6 +17,7 @@ import { WalletsCard } from './WalletsCard';
 export function FinanceScreen() {
   const c = useColors();
   const { data, error } = useFinance();
+  const [picking, setPicking] = useState(false);
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState(false);
   const [calendar, setCalendar] = useState(false);
@@ -61,6 +62,7 @@ export function FinanceScreen() {
               right={
                 entries.length > 0 && (
                   <View style={styles.actions}>
+                    <IconButton icon="checkbox-multiple-marked-outline" label="Chọn nhiều khoản" onPress={() => setPicking(true)} />
                     <IconButton icon="calendar-month" label="Xem theo lịch" onPress={() => setCalendar(true)} />
                     <IconButton icon="magnify" label="Tìm, lọc" onPress={() => setSearching(true)} />
                   </View>
@@ -98,6 +100,7 @@ export function FinanceScreen() {
         }}
       />
       <Fab label="Ghi khoản" onPress={() => setAdding(true)} />
+      {picking && <SearchSheet picking data={data} onClose={() => setPicking(false)} />}
       {searching && <SearchSheet data={data} onClose={() => setSearching(false)} />}
       {calendar && <CalendarSheet data={data} onClose={() => setCalendar(false)} />}
       {adding && <EntrySheet data={data} onClose={() => setAdding(false)} />}
@@ -115,6 +118,6 @@ const styles = StyleSheet.create({
   dayText: { fontSize: 14, fontWeight: '600' },
   empty: { fontSize: 14, paddingVertical: 16, textAlign: 'center' },
   entry: { paddingHorizontal: 16 },
-  first: { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 4 },
-  last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20, paddingBottom: 4 },
+  first: { borderTopLeftRadius: CARD_RADIUS, borderTopRightRadius: CARD_RADIUS, borderCurve: 'continuous', paddingTop: 4 },
+  last: { borderBottomLeftRadius: CARD_RADIUS, borderBottomRightRadius: CARD_RADIUS, borderCurve: 'continuous', paddingBottom: 4 },
 });

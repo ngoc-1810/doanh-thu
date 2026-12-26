@@ -26,7 +26,7 @@ test('ngày trả: tháng ngắn lấy ngày cuối, qua ngày thì sang tháng 
 
 test('hiện ở Sắp tới và nhắc lúc 9 giờ; qua 9 giờ ngày trả thì nhắc tháng sau', () => {
   expect(upcoming(data, '2026-12-25')).toMatchObject([{ title: 'Trả nợ thẻ Visa', date: '2026-12-31', amount: 1_500_000, page: 'wallets' }]);
-  const at = (hour: number) => planReminders(data, new Date(2026, 11, 31, hour)).find((r) => r.id === 'summary-card-the')?.at;
+  const at = (hour: number) => planReminders(data, new Date(2026, 11, 31, hour)).find((r) => r.id === 'summary-due-card-the')?.at;
   expect(at(8)).toEqual(new Date(2026, 11, 31, 9));
   expect(at(9)).toEqual(new Date(2027, 0, 31, 9));
 });

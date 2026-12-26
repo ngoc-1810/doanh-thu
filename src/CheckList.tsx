@@ -2,7 +2,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from './motion';
 import { useColors } from './theme';
-import { Card, Divider, Icon, IconButton, TextButton } from './ui';
+import { Card, Divider, IconButton, TextButton, Tick } from './ui';
 
 type Props = {
   /** Tên ô nhập cho trình đọc màn hình và chữ mờ trong ô. */
@@ -49,9 +49,7 @@ export function CheckList({ label, placeholder, text, onText, onAdd, items, onTo
                 onPress={() => onToggle(i)}
                 style={[styles.row, styles.flex]}
               >
-                <View style={[styles.circle, { borderColor: x.done ? c.accent : c.muted }, x.done && { backgroundColor: c.accent }]}>
-                  {x.done && <Icon name="check" color={c.onAccent} size={20} />}
-                </View>
+                <Tick done={x.done} />
                 <Text style={[styles.flex, { fontSize: 16, color: x.done ? c.muted : c.text }, x.done && styles.done]}>{x.name}</Text>
               </Press>
             ) : (
@@ -69,6 +67,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50 },
   input: { fontSize: 16, minHeight: 50 },
-  circle: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   done: { textDecorationLine: 'line-through' },
 });

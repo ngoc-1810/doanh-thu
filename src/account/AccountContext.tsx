@@ -3,35 +3,39 @@ import Storage from 'expo-sqlite/kv-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { applyBackup, parseBackup, type Backup } from '../finance/backup';
+import { parseBackup, type Backup } from '../finance/backup';
 import { useFinance } from '../finance/FinanceContext';
-import { listTasks, onTasksChanged } from '../schedule/store';
+import { applyRecurring, EMPTY_DATA, toDateString } from '../finance/model';
+import { applyTasks, listTasks, onTasksChanged } from '../schedule/store';
+import { syncReminders } from '../schedule/sync';
 import { hasAccounts } from './config';
 import * as firebase from './firebase';
 import type { Profile, Session } from './firebase';
 import { googleUrl, readReturn } from './google';
+import { mergeBackup, toText, withGlobalIds } from './merge';
 import { loadPhoto, syncPhotos } from './photos';
+import { describe, isEmpty } from './plan';
 import { toSheet } from './sheet';
-import { decide, describe, digest, isEmpty } from './plan';
 
 const SESSION_KEY = 'account';
 const SYNC_KEY = 'account-sync';
 const PROFILE_KEY = 'account-profile';
-const WAIT = 3_000; // gộp các thay đổi liền nhau thành một lần lưu
-const RETRY = 60_000;
+const KEPT_KEY = 'account-cat-'; // dữ liệu của tài khoản khác từng dùng trên máy này
+const WAIT = 1_000; // gộp các thay đổi liền nhau thành một lần lưu
+const RETRY = 15_000;
+const LOOK = 5_000; // app đang mở thì cứ 5 giây xem máy khác có đổi gì không
 
-// Lần đồng bộ gần nhất trên máy này. Giữ lại cả khi đăng xuất, để đăng nhập lại cùng tài khoản không phải hỏi.
-type Synced = { uid: string; base: string; digest: string; savedAt: string };
-/** Hai bên đều có dữ liệu khác nhau, phải hỏi người dùng. */
-type Choice = { local: string; remote: string; savedAt: string };
+// Lần đồng bộ gần nhất trên máy này: `base` là time, `text` là dữ liệu lúc đó, để biết mỗi bên đã đổi gì. Bản app cũ không có `text`.
+// Giữ lại cả khi đăng xuất, để đăng nhập lại thì gộp tiếp được.
+type Synced = { uid: string; base: string; text?: string; savedAt: string };
 
 type Account = {
+  ready: boolean; // đã đọc xong máy này có đang đăng nhập không
   session: Session | null;
   profile: Profile | null;
   busy: boolean;
   savedAt: string | null;
   error: string | null;
-  choice: Choice | null;
   signIn: (email: string, password: string, name?: string) => Promise<void>;
   /** Mở Safari để chọn tài khoản Google; đăng nhập xong Safari đưa về app. */
   openGoogle: () => Promise<void>;
@@ -42,8 +46,6 @@ type Account = {
   /** Xoá tài khoản và dữ liệu trên máy chủ. Dữ liệu trong máy vẫn còn. */
   deleteAccount: () => Promise<void>;
   saveProfile: (profile: Profile) => Promise<void>;
-  /** Không có `side` thì tự xét; có thì theo lựa chọn của người dùng. */
-  sync: (side?: 'push' | 'pull') => void;
   /** Ảnh hoá đơn dạng base64; chưa có trên máy thì tải từ tài khoản. */
   loadPhoto: (id: string) => Promise<string | null>;
 };
@@ -52,13 +54,13 @@ const AccountContext = createContext<Account | null>(null);
 
 /** Giữ đăng nhập và tự đồng bộ thu chi, lịch với tài khoản. */
 export function AccountProvider({ children }: { children: ReactNode }) {
-  const { data, update } = useFinance();
+  const { data, update, flush } = useFinance();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [choice, setChoice] = useState<Choice | null>(null);
+  const [ready, setReady] = useState(!hasAccounts());
 
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetExchange, setSheetExchange] = useState<object | null>(null);
@@ -81,7 +83,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     current.current = null;
     setSession(null);
     setProfile(null);
-    setChoice(null);
     Promise.all([Storage.removeItem(SESSION_KEY), Storage.removeItem(PROFILE_KEY)]).catch(console.error);
   };
   const keepProfile = (next: Profile) => {
@@ -91,55 +92,63 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   const snapshot = async (): Promise<Backup> => ({ finance: finance.current!, tasks: await listTasks() });
 
-  const syncNow = async (side?: 'push' | 'pull') => {
+  /** Đưa máy này từ `before` sang `after`. Phần vừa ghi thêm trong lúc chờ mạng được gộp vào, không bị đè. */
+  const apply = async (before: Backup, after: Backup) => {
+    await applyTasks(before.tasks, after.tasks);
+    update((now) => {
+      const merged = mergeBackup({ ...before, tasks: [] }, { finance: now, tasks: [] }, { ...after, tasks: [] });
+      return (finance.current = applyRecurring(merged.finance, toDateString(new Date())));
+    });
+    syncReminders().catch(console.error); // tab Lịch sẽ báo nếu chưa đặt được lời nhắc
+  };
+
+  const syncNow = async (): Promise<void> => {
     const s = current.current;
     if (!s || !finance.current) return;
     const left = () => current.current?.uid !== s.uid; // đã đăng xuất trong lúc chờ mạng
-    const local = await snapshot();
-    const text = JSON.stringify(local);
-    const mark = digest(text);
+    const before = await snapshot();
+    const local = withGlobalIds(before);
+    if (local !== before) await apply(before, local);
+    const text = toText(local);
     const last = synced.current;
     const remote = await firebase.getRemote(s);
     if (!remote && last) await firebase.isVerified(s); // máy khác vừa xoá tài khoản thì dừng ở đây, không lưu lại lên
     if (left()) return;
-    const localEmpty = isEmpty(local);
-    const action = side ?? decide({ base: last?.base, changed: mark !== last?.digest, localEmpty, remote });
 
     const done = async (base: string, of: string, time: string) => {
-      synced.current = { uid: s.uid, base, digest: of, savedAt: time };
+      // Dữ liệu phải nằm trên máy trước mốc này. Ngược lại mà app bị tắt giữa chừng thì lần sau tưởng người dùng đã xoá.
+      await flush();
+      synced.current = { uid: s.uid, base, text: of, savedAt: time };
       setSavedAt(time);
-      setChoice(null);
       await Storage.setItem(SYNC_KEY, JSON.stringify(synced.current));
     };
 
-    if (action === 'ask') {
-      return setChoice({ local: describe(local), remote: remote!.summary, savedAt: remote!.savedAt });
-    }
-    if (action === 'push') {
-      const time = new Date().toISOString();
-      const base = await firebase.push(s, text, { empty: localEmpty, summary: describe(local), savedAt: time }, remote);
-      if (!left()) await done(base, mark, time);
-    } else if (action === 'pull' && remote) {
-      const next = parseBackup(await firebase.pull(s, remote));
-      // Vừa ghi thêm trong lúc tải thì xét lại từ đầu, để không làm mất phần vừa ghi.
+    if (remote && (remote.time !== last?.base || last.text === undefined)) {
+      const theirs = withGlobalIds(parseBackup(await firebase.pull(s, remote)));
       if (left()) return;
-      if (JSON.stringify(await snapshot()) !== text) return schedule(WAIT);
-      finance.current = await applyBackup(next, update);
-      await done(remote.time, digest(JSON.stringify(await snapshot())), remote.savedAt);
-    } else {
-      setChoice(null);
+      const base = last?.text !== undefined ? parseBackup(last.text) : last?.base === remote.time ? theirs : null;
+      await apply(local, !base && isEmpty(local) ? theirs : mergeBackup(base, local, theirs));
+      await done(remote.time, toText(theirs), remote.savedAt);
+      return left() ? undefined : syncNow(); // gửi phần chỉ có ở máy này
     }
-    if (!left()) await syncPhotos(s, finance.current);
+    if (!remote || text !== last?.text) {
+      const time = new Date().toISOString();
+      const base = await firebase.push(s, text, { empty: isEmpty(local), summary: describe(local), savedAt: time }, remote);
+      if (left()) return;
+      await done(base, text, time);
+    }
+    await syncPhotos(s, finance.current);
   };
 
   // Chạy lần lượt, hai lần đồng bộ chồng nhau có thể lấy nhầm bản cũ.
-  const sync = (side?: 'push' | 'pull') => {
+  const sync = () => {
     clearTimeout(timer.current);
+    timer.current = undefined;
     running.current = running.current.then(async () => {
       if (!current.current) return;
       setBusy(true);
       try {
-        await syncNow(side);
+        await syncNow();
         setError(null);
       } catch (e) {
         if (firebase.isExpired(e)) signOut();
@@ -154,9 +163,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => sync(), ms);
   };
-  const latest = useRef({ sync, schedule });
+  /** Chỉ hỏi máy chủ có bản mới không, có thì mới đồng bộ. Lỗi mạng ở đây không cần báo. */
+  const look = async () => {
+    const s = current.current;
+    if (!s || timer.current !== undefined || AppState.currentState !== 'active') return;
+    const remote = await firebase.getRemote(s).catch(() => undefined);
+    if (remote !== undefined && current.current === s && remote?.time !== synced.current?.base) sync();
+  };
+  const latest = useRef({ sync, schedule, look });
   useEffect(() => {
-    latest.current = { sync, schedule };
+    latest.current = { sync, schedule, look };
   });
 
   // Đọc phiên đăng nhập đã lưu trên máy.
@@ -168,7 +184,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         open(JSON.parse(saved), last && JSON.parse(last));
         if (info) setProfile(JSON.parse(info));
       })
-      .catch(console.error); // coi như chưa đăng nhập, dữ liệu trên máy không đổi
+      .catch(console.error) // coi như chưa đăng nhập, dữ liệu trên máy không đổi
+      .finally(() => setReady(true));
   }, []);
 
   useEffect(() => {
@@ -181,16 +198,38 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     const stop = onTasksChanged(() => latest.current.schedule(WAIT));
     // Rời app thì lưu ngay, mở lại thì xem máy khác có lưu gì mới không.
     const app = AppState.addEventListener('change', (state) => state !== 'inactive' && latest.current.sync());
+    const looking = setInterval(() => latest.current.look(), LOOK);
     return () => {
       stop();
       app.remove();
+      clearInterval(looking);
       clearTimeout(timer.current);
     };
   }, [session]);
 
+  /** Người khác đăng nhập trên máy này: cất dữ liệu của người trước, để hai tài khoản không bao giờ lẫn vào nhau. */
+  const changeOwner = async (last: Synced, uid: string): Promise<string | null> => {
+    if (!finance.current) throw new Error('Chưa đọc được dữ liệu trên máy. Hãy đóng app rồi mở lại.');
+    const before = await snapshot();
+    if (!isEmpty(before)) await Storage.setItem(KEPT_KEY + last.uid, JSON.stringify({ ...before, synced: last }));
+    // Lỡ bị tắt giữa chừng thì lần sau gộp như chưa từng đồng bộ, không xoá gì trên tài khoản.
+    await Storage.setItem(SYNC_KEY, JSON.stringify({ uid: last.uid, base: '', savedAt: last.savedAt }));
+    const kept = await Storage.getItem(KEPT_KEY + uid);
+    const mine: Backup & { synced?: Synced } = kept ? JSON.parse(kept) : { finance: EMPTY_DATA, tasks: [] };
+    await applyTasks(before.tasks, mine.tasks);
+    update(() => (finance.current = mine.finance));
+    await flush();
+    const next = mine.synced ? JSON.stringify(mine.synced) : null;
+    await (next ? Storage.setItem(SYNC_KEY, next) : Storage.removeItem(SYNC_KEY));
+    await Storage.removeItem(KEPT_KEY + uid);
+    return next;
+  };
+
   /** from: tên và ảnh để điền vào chỗ còn trống của thông tin cá nhân. */
   const enter = async (s: Session, from: Partial<Profile> = {}) => {
-    const last = await Storage.getItem(SYNC_KEY);
+    await running.current; // lần đồng bộ của tài khoản trước còn dở
+    let last = await Storage.getItem(SYNC_KEY);
+    if (last && JSON.parse(last).uid !== s.uid) last = await changeOwner(JSON.parse(last), s.uid);
     await Storage.setItem(SESSION_KEY, JSON.stringify(s));
     open(s, last && JSON.parse(last));
     try {
@@ -269,7 +308,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   return (
     <AccountContext
-      value={{ session, profile, busy, savedAt, error, choice, signIn, openGoogle, exportSheet, sheet, signOut, deleteAccount, saveProfile, sync, loadPhoto: (id) => loadPhoto(current.current, id) }}
+      value={{ ready, session, profile, busy, savedAt, error, signIn, openGoogle, exportSheet, sheet, signOut, deleteAccount, saveProfile, loadPhoto: (id) => loadPhoto(current.current, id) }}
     >
       {children}
     </AccountContext>

@@ -1,10 +1,13 @@
 import { Tabs } from 'expo-router/js-tabs';
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Platform, type ColorValue } from 'react-native';
+import { Platform, View, type ColorValue } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AccountProvider } from '@/account/AccountContext';
+import { AccountProvider, useAccount } from '@/account/AccountContext';
+import { hasAccounts } from '@/account/config';
+import { SignInScreen } from '@/account/ProfilePage';
 import { FinanceProvider } from '@/finance/FinanceContext';
 import { GLASS, useDuration } from '@/motion';
 import { NotificationHandler } from '@/notifications';
@@ -40,15 +43,31 @@ const TABS = [
 
 export default function RootLayout() {
   return (
-    <AppTheme>
+    <GestureHandlerRootView>
+      <AppTheme>
+        <FinanceProvider>
+          <SummaryReminders />
+          <AccountProvider>
+            <Gate />
+          </AccountProvider>
+        </FinanceProvider>
+      </AppTheme>
+    </GestureHandlerRootView>
+  );
+}
+
+/** Phải đăng nhập mới vào được các tab. Đã đăng nhập từ trước thì mất mạng vẫn vào được. */
+function Gate() {
+  const c = useColors();
+  const { ready, session } = useAccount();
+  if (!ready) return <View style={{ flex: 1, backgroundColor: c.background }} />;
+  if (!session && hasAccounts()) return <SignInScreen />;
+  return (
+    <>
+      <AppTabs />
+      {/* Đứng sau các tab, vì chạm thông báo thì chuyển tab ngay. */}
       {Platform.OS !== 'web' && <NotificationHandler />}
-      <FinanceProvider>
-        <SummaryReminders />
-        <AccountProvider>
-          <AppTabs />
-        </AccountProvider>
-      </FinanceProvider>
-    </AppTheme>
+    </>
   );
 }
 

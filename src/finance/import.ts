@@ -13,7 +13,7 @@ export type Import = {
   duplicates: number; // khoản đã có trong sổ
 };
 
-// Tên cột trong file của Money Lover, Sổ thu chi, app này và các app khác, viết không dấu.
+// Tên cột trong file của các app thu chi thường gặp, viết không dấu.
 const COLUMNS = {
   currency: ['currency', 'tien te', 'don vi tien te', 'loai tien', 'don vi'],
   date: ['ngay', 'date', 'thoi gian', 'time'],

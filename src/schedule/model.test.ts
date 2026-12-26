@@ -154,3 +154,9 @@ test('đếm ngược: gần nhất trước, hôm nay hiện tới hết ngày,
     pin(4, { day: '2026-12-28', doneDays: ['2026-12-28'] }), pin(5, { day: '2020-12-27', repeat: 'yearly' }), { ...once, day: '2026-12-30' },
   ])).toEqual([[2, 0], [5, 1], [1, 15]]);
 });
+
+test('giỗ âm lịch thêm trong tháng nhuận: có ngay hôm đó, các năm sau theo tháng chính', () => {
+  const t: Task = { ...daily, day: '2025-07-25', repeat: 'lunar-yearly' }; // 1/6 nhuận
+  expect(occurrencesOn([t], '2025-07-25')).toHaveLength(1);
+  expect(occurrencesOn([t], '2026-07-14')).toHaveLength(1);
+});

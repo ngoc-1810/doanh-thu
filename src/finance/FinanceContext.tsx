@@ -6,12 +6,15 @@ import { cleanPhotos } from './photo';
 import { applyRecurring, parseSaved, toDateString, type FinanceData } from './model';
 
 const STORAGE_KEY = 'finance';
+const UNSAVED = 'Chưa lưu được thay đổi vào máy. Hãy kiểm tra bộ nhớ còn trống.';
 
 type Finance = {
   data: FinanceData | null; // null khi đang đọc hoặc đọc lỗi
   error: string | null;
   /** Áp dụng thay đổi rồi lưu. Lỗi nhập liệu được ném ra cho form xử lý. */
   update: (change: (data: FinanceData) => FinanceData) => void;
+  /** Chờ mọi thay đổi nằm hẳn trên máy; chưa lưu được thì ném lỗi. */
+  flush: () => Promise<void>;
 };
 
 const FinanceContext = createContext<Finance | null>(null);
@@ -21,6 +24,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const latest = useRef<FinanceData | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
+  const unsaved = useRef(false);
 
   useEffect(() => {
     Storage.getItem(STORAGE_KEY)
@@ -54,11 +58,22 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     // Lưu lần lượt để bản cũ không ghi đè bản mới.
     saving.current = saving.current
       .then(() => Storage.setItem(STORAGE_KEY, JSON.stringify(next)))
-      .then(() => setError(null))
-      .catch(() => setError('Chưa lưu được thay đổi vào máy. Hãy kiểm tra bộ nhớ còn trống.'));
+      .then(() => {
+        unsaved.current = false;
+        setError(null);
+      })
+      .catch(() => {
+        unsaved.current = true;
+        setError(UNSAVED);
+      });
   };
 
-  return <FinanceContext value={{ data, error, update }}>{children}</FinanceContext>;
+  const flush = async () => {
+    await saving.current;
+    if (unsaved.current) throw new Error(UNSAVED);
+  };
+
+  return <FinanceContext value={{ data, error, update, flush }}>{children}</FinanceContext>;
 }
 
 export function useFinance(): Finance {

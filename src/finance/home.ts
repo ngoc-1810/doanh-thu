@@ -2,8 +2,8 @@ import type { FinanceData } from './model';
 
 /** Các mục ở Trang chủ, theo thứ tự có sẵn. Thẻ tổng tiền luôn hiện nên không nằm ở đây. */
 export const HOME_NAME = {
-  tasks: 'Lịch đã hẹn', countdown: 'Đếm ngược', week: 'Chi tuần này', upcoming: 'Sắp tới', recent: 'Vừa ghi',
-  shopping: 'Cần mua',
+  tasks: 'Lịch đã hẹn', trip: 'Chuyến đi', countdown: 'Đếm ngược', upcoming: 'Sắp tới', shopping: 'Cần mua',
+  week: 'Chi tuần này', recent: 'Vừa ghi',
 };
 export type HomeId = keyof typeof HOME_NAME;
 type HomeItem = { id: HomeId; hidden?: boolean };
@@ -18,9 +18,10 @@ export function homeItems(data: FinanceData | null): HomeItem[] {
 export const toggleHome = (data: FinanceData, id: HomeId): FinanceData =>
   ({ ...data, home: homeItems(data).map((x) => (x.id === id ? { id, hidden: !x.hidden } : x)) });
 
-export function moveHomeUp(data: FinanceData, id: HomeId): FinanceData {
-  const home = homeItems(data);
-  const i = home.findIndex((x) => x.id === id);
-  if (i > 0) [home[i - 1], home[i]] = [home[i], home[i - 1]];
+/** Đưa một mục tới vị trí `to`, đếm từ 0. */
+export function moveHome(data: FinanceData, id: HomeId, to: number): FinanceData {
+  const items = homeItems(data);
+  const home = items.filter((x) => x.id !== id);
+  home.splice(Math.max(0, to), 0, items.find((x) => x.id === id)!);
   return { ...data, home };
 }

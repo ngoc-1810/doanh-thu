@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useColors } from '../theme';
-import { Button, Card, ErrorText, TextButton } from '../ui';
+import { Button, Card, Divider, ErrorText, Row, SectionTitle, TextButton } from '../ui';
 import { useFinance } from './FinanceContext';
 import { applyImport, readImport, undoImport, type Import } from './import';
 import { readXlsx } from './xlsx';
@@ -42,50 +42,52 @@ export function ImportCard({ data }: { data: FinanceData }) {
   };
 
   return (
-    <Card>
-      <View style={{ paddingVertical: 12, gap: 12 }}>
-        <Text style={{ fontSize: 14, color: c.muted }}>
-          Đưa khoản cũ từ Money Lover, Sổ thu chi hoặc app khác vào sổ đang mở. Xuất file CSV hoặc Excel từ app đó trước.
-        </Text>
-        <ErrorText>{error}</ErrorText>
-        {plan && (
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.text }}>{describe(plan)}</Text>
-        )}
-        {done && (
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.text }}>
-            Đã nhập {done.transactions.length} khoản. Số dư ví đã đổi theo, nếu lệch thì mở ví và bấm Chỉnh số dư.
-          </Text>
-        )}
-        {plan && plan.transactions.length > 0 ? (
-          <>
-            <Button
-              icon="file-import"
-              label={`Nhập ${plan.transactions.length} khoản`}
-              onPress={() => {
-                update((d) => applyImport(d, plan));
-                setDone(plan);
-                setPlan(null);
-              }}
-            />
-            <View style={{ alignItems: 'center' }}><TextButton label="Không nhập" onPress={() => setPlan(null)} /></View>
-          </>
-        ) : (
-          <Button soft icon="file-import" label="Chọn file CSV hoặc Excel" onPress={pick} />
-        )}
-        {done && (
-          <View style={{ alignItems: 'center' }}>
-            <TextButton
-              danger
-              label="Hoàn tác lần nhập này"
-              onPress={() => {
-                update((d) => undoImport(d, done));
-                setDone(null);
-              }}
-            />
+    <View>
+      <SectionTitle title="Nhập vào sổ" />
+      <Card>
+        <Row label="Chọn file" icon="file-import" color="#1B6CB0" value="CSV, Excel" onPress={pick} />
+        {(error || plan || done) && <Divider />}
+        {(error || plan || done) && (
+          <View style={{ paddingVertical: 12, gap: 12 }}>
+            <ErrorText>{error}</ErrorText>
+            {plan && (
+              <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.text }}>{describe(plan)}</Text>
+            )}
+            {done && (
+              <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, color: c.text }}>
+                Đã nhập {done.transactions.length} khoản. Số dư ví chưa khớp thì sửa bằng Chỉnh số dư.
+              </Text>
+            )}
+            {plan && plan.transactions.length > 0 && (
+              <>
+                <Button
+                  icon="file-import"
+                  label={`Nhập ${plan.transactions.length} khoản`}
+                  onPress={() => {
+                    update((d) => applyImport(d, plan));
+                    setDone(plan);
+                    setPlan(null);
+                  }}
+                />
+                <View style={{ alignItems: 'center' }}><TextButton label="Không nhập" onPress={() => setPlan(null)} /></View>
+              </>
+            )}
+            {done && (
+              <View style={{ alignItems: 'center' }}>
+                <TextButton
+                  danger
+                  label="Hoàn tác lần nhập này"
+                  onPress={() => {
+                    update((d) => undoImport(d, done));
+                    setDone(null);
+                  }}
+                />
+              </View>
+            )}
           </View>
         )}
-      </View>
-    </Card>
+      </Card>
+    </View>
   );
 }
 

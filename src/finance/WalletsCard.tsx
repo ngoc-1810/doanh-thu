@@ -104,7 +104,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
   const due = wallet.closeDay ? cardDues(data, toDateString(new Date())).find((x) => x.id === wallet.id) : undefined;
   const entries = searchEntries(data, '', { wallet: wallet.id });
   return (
-    <Sheet title={wallet.name} closeLabel="Đóng" onClose={props.onClose}>
+    <Sheet title={wallet.name} onClose={props.onClose}>
       <Card>
         <Text style={[styles.hint, { color: c.muted }]}>{limit && owed ? 'Đang nợ thẻ' : 'Số dư'}</Text>
         <Text style={[styles.actual, { color: balance < 0 ? c.danger : c.text }]} adjustsFontSizeToFit numberOfLines={1}>
@@ -155,7 +155,7 @@ function BalanceSheet({ wallet, balance, onClose }: { wallet: Bank; balance: num
     }
   };
   return (
-    <Sheet title={wallet.name} closeLabel="Huỷ" onClose={onClose} onSave={save}>
+    <Sheet title={wallet.name} onClose={onClose} onSave={save}>
       <ErrorText>{error}</ErrorText>
       <Card>
         <Text style={[styles.hint, { color: c.muted }]}>{label}</Text>
