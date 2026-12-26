@@ -160,6 +160,10 @@ export default function LichScreen() {
         else await addTask(input);
         saved();
       }}
+      onCopy={async (input) => {
+        await addTask(input);
+        saved();
+      }}
       onDelete={
         !('id' in editing)
           ? undefined
