@@ -2,6 +2,13 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Ngoại tệ, nhắc nợ mọi sổ, 26/12/2026
+
+- Khi ghi khoản, bấm phím $ để nhập bằng USD, EUR, JPY, KRW, THB hoặc CNY. App đổi ra đồng theo tỷ giá bạn nhập và nhớ cho lần sau.
+- Hẹn trả nợ được nhắc ở mọi sổ, không chỉ sổ đang mở.
+- Cài đặt có thêm tháng đầu năm và loại mở sẵn (Chi hoặc Thu) khi ghi khoản.
+- Sửa lỗi bấm Bật thông báo thì lời nhắc tổng kết bỏ qua ngày đầu tháng và đầu tuần đã chọn.
+
 ## Nhiều sổ thu chi, 26/12/2026
 
 - Tài khoản có mục Sổ thu chi: tạo nhiều sổ tách riêng, ví dụ cá nhân và cửa hàng. Mỗi sổ có ví, khoản, ngân sách, vay nợ và chuyến đi riêng. Dữ liệu đang có nằm trong Sổ chính.

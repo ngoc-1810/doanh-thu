@@ -19,7 +19,7 @@ export function ReminderCard() {
         setMessage('Thông báo đang tắt. Hãy bật cho app này trong phần Cài đặt của điện thoại.');
         return;
       }
-      await syncReminders(data?.transactions ?? [], data?.debts);
+      if (data) await syncReminders(data);
       setMessage('Đã bật thông báo tổng kết.');
     } catch {
       setMessage('Chưa bật được thông báo. Hãy thử lại.');
@@ -32,7 +32,7 @@ export function ReminderCard() {
       <Card>
         <View style={styles.reminder}>
           <Text style={[styles.reminderText, { color: c.text }]}>
-            Gửi lúc {REMINDER_HOUR} giờ Chủ nhật và {REMINDER_HOUR} giờ ngày cuối tháng.
+            Gửi lúc {REMINDER_HOUR} giờ {data?.weekStart === 0 ? 'thứ Bảy' : 'Chủ nhật'} và {REMINDER_HOUR} giờ ngày cuối tháng.
           </Text>
           <Button soft icon="bell" label="Bật thông báo" onPress={enable} />
           {message && (

@@ -109,7 +109,7 @@ export function SummaryScreen() {
             <IconButton icon="chevron-left" label={`Xem ${KIND_NAME[kind]} trước`} onPress={() => move(-1)} />
             <View style={styles.flex}>
               <Text style={[styles.periodName, { color: c.text }]}>{periodName(period)}</Text>
-              {kind !== 'week' && !period.from.endsWith('-01') && (
+              {kind !== 'week' && !period.from.endsWith(kind === 'year' ? '-01-01' : '-01') && (
                 <Text style={[styles.middle, { color: c.muted }]}>{dates(period)}</Text>
               )}
               {period.from <= today && today <= period.to && (

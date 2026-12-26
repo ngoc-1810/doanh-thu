@@ -142,7 +142,7 @@ export default function TrangChuScreen() {
         )}
       </ScrollView>
       {data && <Fab label="Ghi khoản" onPress={() => setAdding(true)} />}
-      {data && adding && <EntrySheet data={data} initialKind="expense" onClose={() => setAdding(false)} />}
+      {data && adding && <EntrySheet data={data} onClose={() => setAdding(false)} />}
     </Screen>
   );
 }
