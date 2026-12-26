@@ -119,7 +119,7 @@ export function rollUp(spends: CategorySpend[], categories: Category[]): Categor
 }
 
 export const categoryName = (categories: Category[], id: string | null, income: boolean) =>
-  categories.find((x) => x.id === id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xóa');
+  categories.find((x) => x.id === id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xoá');
 
 /** Bản chữ của tổng kết để gửi qua tin nhắn. */
 export function summaryText(title: string, summary: Summary, categories: Category[]): string {

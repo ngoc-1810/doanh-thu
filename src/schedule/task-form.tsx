@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { CheckList } from '../CheckList';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Icon, Segmented, Sheet, TextButton, Toggle } from '../ui';
+import { Card, ConfirmButton, Divider, ErrorText, Icon, Segmented, Sheet, TextButton, Toggle } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker, useKinds } from './kinds';
 import { lunarOf } from './lunar';
@@ -12,6 +12,7 @@ import { addDays, repeatName, skipDay, stepDone, stepsOf, stepsText, toDate, toD
 import { readTask, type QuickTask } from './quick';
 import type { TaskInput } from './store';
 import { WEEKDAYS } from './WeekSheet';
+import { KEEP_DAYS } from '../finance/trash';
 
 type Props = {
   initial: TaskInput;
@@ -61,7 +62,6 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
   const [moved, setMoved] = useState<Day>(); // đang dời buổi này sang ngày khác
   const [copied, setCopied] = useState(false); // đang chép thành việc mới
   const [error, setError] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const text = { color: c.text, fontSize: 16 };
 
@@ -300,7 +300,7 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
       <ErrorText>{error}</ErrorText>
       {onDelete && !moved && !copied && (
         <View style={{ alignItems: 'center' }}>
-          {onCopy && !confirming && (
+          {onCopy && (
             <TextButton
               label="Chép thành việc mới"
               onPress={() => {
@@ -311,17 +311,12 @@ export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Pro
               }}
             />
           )}
-          <TextButton
-            danger
+          <ConfirmButton
+            label="Xoá việc"
+            title={initial.repeat === 'none' ? 'Xoá việc này?' : 'Xoá việc này ở mọi ngày?'}
+            text={`Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
             disabled={busy}
-            onPress={() => (confirming ? run(onDelete) : setConfirming(true))}
-            label={
-              !confirming
-                ? 'Xóa việc'
-                : initial.repeat !== 'none'
-                  ? 'Bấm lần nữa để xóa việc này ở mọi ngày'
-                  : 'Bấm lần nữa để xóa'
-            }
+            onConfirm={() => run(onDelete)}
           />
         </View>
       )}

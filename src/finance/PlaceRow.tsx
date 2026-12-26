@@ -34,7 +34,7 @@ export function PlaceRow({ place, onPlace, people, onPeople }: Props) {
       <Row
         label="Ở đâu, với ai"
         icon="map-marker"
-        color="#A8442A"
+        color="#A8432F"
         value={open ? undefined : [place, people].filter((x) => x.trim()).join(' · ') || 'Không'}
         expanded={open}
         onPress={() => setOpen(!open)}

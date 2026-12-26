@@ -5,7 +5,7 @@ import { DateField } from '../schedule/date-field';
 import { periodOf } from '../summary/period';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Card, Divider, Icon, OptionRow, Segmented, Sheet, TextButton, type IconName } from '../ui';
+import { Card, ConfirmButton, Divider, Icon, OptionRow, Segmented, Sheet, TextButton, type IconName } from '../ui';
 import { lookOf } from './category-look';
 import { EntryRow } from './EntryRow';
 import { walletIcon } from './EntrySheet';
@@ -13,6 +13,7 @@ import { useFinance } from './FinanceContext';
 import {
   allWallets, editEntries, entriesOf, formatVnd, inTree, deleteEntries, restoreEntries, searchEntries, walletsOf, type Category, type Entry, type FinanceData,
 } from './model';
+import { KEEP_DAYS } from './trash';
 
 const LIMIT = 100;
 const TIMES = [
@@ -35,7 +36,6 @@ export function SearchSheet({ data, picking, onClose }: { data: FinanceData; pic
   const [open, setOpen] = useState<string | null>(null);
   const { update } = useFinance();
   const [picked, setPicked] = useState<ReadonlySet<string> | null>(picking ? new Set() : null); // null: không ở chế độ chọn nhiều
-  const [confirming, setConfirming] = useState(false);
   const [undo, setUndo] = useState<{ text: string; before: Entry[] } | null>(null);
 
   const range: { from?: string; to?: string } =
@@ -50,7 +50,6 @@ export function SearchSheet({ data, picking, onClose }: { data: FinanceData; pic
   const chosen = picked ? found.filter((t) => picked.has(t.id)) : [];
   const pick = (ids: Iterable<string>) => {
     setPicked(new Set(ids));
-    setConfirming(false);
   };
   const toggle = (id: string) => {
     setPicked((old) => {
@@ -58,7 +57,6 @@ export function SearchSheet({ data, picking, onClose }: { data: FinanceData; pic
       if (!next.delete(id)) next.add(id);
       return next;
     });
-    setConfirming(false);
   };
   const apply = (verb: string, change: (d: FinanceData, ids: ReadonlySet<string>) => FinanceData) => {
     const ids = new Set(chosen.map((t) => t.id));
@@ -133,20 +131,19 @@ export function SearchSheet({ data, picking, onClose }: { data: FinanceData; pic
       onClose={onClose}
       footer={chosen.length > 0 && (
         <View style={[styles.actions, { alignItems: 'center' }]}>
-          {confirming
-            ? <TextButton label="Không xoá" onPress={() => setConfirming(false)} />
-            : <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Đã chọn {chosen.length} khoản</Text>}
-          <TextButton
-            danger
-            label={confirming ? `Đồng ý xoá ${chosen.length} khoản` : `Xoá ${chosen.length} khoản`}
-            onPress={() => (confirming ? apply('Đã xoá', deleteEntries) : setConfirming(true))}
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: '600', color: c.text }}>Đã chọn {chosen.length} khoản</Text>
+          <ConfirmButton
+            label={`Xoá ${chosen.length} khoản`}
+            title={`Xoá ${chosen.length} khoản?`}
+            text={`Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+            onConfirm={() => apply('Đã xoá', (d, ids) => deleteEntries(d, ids))}
           />
         </View>
       )}
     >
       <TextInput
         style={{
-          minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16,
+          minHeight: 48, borderRadius: 14, paddingHorizontal: 14, fontSize: 16,
           backgroundColor: c.card, color: c.text,
         }}
         accessibilityLabel="Tìm khoản đã ghi"

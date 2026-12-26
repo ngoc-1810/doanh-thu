@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
   list: { gap: 8, paddingBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   flex: { flex: 1, minWidth: 0, fontSize: 16 },
-  input: { width: 120, minHeight: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, textAlign: 'right' },
+  input: { width: 120, minHeight: 44, borderRadius: 14, paddingHorizontal: 12, fontSize: 16, textAlign: 'right' },
   unit: { fontSize: 14, width: 34 },
 });

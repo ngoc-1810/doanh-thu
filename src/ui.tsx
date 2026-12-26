@@ -2,7 +2,7 @@ import {
   MaterialDesignIcons, type MaterialDesignIconsIconName,
 } from '@react-native-vector-icons/material-design-icons';
 import { GlassView } from 'expo-glass-effect';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, type SwitchProps, Text, useWindowDimensions, View,
   type ColorValue, type StyleProp, type ViewStyle,
@@ -216,7 +216,7 @@ type ButtonProps = {
   label: string; onPress: () => void; icon?: IconName; disabled?: boolean;
 };
 
-export function Button({ soft, ...props }: ButtonProps & { soft?: boolean }) {
+export function Button({ soft, danger, ...props }: ButtonProps & { soft?: boolean; danger?: boolean }) {
   const c = useColors();
   const color = soft ? c.accent : c.onAccent;
   return (
@@ -226,7 +226,7 @@ export function Button({ soft, ...props }: ButtonProps & { soft?: boolean }) {
       onPress={props.onPress}
       style={[
         styles.button,
-        soft ? { backgroundColor: c.tint } : c.fill,
+        soft ? { backgroundColor: c.tint } : danger ? { backgroundColor: c.danger } : c.fill,
         { opacity: props.disabled ? 0.6 : 1 },
       ]}
     >
@@ -248,6 +248,51 @@ export function TextButton(props: ButtonProps & { danger?: boolean }) {
       <Text style={[styles.link, { color: props.danger ? c.danger : c.accent }]}>{props.label}</Text>
     </Press>
   );
+}
+
+type ConfirmProps = {
+  label: string; title: string; text?: string; action?: string; icon?: IconName; disabled?: boolean; onConfirm: () => void;
+};
+
+/** Nút đỏ cho việc xoá, dừng, đăng xuất: chạm thì hiện popup giữa màn hình, đồng ý mới làm. */
+export function ConfirmButton({ label, title, text, action = 'Xoá', icon = 'delete', disabled, onConfirm }: ConfirmProps) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  return (
+    <>
+      <TextButton danger label={label} disabled={disabled} onPress={() => { tap(); setOpen(true); }} />
+      <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
+        <View style={styles.popupCover}>
+          <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+          <PopupBox>
+            <Badge icon={icon} color="#C2352A" size={64} />
+            <Text accessibilityRole="header" style={[styles.popupTitle, { color: c.text }]}>{title}</Text>
+            {text && <Text style={[styles.popupText, { color: c.muted }]}>{text}</Text>}
+            <View style={styles.popupButtons}>
+              <View style={styles.flex}><Button soft label="Giữ lại" onPress={close} /></View>
+              <View style={styles.flex}>
+                <Button
+                  danger
+                  label={action}
+                  onPress={() => {
+                    close();
+                    // Đợi popup đóng hẳn: iPhone đóng hai lớp cùng lúc thì màn hình có thể kẹt.
+                    setTimeout(onConfirm, 320);
+                  }}
+                />
+              </View>
+            </View>
+          </PopupBox>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** Khung popup, nảy ra mỗi lần mở. */
+function PopupBox({ children }: { children: ReactNode }) {
+  return <Animated.View accessibilityViewIsModal style={[styles.popup, useColors().panel, usePop()]}>{children}</Animated.View>;
 }
 
 export function IconButton(props: ButtonProps & { icon: IconName }) {
@@ -525,6 +570,11 @@ const styles = StyleSheet.create({
   hero: { borderRadius: 28, borderCurve: 'continuous', paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
   bubble: { position: 'absolute', backgroundColor: 'rgba(255, 255, 255, 0.1)', backgroundImage: 'linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0))' },
   track: { height: 10, borderRadius: 5, overflow: 'hidden' },
+  popupCover: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  popup: { width: '100%', maxWidth: 360, alignItems: 'center', gap: 10, borderRadius: 32, borderCurve: 'continuous', padding: 20, paddingTop: 26 },
+  popupTitle: { fontSize: 18, fontWeight: '800', textAlign: 'center' },
+  popupText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  popupButtons: { flexDirection: 'row', gap: 10, marginTop: 10, alignSelf: 'stretch' },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 22 },
   section: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,

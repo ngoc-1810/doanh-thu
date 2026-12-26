@@ -75,7 +75,7 @@ export function Donut({ title, items }: { title: string; items: Slice[] }) {
         {slices.map((x) => (
           <View key={x.name} style={styles.item}>
             <View style={[styles.dot, { backgroundColor: x.color }]} />
-            <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: c.text }}>{x.name}</Text>
+            <Text numberOfLines={2} style={{ flex: 1, fontSize: 14, color: c.text }}>{x.name}</Text>
             <Text style={{ fontSize: 14, fontWeight: '600', color: c.text }}>{Math.round((x.amount / total) * 100)}%</Text>
           </View>
         ))}

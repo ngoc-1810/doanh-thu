@@ -1,3 +1,4 @@
+import { readImport } from './import';
 import { toCsv } from './export';
 import { addDebt, addTransaction, addTransfer, EMPTY_DATA } from './model';
 
@@ -13,4 +14,13 @@ test('CSV có đủ thu chi, chuyển tiền, vay nợ; dấu ngoặc kép và d
       '"02/01/2026","Chuyển tiền","Chuyển tiền","Tiền mặt → Tài khoản","10000","","","",""\r\n' +
       '"01/01/2026","Vay nợ","Đi vay: Nam","Tiền mặt","20000","","","",""\r\n',
   );
+});
+
+test('chữ có thể thành công thức trong Excel bị chặn, nhập lại vẫn đúng chữ cũ', () => {
+  const notes = ['=1+1', '+84', '-5', '@a', '\t=1+1'];
+  const csv = toCsv({ ...EMPTY_DATA, transactions: notes.map((note, i) => ({
+    id: String(i), kind: 'expense' as const, amount: 1000 + i, wallet: 'cash', categoryId: EMPTY_DATA.categories[0].id, note, date: '2026-01-01',
+  })) });
+  for (const note of notes) expect(csv).toContain(`"'${note}"`);
+  expect(readImport(EMPTY_DATA, csv).transactions.map((t) => t.note).sort()).toEqual(notes.map((x) => x.trim()).sort());
 });

@@ -6,13 +6,14 @@ import { toDate, validateTask } from '../schedule/model';
 import { addTask, deleteTask } from '../schedule/store';
 import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, IconButton, Segmented, Sheet, TextButton, Toggle } from '../ui';
+import { Badge, Button, Card, ConfirmButton, Divider, ErrorText, IconButton, Segmented, Sheet, TextButton, Toggle } from '../ui';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import { formatVnd, PLAN_TYPES, type Event, type PlanItem } from './model';
 import { MoneyInput } from './MoneyInput';
 import { currentPlace } from './place';
 import { costOf, mapUrls, perPerson, PLAN_LOOK, planTask, removePlanItem, savePlanItem, splitPlace } from './trip';
+import { KEEP_DAYS } from './trash';
 
 const TYPES = PLAN_TYPES.map((value) => ({ value, label: PLAN_LOOK[value].label }));
 
@@ -43,7 +44,6 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
   const place = `${address.trim()} ${link}`.trim();
   // shortcut: việc bị xoá bên tab Lịch thì ở đây vẫn hiện bật, tắt rồi bật lại là có; đọc lại Lịch khi có người gặp.
   const [remind, setRemind] = useState(initial.taskId !== undefined);
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const edit = (change: Partial<PlanItem>) => {
@@ -209,7 +209,6 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
           </>
         )}
       </Card>
-      <Button label="Lưu vào kế hoạch" onPress={save} disabled={busy} />
       {!isNew && <Button soft icon="cash-minus" label="Ghi khoản chi thật" onPress={() => setPaying(true)} />}
       {paying && data && (
         <EntrySheet
@@ -223,24 +222,18 @@ export function PlanItemSheet({ event, initial, isNew, onClose }: {
       )}
       {!isNew && (
         <View style={styles.maps}>
-          {confirming ? (
-            <>
-              <TextButton
-                danger
-                label="Xoá"
-                disabled={busy}
-                onPress={() =>
-                  run(async () => {
-                    update((d) => removePlanItem(d, event.id, item.id));
-                    await forgetTasks([initial]);
-                  })
-                }
-              />
-              <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
-            </>
-          ) : (
-            <TextButton danger label="Xoá khỏi kế hoạch" onPress={() => setConfirming(true)} />
-          )}
+          <ConfirmButton
+            label="Xoá khỏi kế hoạch"
+            title="Xoá khỏi kế hoạch?"
+            text={`Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+            disabled={busy}
+            onConfirm={() =>
+              run(async () => {
+                update((d) => removePlanItem(d, event.id, item.id));
+                await forgetTasks([initial]);
+              })
+            }
+          />
         </View>
       )}
     </Sheet>

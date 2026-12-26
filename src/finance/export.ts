@@ -24,8 +24,8 @@ export function toRows(data: FinanceData): (string | number)[][] {
 
 /** Mọi khoản đã ghi dưới dạng CSV, mở được bằng Excel và Google Sheets. */
 export function toCsv(data: FinanceData): string {
-  // Chữ mở đầu bằng = + - @ thì Excel chạy như công thức, nên thêm dấu nháy; lúc nhập lại sẽ bỏ.
-  const safe = (x: string | number) => (typeof x === 'string' ? x.replace(/^(?=[=+\-@])/, "'") : String(x));
+  // Chữ mở đầu bằng = + - @ hoặc dấu tab thì Excel chạy như công thức, nên thêm dấu nháy; lúc nhập lại sẽ bỏ.
+  const safe = (x: string | number) => (typeof x === 'string' ? x.replace(/^(?=[=+\-@\t\r])/, "'") : String(x));
   const rows = toRows(data).map(([date, ...rest]) => [formatDate(date as string), ...rest.map(safe)]);
   const cell = (text: string) => `"${text.replace(/"/g, '""')}"`;
   // Ký tự đầu báo cho Excel biết file dùng UTF-8, thiếu nó thì chữ có dấu bị lỗi.

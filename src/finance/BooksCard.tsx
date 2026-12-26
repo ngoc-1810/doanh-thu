@@ -5,7 +5,7 @@ import { periodOf } from '../summary/period';
 import { totals } from '../summary/summary';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, TextButton } from '../ui';
+import { Badge, Button, Card, ConfirmButton, Divider, ErrorText, Icon, IconButton, TextButton } from '../ui';
 import { KEEP_DAYS } from './trash';
 import { addBook, booksOf, current, openBook, removeBook, renameBook } from './books';
 import { BookTransfer } from './BookTransfer';
@@ -105,7 +105,6 @@ function BookEditor(props: { book?: Book; onSave: (name: string) => void; onRemo
   const c = useColors();
   const { book, onRemove, onDone } = props;
   const [name, setName] = useState(book?.name ?? '');
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
@@ -115,26 +114,6 @@ function BookEditor(props: { book?: Book; onSave: (name: string) => void; onRemo
       setError((e as Error).message);
     }
   };
-  if (confirming) {
-    return (
-      <View style={styles.editor}>
-        <Text style={{ fontSize: 14, color: c.danger }}>
-          Xoá sổ "{book!.name}" cùng {entriesOf(book!.data).length} khoản, ví, vay nợ và chuyến đi trong sổ? Lấy lại được trong Thùng rác {KEEP_DAYS} ngày.
-        </Text>
-        <View style={styles.actions}>
-          <TextButton label="Không xoá" onPress={() => setConfirming(false)} />
-          <TextButton
-            danger
-            label="Xoá sổ"
-            onPress={() => {
-              onRemove!();
-              onDone();
-            }}
-          />
-        </View>
-      </View>
-    );
-  }
   return (
     <View style={styles.editor}>
       <TextInput
@@ -152,7 +131,18 @@ function BookEditor(props: { book?: Book; onSave: (name: string) => void; onRemo
       <Button label={book ? 'Lưu tên sổ' : 'Tạo và mở sổ'} onPress={save} />
       <View style={styles.actions}>
         <TextButton label="Huỷ" onPress={onDone} />
-        {onRemove && <TextButton danger label="Xoá sổ này" onPress={() => setConfirming(true)} />}
+        {onRemove && (
+          <ConfirmButton
+            label="Xoá sổ này"
+            title={`Xoá sổ "${book!.name}"?`}
+            text={`Xoá cả ${entriesOf(book!.data).length} khoản, ví, vay nợ và chuyến đi trong sổ. Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+            action="Xoá sổ"
+            onConfirm={() => {
+              onRemove();
+              onDone();
+            }}
+          />
+        )}
       </View>
     </View>
   );
@@ -164,6 +154,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
   total: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', alignContent: 'center', columnGap: 12, minHeight: 48 },
   editor: { paddingVertical: 12, gap: 12 },
-  input: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, fontSize: 16 },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
 });

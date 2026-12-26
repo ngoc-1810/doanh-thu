@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
   cell: { width: WEEK_CELL },
   weekday: { textAlign: 'center', fontSize: 12, fontWeight: '700', paddingBottom: 6 },
   day: { minHeight: 58, paddingVertical: 3, alignItems: 'center', gap: 2, borderRadius: 16, borderCurve: 'continuous' },
-  outside: { opacity: 0.35 },
+  outside: { opacity: 0.5 },
   number: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
 });

@@ -66,7 +66,7 @@ export function ReminderCard() {
             </View>
           );
         })}
-        <ErrorText>{error}</ErrorText>
+        {error && <View style={{ paddingBottom: 12 }}><ErrorText>{error}</ErrorText></View>}
       </Card>
     </View>
   );

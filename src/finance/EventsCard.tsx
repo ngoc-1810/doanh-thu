@@ -6,7 +6,10 @@ import { addDays, toDate } from '../schedule/model';
 import { notifyTime } from '../summary/reminders';
 import { SwipeToDelete } from '../SwipeToDelete';
 import { useColors } from '../theme';
-import { Badge, Button, Card, Divider, Empty, ErrorText, Icon, IconButton, Row, SectionTitle, Sheet, TextButton, Toggle } from '../ui';
+import {
+  Badge, Button, Card, ConfirmButton, Divider, Empty, ErrorText, Icon, IconButton,
+  Row, SectionTitle, Sheet, TextButton, Toggle,
+} from '../ui';
 import { EntryRow } from './EntryRow';
 import { EntrySheet } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -16,6 +19,7 @@ import {
 import { PackingSheet } from './PackingSheet';
 import { forgetTasks, openMap, PlanItemSheet } from './PlanItemSheet';
 import { SharesSheet } from './SharesSheet';
+import { KEEP_DAYS } from './trash';
 import { autoTripName, costOf, editEvent, perPerson, PLAN_LOOK, planOf, removePlanItem, splitPlace, tripDates, tripText } from './trip';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
@@ -86,7 +90,6 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
   const c = useColors();
   const { update } = useFinance();
   const [name, setName] = useState(event.name);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entries = entriesIn(data, event.id);
   const { expense, income } = totals(data, event.id);
@@ -270,32 +273,23 @@ function EventSheet({ event, data, onClose }: { event: Event; data: FinanceData;
         ))}
       </Card>
       <View style={styles.actions}>
-        {confirming ? (
-          <>
-            <Text style={{ fontSize: 14, color: c.text }}>Xoá cả kế hoạch? Các khoản đã ghi vẫn giữ nguyên.</Text>
-            <TextButton
-              danger
-              label="Xoá"
-              onPress={() => {
-                update((d) => removeEvent(d, event.id));
-                forgetTasks(event.plan ?? []).catch(() => {}); // lần mở Lịch sau tự đặt lại lời nhắc
-                onClose();
-              }}
-            />
-            <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
-          </>
-        ) : (
-          <>
-            {days.length > 0 && (
-              <TextButton
-                label="Gửi kế hoạch"
-                onPress={() => Share.share({ message: tripText(event) }).catch(() => setError('Máy này chưa gửi được.'))}
-              />
-            )}
-            <TextButton label={event.ended ? 'Mở lại' : 'Kết thúc'} onPress={() => save({ ended: !event.ended })} />
-            <TextButton danger label="Xoá" onPress={() => setConfirming(true)} />
-          </>
+        {days.length > 0 && (
+          <TextButton
+            label="Gửi kế hoạch"
+            onPress={() => Share.share({ message: tripText(event) }).catch(() => setError('Máy này chưa gửi được.'))}
+          />
         )}
+        <TextButton label={event.ended ? 'Mở lại' : 'Kết thúc'} onPress={() => save({ ended: !event.ended })} />
+        <ConfirmButton
+          label="Xoá"
+          title="Xoá chuyến đi này?"
+          text={`Các khoản đã ghi vẫn giữ nguyên. Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+          onConfirm={() => {
+            update((d) => removeEvent(d, event.id));
+            forgetTasks(event.plan ?? []).catch(() => {}); // lần mở Lịch sau tự đặt lại lời nhắc
+            onClose();
+          }}
+        />
       </View>
       {opened === 'packing' && <PackingSheet event={event} onClose={() => setOpened(null)} />}
       {opened === 'shares' && <SharesSheet event={event} spent={expense} onClose={() => setOpened(null)} />}

@@ -27,7 +27,7 @@ jobs:
       # Mã nền tảng của app đang cài trên máy người dùng. Khác mã này thì app không bao giờ nhận được bản mới.
       - name: Kiểm tra app đang cài nhận được bản này
         run: |
-          for app in ios=850340b59ceabc7f8ada20cbab082f6c8535beeb android=1b63c2fc257da919309eecc1576a6950a034f1ad; do
+          for app in ios=0c4bcd85f0a21c5ebbf64185bce28edc968e5d59 android=2565c44d12e34969733deeb9b1ce8a3241984f51; do
             now=$(npx expo-updates runtimeversion:resolve --platform "${app%%=*}" | jq -r .runtimeVersion)
             [ "$now" = "${app#*=}" ] || { echo "::error::Phần gốc ${app%%=*} đã đổi, app đang cài sẽ không nhận được bản này."; exit 1; }
           done

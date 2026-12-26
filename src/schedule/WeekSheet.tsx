@@ -30,7 +30,7 @@ export function WeekSheet(props: {
         </View>
         <IconButton icon="chevron-right" label="Tuần sau" onPress={() => setFirst(addDays(first, 7))} />
       </View>
-      {busy.length === 0 && <Empty icon="calendar-blank" color="#1B6CB0">Tuần này chưa có việc nào.</Empty>}
+      {busy.length === 0 && <Card><Empty icon="calendar-blank" color="#1B6CB0">Tuần này chưa có việc nào.</Empty></Card>}
       {busy.map(({ day, list }) => (
         <View key={day}>
           <SectionTitle title={`${WEEKDAYS[toDate(day).getDay()]}, ${short(day)}${day === today ? ' · Hôm nay' : ''}`} />

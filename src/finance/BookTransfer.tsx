@@ -62,6 +62,6 @@ export function BookTransfer({ data, onDone }: { data: FinanceData; onDone: () =
 const styles = StyleSheet.create({
   form: { paddingVertical: 12, gap: 12 },
   label: { fontSize: 14 },
-  input: { minHeight: 56, borderRadius: 10, paddingHorizontal: 14, fontSize: 26, fontWeight: '700' },
+  input: { minHeight: 56, borderRadius: 14, paddingHorizontal: 14, fontSize: 26, fontWeight: '700' },
   cancel: { alignItems: 'center' },
 });

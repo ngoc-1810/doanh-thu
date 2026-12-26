@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 60 },
   flex: { flex: 1, minWidth: 0 },
   text: { fontSize: 16 },
-  input: { width: 80, minHeight: 44, borderRadius: 10, paddingHorizontal: 12, fontSize: 16, textAlign: 'right' },
+  input: { width: 80, minHeight: 44, borderRadius: 14, paddingHorizontal: 12, fontSize: 16, textAlign: 'right' },
   wide: { width: 140 },
   unit: { fontSize: 14, width: 48 },
   amount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },

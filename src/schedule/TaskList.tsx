@@ -21,7 +21,7 @@ export function TaskList(props: { tasks: Task[]; now: Date; onPick: (task: Task)
   return (
     <Sheet title="Mọi việc" onClose={props.onClose}>
       <TextInput
-        style={{ minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16, backgroundColor: c.card, color: c.text }}
+        style={{ minHeight: 48, borderRadius: 14, paddingHorizontal: 14, fontSize: 16, backgroundColor: c.card, color: c.text }}
         accessibilityLabel="Tìm việc"
         placeholder="Tìm theo tên hoặc ghi chú"
         placeholderTextColor={c.muted}

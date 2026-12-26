@@ -4,7 +4,10 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { DateField } from '../schedule/date-field';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, Empty, ErrorText, OptionRow, Row, Segmented, Sheet, TextButton, Toggle, type IconName } from '../ui';
+import {
+  Badge, Card, ConfirmButton, Divider, Empty, ErrorText, OptionRow, Row, Segmented,
+  Sheet, TextButton, Toggle, type IconName,
+} from '../ui';
 import { lookOf } from './category-look';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
@@ -12,6 +15,7 @@ import {
   describeEntry, editRecurring, formatDate, formatVnd, nextBill, stopRecurring, toDateString, walletsOf, type Every, type FinanceData, type Recurring,
 } from './model';
 import { MoneyInput } from './MoneyInput';
+import { KEEP_DAYS } from './trash';
 
 const EVERY_NAME: Record<Every, string> = { week: 'Mỗi tuần', month: 'Mỗi tháng', year: 'Mỗi năm' };
 
@@ -107,7 +111,6 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
   const [every, setEvery] = useState<Every>(item.every ?? 'month');
   const [bill, setBill] = useState(!!item.bill);
   const [open, setOpen] = useState<string | null>(null);
-  const [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
@@ -194,7 +197,7 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
         </View>
         <Divider />
         <View style={styles.row}>
-          <Badge icon="receipt" color="#A65A00" size={36} />
+          <Badge icon="receipt-text-outline" color="#A65A00" size={36} />
           <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Số tiền mỗi lần mỗi khác</Text>
           <Toggle accessibilityLabel="Số tiền mỗi lần mỗi khác" value={bill} onValueChange={setBill} />
         </View>
@@ -214,22 +217,16 @@ function RecurringSheet({ item, data, title, onClose }: { item: Recurring; data:
       </Card>
       <Text style={{ fontSize: 14, color: c.muted }}>Chỉ áp dụng từ lần tới. Các khoản đã ghi giữ nguyên.</Text>
       <View style={styles.stop}>
-        {stopping ? (
-          <>
-            <Text style={{ fontSize: 16, color: c.text }}>Dừng lặp lại?</Text>
-            <TextButton
-              danger
-              label="Dừng hẳn"
-              onPress={() => {
-                update((d) => stopRecurring(d, item.id));
-                onClose();
-              }}
-            />
-            <TextButton label="Giữ lại" onPress={() => setStopping(false)} />
-          </>
-        ) : (
-          <TextButton danger label="Dừng lặp lại" onPress={() => setStopping(true)} />
-        )}
+        <ConfirmButton
+          label="Dừng lặp lại"
+          title="Dừng khoản lặp lại này?"
+          text={`Các khoản đã ghi vẫn giữ nguyên. Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+          action="Dừng hẳn"
+          onConfirm={() => {
+            update((d) => stopRecurring(d, item.id));
+            onClose();
+          }}
+        />
       </View>
     </Sheet>
   );

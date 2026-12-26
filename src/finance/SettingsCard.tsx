@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { applyTasks, listTasks } from '../schedule/store';
 import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, ErrorText, IconButton, Segmented, TextButton, type IconName } from '../ui';
+import { Badge, Card, ConfirmButton, Divider, ErrorText, IconButton, Segmented, type IconName } from '../ui';
 import { countAll } from './books';
 import { useFinance } from './FinanceContext';
 import { MAX_MONTH_START, parseSaved, type FinanceData } from './model';
@@ -17,12 +17,10 @@ const KINDS = [{ value: 'expense', label: 'Chi' }, { value: 'income', label: 'Th
 export function SettingsCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
-  const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const { monthStart = 1, yearStart = 1, weekStart = 1, defaultKind = 'expense' } = data;
 
   const erase = async () => {
-    setConfirming(false);
     try {
       await applyTasks(await listTasks(), []);
       update(() => parseSaved(null));
@@ -60,20 +58,13 @@ export function SettingsCard({ data }: { data: FinanceData }) {
         </View>
       </Card>
       <Card>
-        {confirming ? (
-          <View style={styles.week}>
-            <Text style={{ fontSize: 14, color: c.danger }}>
-              Xoá {countAll(data)} khoản thu chi, mọi sổ, ví, ngân sách, chuyến đi và việc trong lịch, cả trên tài khoản và các
-              máy khác đang đăng nhập. Không lấy lại được.
-            </Text>
-            <View style={styles.actions}>
-              <TextButton label="Không xoá" onPress={() => setConfirming(false)} />
-              <TextButton danger label="Xoá tất cả" onPress={erase} />
-            </View>
-          </View>
-        ) : (
-          <TextButton danger label="Xoá tất cả dữ liệu" onPress={() => setConfirming(true)} />
-        )}
+        <ConfirmButton
+          label="Xoá tất cả dữ liệu"
+          title="Xoá tất cả dữ liệu?"
+          text={`Xoá ${countAll(data)} khoản thu chi, mọi sổ, ví, ngân sách, chuyến đi, việc trong lịch và Thùng rác, cả trên tài khoản và các máy khác đang đăng nhập. Không lấy lại được.`}
+          action="Xoá tất cả"
+          onConfirm={erase}
+        />
         <ErrorText>{message}</ErrorText>
       </Card>
     </View>
@@ -101,5 +92,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0, fontSize: 16 },
   number: { fontSize: 16, fontWeight: '700', minWidth: 24, textAlign: 'center' },
   week: { paddingVertical: 12, gap: 12 },
-  actions: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
 });

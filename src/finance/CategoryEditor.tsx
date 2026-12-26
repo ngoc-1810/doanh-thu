@@ -3,11 +3,12 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Badge, Button, Card, ColorPicker, ErrorText, Icon, OptionRow, Row, TextButton } from '../ui';
+import { Badge, Button, Card, ColorPicker, ConfirmButton, ErrorText, Icon, OptionRow, Row, TextButton } from '../ui';
 import { CATEGORY_COLORS, CATEGORY_ICONS, lookOf, type CategoryIcon } from './category-look';
 import { useFinance } from './FinanceContext';
 import { familyOf, mergeCategory, moveCategoryFirst, newId, removeCategory, rootOf, saveCategory, type Category } from './model';
 import { MoneyInput } from './MoneyInput';
+import { KEEP_DAYS } from './trash';
 
 /** Thêm khoản nhỏ mới (`income`: mục thu), hoặc sửa tên, ngân sách, biểu tượng, màu của khoản đang có. */
 export function CategoryEditor(props: {
@@ -28,7 +29,6 @@ export function CategoryEditor(props: {
     return root === id ? undefined : root;
   });
   const [choosing, setChoosing] = useState(false); // đang chọn mục lớn
-  const [confirming, setConfirming] = useState(false);
   const [merging, setMerging] = useState<string | null>(null); // '' là đang chọn mục để gộp vào
   const [error, setError] = useState<string | null>(null);
 
@@ -128,7 +128,7 @@ export function CategoryEditor(props: {
         <Button label="Lưu khoản nhỏ" onPress={save} />
         <View style={styles.actions}>
           <TextButton label="Huỷ khoản nhỏ" onPress={props.onCancel} />
-          {props.category && !confirming && (
+          {props.category && (
             <TextButton
               label="Đưa lên đầu"
               onPress={() => {
@@ -137,14 +137,22 @@ export function CategoryEditor(props: {
               }}
             />
           )}
-          {props.category && !confirming && others.length > 0 && (
+          {props.category && others.length > 0 && (
             <TextButton label="Gộp vào mục khác" onPress={() => setMerging(merging === null ? '' : null)} />
           )}
-          {props.category && !confirming && (
-            <TextButton danger label="Xoá khoản nhỏ" onPress={() => setConfirming(true)} />
+          {props.category && (
+            <ConfirmButton
+              label="Xoá khoản nhỏ"
+              title={`Xoá "${props.category.name}"?`}
+              text={`Các khoản đã ghi vẫn giữ nguyên. Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+              onConfirm={() => {
+                update((d) => removeCategory(d, props.category!.id));
+                props.onCancel();
+              }}
+            />
           )}
         </View>
-        {props.category && !confirming && merging !== null && (
+        {props.category && merging !== null && (
           <View>
             <View accessibilityRole="radiogroup">
               {(target ? [target] : others).map((x) => (
@@ -171,22 +179,6 @@ export function CategoryEditor(props: {
             )}
           </View>
         )}
-        {props.category && confirming && (
-          <View style={styles.actions}>
-            <Text style={{ fontSize: 14, color: c.text }}>
-              Xoá "{props.category.name}"? Các khoản đã ghi vẫn giữ nguyên.
-            </Text>
-            <TextButton
-              danger
-              label="Xoá"
-              onPress={() => {
-                update((d) => removeCategory(d, props.category!.id));
-                props.onCancel();
-              }}
-            />
-            <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
-          </View>
-        )}
       </View>
     </Card>
   );
@@ -195,7 +187,7 @@ export function CategoryEditor(props: {
 const styles = StyleSheet.create({
   content: { paddingTop: 12, gap: 12 },
   name: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, borderRadius: 14, paddingHorizontal: 14, fontSize: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   icon: {
     width: 46, height: 46, borderRadius: 12, borderWidth: 2, alignItems: 'center',

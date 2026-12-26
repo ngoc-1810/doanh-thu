@@ -94,6 +94,7 @@ function AppTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarInactiveTintColor: c.muted, // màu mặc định nhạt, khó đọc
         animation: moving ? 'shift' : 'none',
         // flexShrink: mặc định nhãn bị ép thấp, mất dấu nặng của "Lịch".
         tabBarLabelStyle: { flexShrink: 0, fontSize: 11, lineHeight: 15, fontWeight: '600' },

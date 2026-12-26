@@ -5,7 +5,10 @@ import { formatDate, toDateString } from '../finance/model';
 import { Press } from '../motion';
 import { DateField } from '../schedule/date-field';
 import { useColors } from '../theme';
-import { Button, Card, Divider, ErrorText, Icon, IconButton, Screen, SectionTitle, Segmented, TextButton, Title } from '../ui';
+import {
+  Button, Card, ConfirmButton, Divider, ErrorText, Icon, IconButton, Screen, SectionTitle,
+  Segmented, TextButton, Title,
+} from '../ui';
 import { useAccount } from './AccountContext';
 import { BLANK_PROFILE as BLANK, isVerified, sendPasswordEmail, sendVerifyEmail, type Profile, type Session } from './firebase';
 
@@ -63,20 +66,15 @@ export function ProfileRow({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Nút cuối tab Tài khoản. Bấm hai lần, vì dễ chạm nhầm lúc cuộn. */
+/** Nút cuối tab Tài khoản. Hỏi lại, vì dễ chạm nhầm lúc cuộn. */
 export function SignOutButton() {
   const { session, signOut } = useAccount();
-  const [confirming, setConfirming] = useState(false);
   if (!session) return null;
   return (
     <View style={styles.center}>
-      <TextButton
-        danger
-        label={confirming ? 'Bấm lần nữa để đăng xuất' : 'Đăng xuất'}
-        onPress={() => {
-          setConfirming(!confirming);
-          if (confirming) signOut();
-        }}
+      <ConfirmButton
+        label="Đăng xuất" title="Đăng xuất?" text="Dữ liệu trong máy vẫn còn. Đăng nhập lại là dùng tiếp được." action="Đăng xuất" icon="logout"
+        onConfirm={signOut}
       />
     </View>
   );
@@ -194,7 +192,6 @@ function SignedIn({ session }: { session: Session }) {
   const { profile } = account;
   const saved = { ...BLANK, ...profile };
   const [picking, setPicking] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [verified, setVerified] = useState(true); // chưa hỏi được máy chủ thì không nhắc
   const [draft, setDraft] = useState<Partial<Profile>>({});
@@ -247,7 +244,6 @@ function SignedIn({ session }: { session: Session }) {
     setDeleting(true);
     await run(account.deleteAccount, null);
     setDeleting(false);
-    setConfirming(false);
   };
 
   return (
@@ -295,26 +291,19 @@ function SignedIn({ session }: { session: Session }) {
       <ErrorText>{error}</ErrorText>
       {message && <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, color: c.text }}>{message}</Text>}
       {changed && <Button label="Lưu thông tin" onPress={save} />}
-      {confirming ? (
-        <Card>
-          <View style={styles.choice}>
-            <Text style={[styles.strong, { color: c.text }]}>Xoá hẳn tài khoản này?</Text>
-            <Text style={{ fontSize: 14, color: c.danger }}>Dữ liệu trên tài khoản mất hẳn, không lấy lại được. Dữ liệu trong máy vẫn còn.</Text>
-            <View style={styles.actions}>
-              <TextButton label="Không xoá" disabled={deleting} onPress={() => setConfirming(false)} />
-              <TextButton danger label={deleting ? 'Đang xoá…' : 'Xoá hẳn'} disabled={deleting} onPress={remove} />
-            </View>
-          </View>
-        </Card>
-      ) : (
-        <View style={styles.actions}>
-          <TextButton
-            label="Đổi mật khẩu"
-            onPress={() => run(() => sendPasswordEmail(session.email), `Đã gửi email đổi mật khẩu tới ${session.email}.`)}
-          />
-          <TextButton danger label="Xoá tài khoản" onPress={() => setConfirming(true)} />
-        </View>
-      )}
+      <View style={styles.actions}>
+        <TextButton
+          label="Đổi mật khẩu"
+          onPress={() => run(() => sendPasswordEmail(session.email), `Đã gửi email đổi mật khẩu tới ${session.email}.`)}
+        />
+        <ConfirmButton
+          label={deleting ? 'Đang xoá…' : 'Xoá tài khoản'}
+          title="Xoá hẳn tài khoản này?"
+          text="Dữ liệu trên tài khoản mất hẳn, không lấy lại được. Dữ liệu trong máy vẫn còn."
+          action="Xoá hẳn" icon="account-remove" disabled={deleting}
+          onConfirm={remove}
+        />
+      </View>
     </View>
   );
 }

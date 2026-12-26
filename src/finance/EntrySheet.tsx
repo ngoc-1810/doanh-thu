@@ -7,7 +7,8 @@ import { addDays } from '../schedule/model';
 import { Press, tap } from '../motion';
 import { useColors } from '../theme';
 import {
-  Badge, Button, Card, Divider, ErrorText, OptionRow, Row, SectionTitle, Segmented, Sheet, TextButton, Toggle, type IconName,
+  Badge, Button, Card, ConfirmButton, Divider, ErrorText, OptionRow, Row, SectionTitle,
+  Segmented, Sheet, TextButton, Toggle, type IconName,
 } from '../ui';
 import { budgetNotice } from './budget';
 import { calculate, type Operator, type Pending } from './calculator';
@@ -25,6 +26,7 @@ import { PhotoRow } from './PhotoRow';
 import { PlaceRow } from './PlaceRow';
 import { ReceiptsSheet } from './ReceiptsSheet';
 import { frequent, isReceipt, readQuick } from './quick';
+import { KEEP_DAYS } from './trash';
 
 export type EntryKind = TransactionKind | 'transfer' | 'debt';
 
@@ -95,7 +97,6 @@ export function EntrySheet(props: {
   const [newEvent, setNewEvent] = useState('');
   const [open, setOpen] = useState<'from' | 'to' | 'event' | 'repeat' | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const canDue = kind === 'debt' && (debtType === 'lend' || debtType === 'borrow');
@@ -553,7 +554,7 @@ export function EntrySheet(props: {
             {!entry && (
               <>
                 <View style={styles.row}>
-                  <Badge icon="cash-minus" color="#A8442A" size={36} />
+                  <Badge icon="cash-minus" color="#A8432F" size={36} />
                   <Text style={[styles.flex, styles.text, { color: c.text }]}>Phí chuyển</Text>
                   <MoneyInput label="Phí chuyển" style={[styles.small, { color: c.text }]} value={fee} onChange={setFee} />
                   <Text style={[styles.text, { color: c.text }]}>đ</Text>
@@ -699,33 +700,24 @@ export function EntrySheet(props: {
       {spending && !source && <Button soft icon="plus" label="Lưu và ghi tiếp" onPress={() => save(next)} />}
       {entry && (
         <View style={styles.remove}>
-          {confirming ? (
-            <>
-              <Text style={[styles.text, { color: c.text }]}>Xoá khoản này?</Text>
-              <TextButton
-                danger
-                label="Xoá"
-                onPress={() => {
-                  update((d) => deleteEntries(d, new Set([entry.id])));
-                  props.onClose();
-                }}
-              />
-              <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />
-            </>
-          ) : (
-            <>
-              <TextButton
-                label="Chép thành khoản mới"
-                onPress={() => {
-                  setCopied(true);
-                  setDate(toDateString(new Date()));
-                  setDue(undefined);
-                  clearPhotos();
-                }}
-              />
-              <TextButton danger label="Xoá khoản này" onPress={() => setConfirming(true)} />
-            </>
-          )}
+          <TextButton
+            label="Chép thành khoản mới"
+            onPress={() => {
+              setCopied(true);
+              setDate(toDateString(new Date()));
+              setDue(undefined);
+              clearPhotos();
+            }}
+          />
+          <ConfirmButton
+            label="Xoá khoản này"
+            title="Xoá khoản này?"
+            text={`Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+            onConfirm={() => {
+              update((d) => deleteEntries(d, new Set([entry.id])));
+              props.onClose();
+            }}
+          />
         </View>
       )}
     </Sheet>
@@ -742,7 +734,7 @@ const styles = StyleSheet.create({
   often: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 12 },
   chip: { minHeight: 44, maxWidth: '100%', borderRadius: 22, paddingHorizontal: 14, justifyContent: 'center' },
   keys: { flexDirection: 'row', gap: 6, paddingBottom: 12 },
-  key: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  key: { flex: 1, minHeight: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   amountRow: { flexDirection: 'row', alignItems: 'center' },
   amount: { fontSize: 34, fontWeight: '700', minHeight: 52, lineHeight: 40, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { useFinance } from '../finance/FinanceContext';
 import { newId, type TaskKind } from '../finance/model';
 import { useColors } from '../theme';
-import { Button, Card, ColorPicker, Divider, ErrorText, Row, TextButton } from '../ui';
+import { Button, Card, ColorPicker, ConfirmButton, Divider, ErrorText, Row, TextButton } from '../ui';
 import { KIND_COLORS, kindIcon, removeKind, saveKind, useKinds } from './kinds';
+import { KEEP_DAYS } from '../finance/trash';
 
 /** Các nhóm việc của Lịch: thêm, đổi tên, đổi màu, xoá. */
 export function KindsCard() {
@@ -44,7 +45,6 @@ function Editor({ kind, isNew, onDone }: { kind: TaskKind; isNew?: boolean; onDo
   const { update } = useFinance();
   const [name, setName] = useState(kind.name);
   const [color, setColor] = useState(kind.color);
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
     try {
@@ -72,16 +72,15 @@ function Editor({ kind, isNew, onDone }: { kind: TaskKind; isNew?: boolean; onDo
       />
       <ColorPicker<string> colors={KIND_COLORS} value={color} onChange={setColor} />
       <ErrorText>{error}</ErrorText>
-      {confirming && <Text style={{ fontSize: 14, color: c.text }}>Xoá nhóm này? Các việc trong nhóm vẫn giữ nguyên.</Text>}
       <Button label="Lưu nhóm" onPress={save} />
       <View style={styles.actions}>
         <TextButton label="Huỷ" onPress={onDone} />
         {!isNew && (
-          <TextButton
-            danger
-            label={confirming ? 'Xoá' : 'Xoá nhóm'}
-            onPress={() => {
-              if (!confirming) return setConfirming(true);
+          <ConfirmButton
+            label="Xoá nhóm"
+            title={`Xoá nhóm "${kind.name}"?`}
+            text={`Các việc trong nhóm vẫn giữ nguyên. Lấy lại được trong Thùng rác ${KEEP_DAYS} ngày.`}
+            onConfirm={() => {
               update((d) => removeKind(d, kind.id));
               onDone();
             }}
@@ -94,6 +93,6 @@ function Editor({ kind, isNew, onDone }: { kind: TaskKind; isNew?: boolean; onDo
 
 const styles = StyleSheet.create({
   editor: { paddingVertical: 12, gap: 12 },
-  input: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
+  input: { minHeight: 48, borderRadius: 14, paddingHorizontal: 14, fontSize: 16 },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
 });

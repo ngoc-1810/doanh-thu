@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { applyTasks } from '../schedule/store';
 import { syncReminders } from '../schedule/sync';
 import { useColors } from '../theme';
-import { Badge, Card, Divider, Empty, ErrorText, Icon, TextButton, type IconName } from '../ui';
+import { Badge, Card, ConfirmButton, Divider, Empty, ErrorText, Icon, TextButton, type IconName } from '../ui';
 import { useFinance } from './FinanceContext';
 import { describeEntry, formatDate, formatVnd, restoreEntries, toDateString, type FinanceData, type Removed } from './model';
 import { binOf, daysLeft, KEEP_DAYS, restoreRemoved, tasksOf } from './trash';
@@ -29,7 +29,6 @@ type Line = { id: string; at: string; title: string; note: string; icon: IconNam
 export function TrashCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
   const today = toDateString(new Date());
@@ -59,7 +58,7 @@ export function TrashCard({ data }: { data: FinanceData }) {
 
   if (lines.length === 0) {
     return (
-      <Empty icon="delete-empty" color="#4F6470">Thùng rác trống. Đồ đã xoá nằm ở đây {KEEP_DAYS} ngày.</Empty>
+      <Card><Empty icon="delete-empty" color="#4F6470">Thùng rác trống. Đồ đã xoá nằm ở đây {KEEP_DAYS} ngày.</Empty></Card>
     );
   }
   return (
@@ -87,14 +86,13 @@ export function TrashCard({ data }: { data: FinanceData }) {
       </Card>
       <View style={styles.actions}>
         {lines.length > shown && <TextButton label={`Xem thêm ${lines.length - shown}`} onPress={() => setShown(shown + PAGE)} />}
-        {confirming && <TextButton label="Giữ lại" onPress={() => setConfirming(false)} />}
-        <TextButton
-          danger
-          label={confirming ? `Xoá hẳn ${lines.length} mục` : 'Dọn sạch'}
-          onPress={() => {
-            if (confirming) clear();
-            setConfirming(!confirming);
-          }}
+        <ConfirmButton
+          label="Dọn sạch"
+          title="Dọn sạch Thùng rác?"
+          text={`${lines.length} mục sẽ mất hẳn, không lấy lại được.`}
+          action="Xoá hẳn"
+          icon="delete-forever"
+          onConfirm={clear}
         />
       </View>
     </View>
