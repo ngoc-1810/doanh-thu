@@ -1,7 +1,7 @@
 import { EMPTY_DATA, type Transaction } from '../finance/model';
 import { periodBefore, periodOf, sameDayBefore } from './period';
 import { planReminders } from './reminders';
-import { averageBefore, recentMonths, spendingBars, summarize } from './summary';
+import { averageBefore, recentMonths, spendingBars, summarize, summaryText } from './summary';
 
 const tx = (date: string, kind: Transaction['kind'], amount: number, categoryId = 'khac') =>
   ({
@@ -193,4 +193,18 @@ test('các tháng gần đây: tối đa 6 tháng, theo ngày bắt đầu thán
     { from: '2026-12-05', amount: 0, income: 90_000 },
   ]);
   expect(recentMonths([], month)).toEqual([]);
+});
+
+test('bản chữ để gửi: có tổng, từng mục kèm phần trăm, bỏ mục chỉ có ở kỳ trước', () => {
+  const summary = summarize(
+    [tx('2026-11-05', 'expense', 9, 'the-thao'), tx('2026-12-05', 'expense', 75_000, 'an-uong'), tx('2026-12-06', 'expense', 25_000, 'sua'), tx('2026-12-07', 'income', 500_000)],
+    periodOf('month', new Date(2026, 11, 25)),
+  );
+  expect(summaryText('Tháng 12/2026', summary, EMPTY_DATA.categories)).toBe(
+    [
+      'Tổng kết: Tháng 12/2026', 'Thu: 500.000 đ', 'Chi: 100.000 đ', 'Chênh lệch: 400.000 đ',
+      '', 'Chi theo khoản nhỏ', '- Ăn uống: 75.000 đ (75%)', '- Sữa: 25.000 đ (25%)',
+      '', 'Thu theo mục', '- Chưa chọn mục: 500.000 đ (100%)',
+    ].join('\n'),
+  );
 });

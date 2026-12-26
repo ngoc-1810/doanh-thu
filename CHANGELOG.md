@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Gửi tổng kết, xu hướng mục thu, 26/12/2026
+
+- Cuối tab Tổng kết có nút Gửi tổng kết: gửi tổng thu chi và từng mục của kỳ đang xem dưới dạng chữ.
+- Chạm một mục thu trong Tổng kết tháng để xem mục đó tăng hay giảm qua các tháng.
+
 ## Sửa nhiều khoản cùng lúc, 26/12/2026
 
 - Thu chi > kính lúp > Chọn nhiều khoản: đổi mục, đổi ví hoặc xoá nhiều khoản một lần, có hoàn tác.

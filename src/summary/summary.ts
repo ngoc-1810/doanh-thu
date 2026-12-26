@@ -1,4 +1,4 @@
-import { toDateString, type Transaction } from '../finance/model';
+import { formatVnd, toDateString, type Category, type Transaction } from '../finance/model';
 import { fromDateString, isMonthly, type Period, periodBefore, periodOf, sameDayBefore } from './period';
 
 type Totals = { income: number; expense: number; net: number };
@@ -104,4 +104,26 @@ export function summarize(transactions: readonly Transaction[], period: Period, 
     categories: rank(spent, previousSpent),
     sources: rank(earned, previousEarned),
   };
+}
+
+export const categoryName = (categories: Category[], id: string | null, income: boolean) =>
+  categories.find((x) => x.id === id)?.name ?? (income ? 'Chưa chọn mục' : 'Khoản đã xóa');
+
+/** Bản chữ của tổng kết để gửi qua tin nhắn. */
+export function summaryText(title: string, summary: Summary, categories: Category[]): string {
+  const list = (heading: string, spends: CategorySpend[], income: boolean) => {
+    const total = income ? summary.income : summary.expense;
+    const lines = spends
+      .filter((x) => x.amount > 0)
+      .map((x) => `- ${categoryName(categories, x.categoryId, income)}: ${formatVnd(x.amount)} (${Math.round((x.amount / total) * 100)}%)`);
+    return lines.length > 0 ? ['', heading, ...lines] : [];
+  };
+  return [
+    `Tổng kết: ${title}`,
+    `Thu: ${formatVnd(summary.income)}`,
+    `Chi: ${formatVnd(summary.expense)}`,
+    `Chênh lệch: ${formatVnd(summary.net)}`,
+    ...list('Chi theo khoản nhỏ', summary.categories, false),
+    ...list('Thu theo mục', summary.sources, true),
+  ].join('\n');
 }
