@@ -33,7 +33,7 @@ App quản lý cá nhân bằng tiếng Việt: lịch có nhắc việc và thu
 
 ## Kiểm tra trước khi xong
 
-Có thay đổi người dùng nhìn thấy thì ghi vào `CHANGELOG.md`.
+Có thay đổi người dùng nhìn thấy thì ghi vào `CHANGELOG.md`. Mục đầu tiên hiện nguyên văn trong bảng "Đã có bản mới" (`app.config.js`, `src/UpdatePopup.tsx`), nên viết ngắn, chỉ kể thứ người dùng thấy.
 
 ```bash
 npm run typecheck

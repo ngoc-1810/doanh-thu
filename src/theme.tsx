@@ -70,6 +70,7 @@ export type Colors = typeof light & {
   tint: string;
   page: string; // các quầng sáng màu trên nền trang
   shadow: string; // bóng của thẻ
+  panel: ViewStyle; // thẻ: nền, viền sáng và bóng nhiều lớp
   hero: ViewStyle; // thẻ nổi bật đầu trang, luôn dùng chữ trắng
   fill: ViewStyle; // nút chính, dùng chữ onAccent
 };
@@ -88,15 +89,21 @@ const toned = (tone: string, isDark: boolean): typeof light => {
 export const palette = (accent: Accent, isDark: boolean, tone = 'plain'): Colors => {
   const { light: from, deep, [isDark ? 'dark' : 'light']: color } = ACCENTS[accent];
   const gradient = `linear-gradient(135deg, ${from}, ${deep})`;
+  const base = toned(tone, isDark);
+  // Bóng sát mép cho rõ khối, bóng rộng pha màu chính cho thẻ nổi lên.
+  const shadow = isDark
+    ? '0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 2px 4px rgba(0, 0, 0, 0.3), 0 14px 32px rgba(0, 0, 0, 0.38)'
+    : `0 1px 2px rgba(16, 32, 56, 0.06), 0 4px 10px rgba(16, 32, 56, 0.05), 0 18px 40px ${deep}24`;
   return {
-    ...toned(tone, isDark),
+    ...base,
     accent: color,
     tint: `${color}22`,
     page: [
       `radial-gradient(circle at 0% 0%, ${color}${isDark ? '3D' : '2B'} 0%, ${color}00 55%)`,
       `radial-gradient(circle at 100% 8%, ${spin(color)}${isDark ? '2E' : '26'} 0%, ${spin(color)}00 45%)`,
     ].join(', '),
-    shadow: isDark ? '0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 8px 24px rgba(0, 0, 0, 0.28)' : '0 1px 2px rgba(16, 32, 56, 0.06), 0 10px 28px rgba(16, 32, 56, 0.09)',
+    shadow,
+    panel: { backgroundColor: base.card, borderWidth: 1, borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.9)', boxShadow: shadow },
     hero: { backgroundColor: from, backgroundImage: gradient, boxShadow: `0 1px 0 rgba(255, 255, 255, 0.28) inset, 0 4px 10px ${from}33, 0 16px 32px ${from}${isDark ? '33' : '4D'}` },
     fill: {
       backgroundColor: color,

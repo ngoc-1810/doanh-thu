@@ -14,6 +14,7 @@ import { NotificationHandler } from '@/notifications';
 import { SummaryReminders } from '@/summary/SummaryReminders';
 import { AppTheme, useColors } from '@/theme';
 import { Icon, type IconName } from '@/ui';
+import { UpdatePopup } from '@/UpdatePopup';
 
 const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
@@ -50,6 +51,7 @@ export default function RootLayout() {
           <AccountProvider>
             <Gate />
           </AccountProvider>
+          <UpdatePopup />
         </FinanceProvider>
       </AppTheme>
     </GestureHandlerRootView>

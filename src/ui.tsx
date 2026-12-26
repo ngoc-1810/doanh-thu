@@ -1,11 +1,11 @@
 import {
   MaterialDesignIcons, type MaterialDesignIconsIconName,
 } from '@react-native-vector-icons/material-design-icons';
-import { reloadAsync, useUpdates } from 'expo-updates';
+import { GlassView } from 'expo-glass-effect';
 import { useEffect, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, type SwitchProps, Text, useWindowDimensions, View,
-  type ColorValue, type ViewStyle,
+  type ColorValue, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
@@ -42,11 +42,14 @@ export function Badge({ icon, color, size = 40 }: { icon: IconName; color: strin
   );
 }
 
+/** Ánh bóng ở nửa trên, cho thanh và cột có khối tròn. */
+export const GLOSS = 'linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%)';
+
 export const CARD_RADIUS = 24;
 
 export function Card({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Animated.View style={[styles.card, { backgroundColor: c.card, boxShadow: c.shadow }, useAppear()]}>{children}</Animated.View>;
+  return <Animated.View style={[styles.card, c.panel, useAppear()]}>{children}</Animated.View>;
 }
 
 /** Thẻ nổi bật đầu trang: nền dải màu, chữ bên trong phải là màu trắng. */
@@ -56,8 +59,30 @@ export function Hero({ children }: { children: ReactNode }) {
       <Bubble size={180} place={{ right: -50, top: -70 }} drift={[-26, 18]} seconds={9} />
       <Bubble size={120} place={{ right: 70, bottom: -70 }} drift={[34, -22]} seconds={12} />
       <Bubble size={70} place={{ left: -20, bottom: -26 }} drift={[22, -14]} seconds={7} />
+      <Sweep />
       {children}
     </Animated.View>
+  );
+}
+
+/** Vệt sáng lướt qua thẻ, như ánh đèn trên thẻ ngân hàng: lướt nhanh rồi nghỉ vài giây. */
+function Sweep() {
+  const duration = useDuration(6500);
+  if (!duration) return null;
+  return (
+    <Animated.View
+      style={[
+        styles.sweep,
+        {
+          animationName: {
+            from: { transform: [{ translateX: -160 }, { rotate: '18deg' }] },
+            '30%': { transform: [{ translateX: 560 }, { rotate: '18deg' }] },
+            to: { transform: [{ translateX: 560 }, { rotate: '18deg' }] },
+          },
+          animationDuration: duration, animationDelay: 700, animationIterationCount: 'infinite', animationFillMode: 'backwards', animationTimingFunction: 'ease-in-out',
+        },
+      ]}
+    />
   );
 }
 
@@ -87,7 +112,7 @@ export function Progress({ ratio, color }: { ratio: number; color: string }) {
     <View style={[styles.track, { backgroundColor: useColors().field }]}>
       <Animated.View
         style={{
-          height: 8, borderRadius: 4, width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, backgroundColor: color,
+          height: 10, borderRadius: 5, backgroundImage: GLOSS, width: `${Math.max(0, Math.min(1, ratio)) * 100}%`, backgroundColor: color,
           animationName: { from: { width: '0%' } }, animationDuration: useDuration(500), animationTimingFunction: 'ease-out',
           transitionProperty: 'width', transitionDuration: useDuration(300),
         }}
@@ -143,7 +168,8 @@ export function Tile(props: { label: string; icon: IconName; color: string; onPr
   const c = useColors();
   return (
     <Animated.View style={[styles.tilePlace, useAppear()]}>
-      <Press accessibilityRole="button" onPress={props.onPress} style={[styles.tile, { backgroundColor: c.card, boxShadow: c.shadow }]}>
+      <Press accessibilityRole="button" onPress={props.onPress} style={[styles.tile, c.panel, { backgroundImage: `linear-gradient(150deg, ${props.color}${c.dark ? '3D' : '1F'}, ${props.color}00 60%)` }]}>
+        <View style={styles.mark}><Icon name={props.icon} color={`${props.color}${c.dark ? '40' : '1A'}`} size={92} /></View>
         <Badge icon={props.icon} color={props.color} />
         <View>
           <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{props.label}</Text>
@@ -155,11 +181,13 @@ export function Tile(props: { label: string; icon: IconName; color: string; onPr
 }
 
 export function SectionTitle({ title, right }: { title: string; right?: ReactNode }) {
+  const c = useColors();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={[styles.sectionText, { color: useColors().muted }]}>
-        {title}
-      </Text>
+      <View style={styles.heading}>
+        <View style={[styles.bullet, c.fill]} />
+        <Text accessibilityRole="header" numberOfLines={1} style={[styles.sectionText, { color: c.text }]}>{title}</Text>
+      </View>
       {right}
     </View>
   );
@@ -219,6 +247,34 @@ export function IconButton(props: ButtonProps & { icon: IconName }) {
   );
 }
 
+/** Kính lỏng của iOS 26, chạm vào thì gợn. Máy khác chỉ là khung thường. */
+function Glass({ style, tint, children }: { style: StyleProp<ViewStyle>; tint?: string; children: ReactNode }) {
+  const { dark } = useColors();
+  if (!GLASS) return <View style={style}>{children}</View>;
+  return <GlassView isInteractive tintColor={tint} colorScheme={dark ? 'dark' : 'light'} style={style}>{children}</GlassView>;
+}
+
+/** Nút nổi trên thanh đầu trang con: hình tròn có biểu tượng, hoặc viên thuốc có chữ. */
+function BarButton({ icon, ...props }: ButtonProps) {
+  const c = useColors();
+  return (
+    <Press
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      accessibilityState={{ disabled: props.disabled }}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={[styles.barShape, !GLASS && (icon ? c.panel : c.fill)]}
+    >
+      <Glass style={[styles.barShape, styles.center, !icon && { paddingHorizontal: 16 }]} tint={icon ? undefined : c.accent}>
+        {icon
+          ? <Icon name={icon} color={c.accent} size={28} />
+          : <Text style={[styles.buttonText, { color: c.onAccent, opacity: props.disabled ? 0.5 : 1 }]}>{props.label}</Text>}
+      </Glass>
+    </Press>
+  );
+}
+
 /** Thanh tab kính nằm đè lên nội dung, nên cuối trang phải chừa thêm chỗ. */
 export const TAB_SPACE = GLASS ? 84 : 0;
 
@@ -228,9 +284,11 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
   const c = useColors();
   return (
     <Animated.View style={[styles.fabPlace, usePop(260)]}>
-      <Press accessibilityRole="button" onPress={onPress} style={[styles.fab, c.fill]}>
-        <Icon name="plus" color={c.onAccent} />
-        <Text style={[styles.buttonText, { color: c.onAccent }]}>{label}</Text>
+      <Press accessibilityRole="button" onPress={onPress} style={[styles.fabShape, c.fill]}>
+        <Glass style={[styles.fabShape, styles.fab]} tint={c.accent}>
+          <Icon name="plus" color={c.onAccent} />
+          <Text style={[styles.buttonText, { color: c.onAccent }]}>{label}</Text>
+        </Glass>
       </Press>
     </Animated.View>
   );
@@ -310,19 +368,7 @@ export function ErrorText({ children }: { children: string | null }) {
   );
 }
 
-/** App tự tải bản mới lúc mở; tải xong mới hiện dòng này. Không bấm thì lần mở sau tự dùng bản mới. */
-function UpdateBanner() {
-  const c = useColors();
-  if (!useUpdates().isUpdatePending) return null;
-  return (
-    <View accessibilityRole="alert" style={[styles.update, { backgroundColor: c.tint }]}>
-      <Text style={[styles.flex, { fontSize: 16, color: c.text }]}>Đã có bản mới</Text>
-      <Button label="Cập nhật" onPress={() => reloadAsync()} />
-    </View>
-  );
-}
-
-/** Khung tab: nền, chừa tai thỏ, báo bản mới. */
+/** Khung tab: nền, chừa tai thỏ. */
 export function Screen({ children }: { children: ReactNode }) {
   const c = useColors();
   return (
@@ -333,7 +379,6 @@ export function Screen({ children }: { children: ReactNode }) {
         { backgroundColor: c.background, backgroundImage: c.page },
       ]}
     >
-      <UpdateBanner />
       {children}
     </SafeAreaView>
   );
@@ -403,13 +448,13 @@ export function Sheet(props: {
               >
                 <View style={styles.bar}>
                   <View style={styles.barSide}>
-                    <IconButton icon="chevron-left" label="Quay lại" onPress={leave} />
+                    <BarButton icon="chevron-left" label="Quay lại" onPress={leave} />
                   </View>
                   <Text accessibilityRole="header" style={[styles.barTitle, { color: c.text }]}>
                     {props.title}
                   </Text>
                   <View style={[styles.barSide, { alignItems: 'flex-end' }]}>
-                    {props.onSave && <TextButton label="Lưu" onPress={props.onSave} disabled={props.busy} />}
+                    {props.onSave && <BarButton label="Lưu" onPress={props.onSave} disabled={props.busy} />}
                   </View>
                 </View>
                 <ScrollView key={props.round} contentContainerStyle={styles.sheetContent} keyboardShouldPersistTaps="handled">
@@ -455,16 +500,19 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   card: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', paddingHorizontal: 16, paddingVertical: 4 },
   tilePlace: { flexBasis: '47%', flexGrow: 1 },
-  tile: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', padding: 14, gap: 10 },
+  tile: { borderRadius: CARD_RADIUS, borderCurve: 'continuous', padding: 14, gap: 10, overflow: 'hidden' },
+  mark: { position: 'absolute', right: -20, top: -14, transform: [{ rotate: '-12deg' }] },
+  sweep: { position: 'absolute', top: -60, bottom: -60, left: 0, width: 70, backgroundImage: 'linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0))' },
   hero: { borderRadius: 28, borderCurve: 'continuous', paddingHorizontal: 20, paddingVertical: 6, overflow: 'hidden' },
   bubble: { position: 'absolute', backgroundColor: 'rgba(255, 255, 255, 0.1)', backgroundImage: 'linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0))' },
-  update: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  track: { height: 10, borderRadius: 5, overflow: 'hidden' },
   section: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44,
     marginTop: 8, paddingHorizontal: 4, gap: 12,
   },
-  sectionText: { fontSize: 16, fontWeight: '600' },
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  bullet: { width: 4, height: 18, borderRadius: 2 },
+  sectionText: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2, flexShrink: 1 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, marginTop: 8, marginBottom: 12 },
   button: {
     flexDirection: 'row', gap: 8, minHeight: 48, borderRadius: 24, paddingHorizontal: 20,
@@ -475,8 +523,9 @@ const styles = StyleSheet.create({
   link: { fontSize: 16, fontWeight: '600' },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   fabPlace: { position: 'absolute', right: 16, bottom: 16 + TAB_SPACE },
+  fabShape: { height: 56, borderRadius: 28 },
   fab: {
-    height: 56, borderRadius: 28, paddingHorizontal: 22,
+    paddingHorizontal: 22,
     flexDirection: 'row', alignItems: 'center', gap: 8,
   },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: 25 },
@@ -485,8 +534,9 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingVertical: 8 },
   page: { boxShadow: '-4px 0 16px rgba(16, 32, 56, 0.18)' },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 16 },
-  barSide: { width: 66 },
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 6 },
+  barSide: { width: 66, alignItems: 'flex-start' },
+  barShape: { height: 44, minWidth: 44, borderRadius: 22 },
   barTitle: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
   footer: { paddingHorizontal: 16, paddingVertical: 6, borderTopLeftRadius: CARD_RADIUS, borderTopRightRadius: CARD_RADIUS, borderCurve: 'continuous' },
   sheetContent: { padding: 16, paddingBottom: 40, gap: 12 },

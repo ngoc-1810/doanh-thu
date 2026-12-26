@@ -15,9 +15,9 @@ export function Overview({ data }: { data: FinanceData }) {
   const total = totalBalance(data);
   const month = summarize(data.transactions, periodOf('month', new Date(), 0, data));
   const figure = (label: string, value: number, icon: 'arrow-up' | 'arrow-down') => (
-    <View style={styles.flex}>
+    <View style={[styles.flex, styles.panel]}>
       <View style={styles.figureLabel}>
-        <Icon name={icon} color="#fff" size={16} />
+        <View style={styles.arrow}><Icon name={icon} color="#fff" size={16} /></View>
         <Text style={styles.heroText}>{label}</Text>
       </View>
       <Text style={styles.figure} adjustsFontSizeToFit numberOfLines={1}>
@@ -45,7 +45,6 @@ export function Overview({ data }: { data: FinanceData }) {
               <Rolling value={total} format={(n) => shownVnd(data, n)} />
             </Text>
           </View>
-          <View style={styles.heroLine} />
           <View style={[styles.block, styles.month]}>
             {figure('Chi tháng này', month.expense, 'arrow-up')}
             {figure('Thu tháng này', month.income, 'arrow-down')}
@@ -71,9 +70,10 @@ const styles = StyleSheet.create({
   eye: { position: 'absolute', top: 4, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   total: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: '#fff' },
   block: { paddingVertical: 12, gap: 2 },
-  month: { flexDirection: 'row', gap: 16 },
-  figureLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  month: { flexDirection: 'row', gap: 10, marginHorizontal: -6, paddingTop: 4 },
+  panel: { borderRadius: 18, borderCurve: 'continuous', padding: 10, gap: 4, backgroundColor: 'rgba(255, 255, 255, 0.14)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.18)' },
+  arrow: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255, 255, 255, 0.2)', alignItems: 'center', justifyContent: 'center' },
+  figureLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroText: { fontSize: 14, color: '#fff' },
-  heroLine: { height: 1, backgroundColor: 'rgba(255, 255, 255, 0.2)' },
   figure: { fontSize: 18, fontWeight: '700', color: '#fff' },
 });

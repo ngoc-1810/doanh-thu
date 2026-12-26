@@ -31,7 +31,7 @@ export function YearSheet(props: { tasks: Task[]; day: Day; today: Day; weekStar
               accessibilityRole="button"
               accessibilityLabel={`Tháng ${i + 1}${works.size ? `, ${works.size} ngày có việc` : ''}`}
               onPress={() => props.onPick(current ? today : `${month}-01`)}
-              style={[styles.month, { backgroundColor: c.card, boxShadow: c.shadow }]}
+              style={[styles.month, c.panel]}
             >
               <Text style={{ fontSize: 16, fontWeight: '700', color: current ? c.accent : c.text }}>Tháng {i + 1}</Text>
               <View style={styles.grid}>

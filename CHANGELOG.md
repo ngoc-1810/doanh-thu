@@ -1,12 +1,14 @@
 # Nhật ký thay đổi
 
-Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
+Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**; riêng 1.2.0 phải cài file mới.
 
-## Bản 1.2.0, phải cài file mới, 26/12/2026
+## Bản 1.2.0, 26/12/2026
 
-- Mã giữ đăng nhập nằm trong Keychain của iPhone, kho khoá của Android, không còn chung file dữ liệu.
-- Android không chép dữ liệu app vào bản sao lưu của máy nữa.
-- Đổi tên bộ hình biểu tượng, để iPhone không lấy lại hình cũ cho thông báo.
+- Giao diện mới: nút kính lỏng, thẻ nổi nhiều lớp, thẻ tổng tiền có vệt sáng, biểu đồ mọc lần lượt.
+- Trang chủ có lối tắt tới Ví, Vay nợ, Đi chơi, Mua sắm.
+- Có bản mới thì hiện bảng này ở giữa màn hình, kể rõ có gì mới.
+- Bảo mật hơn: thông tin đăng nhập được cất trong Keychain của iPhone, kho khoá của Android.
+- Sửa hình thông báo vẫn còn hình cũ.
 
 ## Giao diện có màu và chuyển động hơn, 26/12/2026
 

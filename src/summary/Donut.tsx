@@ -3,7 +3,7 @@ import Animated from 'react-native-reanimated';
 
 import { CATEGORY_COLORS } from '../finance/category-look';
 import { shortVnd } from '../finance/model';
-import { useDuration } from '../motion';
+import { BOUNCE, useDuration } from '../motion';
 import { useColors } from '../theme';
 
 const SIZE = 148;
@@ -29,7 +29,7 @@ export function slicesOf(items: Slice[]): Slice[] {
 /** Biểu đồ vòng kèm chú thích. Vẽ bằng nửa hình tròn xoay, vì app không có thư viện vẽ và không được thêm. */
 export function Donut({ title, items }: { title: string; items: Slice[] }) {
   const c = useColors();
-  const duration = useDuration(420);
+  const duration = useDuration(700);
   const slices = slicesOf(items);
   const total = slices.reduce((sum, x) => sum + x.amount, 0);
   let turned = 0;
@@ -52,7 +52,7 @@ export function Donut({ title, items }: { title: string; items: Slice[] }) {
           styles.circle,
           {
             animationName: { from: { opacity: 0, transform: [{ rotate: '-60deg' }, { scale: 0.85 }] } },
-            animationDuration: duration, animationTimingFunction: 'ease-out',
+            animationDuration: duration, animationTimingFunction: BOUNCE,
           },
         ]}
       >
@@ -86,14 +86,14 @@ export function Donut({ title, items }: { title: string; items: Slice[] }) {
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 16 },
-  circle: { width: SIZE, height: SIZE },
+  circle: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, boxShadow: '0 8px 20px rgba(16, 32, 56, 0.2)' },
   half: { position: 'absolute', left: SIZE / 2, top: 0, width: SIZE / 2, height: SIZE, overflow: 'hidden' },
   full: { position: 'absolute', left: -SIZE / 2, top: 0, width: SIZE, height: SIZE },
   color: {
     width: SIZE / 2, height: SIZE, borderTopLeftRadius: SIZE / 2, borderBottomLeftRadius: SIZE / 2,
   },
   hole: {
-    position: 'absolute', left: RING, top: RING, width: SIZE - 2 * RING, height: SIZE - 2 * RING, borderRadius: SIZE / 2 - RING,
+    position: 'absolute', left: RING, top: RING, width: SIZE - 2 * RING, height: SIZE - 2 * RING, borderRadius: SIZE / 2 - RING, boxShadow: '0 2px 10px rgba(16, 32, 56, 0.25)',
   },
   center: { position: 'absolute', left: 0, width: SIZE, alignItems: 'center' },
   legend: { flex: 1, minWidth: 0, gap: 6 },

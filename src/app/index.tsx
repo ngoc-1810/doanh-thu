@@ -19,9 +19,9 @@ import { TaskRow } from '@/schedule/TaskRow';
 import { periodOf } from '@/summary/period';
 import { SpendingChart } from '@/summary/SpendingChart';
 import { spendingBars } from '@/summary/summary';
-import { tap } from '../motion';
+import { Press, tap } from '../motion';
 import { useColors } from '@/theme';
-import { Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
+import { Badge, Card, Divider, ErrorText, Fab, FAB_SPACE, Row, Screen, SectionTitle, TextButton, Title } from '@/ui';
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 
@@ -176,7 +176,10 @@ export default function TrangChuScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.content}>
         <View>
-          <Title>{greeting(now.getHours())}</Title>
+          <View style={styles.greeting}>
+            <Badge {...greeting(now.getHours()).look} size={36} />
+            <Title>{greeting(now.getHours()).text}</Title>
+          </View>
           <Text style={[styles.date, { color: c.muted }]}>
             {WEEKDAYS[now.getDay()]}, {today.split('-').reverse().join('/')} · {lunar.day}/{lunar.month} âm lịch
           </Text>
@@ -186,6 +189,7 @@ export default function TrangChuScreen() {
         </View>
         <ErrorText>{error ?? taskError}</ErrorText>
         {data ? <Overview data={data} /> : !error && <ActivityIndicator />}
+        {data && <Shortcuts />}
         {homeItems(data).map(({ id, hidden }) => !hidden && <Fragment key={id}>{sections[id]}</Fragment>)}
       </ScrollView>
       {data && <Fab label="Ghi khoản" onPress={() => setAdding(true)} />}
@@ -194,10 +198,41 @@ export default function TrangChuScreen() {
   );
 }
 
+const SHORTCUTS = [
+  { mo: 'wallets', label: 'Ví', icon: 'wallet', color: '#A65A00' },
+  { mo: 'debts', label: 'Vay nợ', icon: 'handshake', color: '#6A4BB0' },
+  { mo: 'events', label: 'Đi chơi', icon: 'bag-suitcase', color: '#B0306A' },
+  { mo: 'shopping', label: 'Mua sắm', icon: 'cart', color: '#1B6CB0' },
+] as const;
+
+/** Lối tắt tới các trang hay mở, để không phải tìm trong tab Tài khoản. */
+function Shortcuts() {
+  const c = useColors();
+  return (
+    <Card>
+      <View style={styles.shortcuts}>
+        {SHORTCUTS.map(({ mo, label, icon, color }) => (
+          <Press key={mo} accessibilityRole="button" onPress={() => router.navigate({ pathname: '/tai-khoan', params: { mo } })} style={styles.shortcut}>
+            <Badge icon={icon} color={color} size={48} />
+            <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: '500', color: c.text }}>{label}</Text>
+          </Press>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+const SUN = { icon: 'white-balance-sunny', color: '#C77700' } as const;
 const greeting = (hour: number) =>
-  hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+  hour < 11 ? { text: 'Chào buổi sáng', look: SUN }
+    : hour < 14 ? { text: 'Chào buổi trưa', look: SUN }
+      : hour < 18 ? { text: 'Chào buổi chiều', look: { icon: 'weather-sunset', color: '#B4532A' } as const }
+        : { text: 'Chào buổi tối', look: { icon: 'weather-night', color: '#4B4BA8' } as const };
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: FAB_SPACE, gap: 12 },
+  greeting: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shortcuts: { flexDirection: 'row', paddingVertical: 10 },
+  shortcut: { flex: 1, alignItems: 'center', gap: 6 },
   date: { fontSize: 14, paddingHorizontal: 4 },
 });

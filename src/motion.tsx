@@ -39,9 +39,9 @@ export function useAppear() {
   };
 }
 
-/** Bật ra rồi nhún, cho dấu tích và nút nổi. */
+/** Bật ra rồi nhún, cho dấu tích và nút nổi. Không đổi độ mờ, vì kính lỏng nằm trong lớp mờ thì không hiện. */
 export const usePop = (delay = 0) => ({
-  animationName: { from: { opacity: 0, transform: [{ scale: 0.3 }] } },
+  animationName: { from: { transform: [{ scale: 0 }] } },
   animationDuration: useDuration(380),
   animationDelay: useDuration(delay),
   animationFillMode: 'backwards' as const,

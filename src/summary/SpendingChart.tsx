@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { formatDate, formatVnd } from '../finance/model';
-import { useDuration } from '../motion';
+import { BOUNCE, useDuration } from '../motion';
 import { useColors } from '../theme';
+import { GLOSS } from '../ui';
 import { isMonthly, type Period } from './period';
 import type { SpendingBar } from './summary';
 
@@ -26,20 +27,24 @@ export function SpendingChart(props: { bars: SpendingBar[]; period: Period; bala
   const paired = !balance && monthly && bars.some((b) => b.income > 0);
   const top = Math.max(...bars.map((b) => (paired ? Math.max(b.amount, b.income) : Math.abs(b.amount))));
   const grow = useDuration(450);
-  const column = (value: number, color: string, selected: boolean) => (
+  const column = (value: number, color: string, selected: boolean, i: number) => (
     <Animated.View
       style={{
         height: value && Math.max(2, (Math.abs(value) / top) * HEIGHT),
         flex: 1,
         maxWidth: 24,
-        borderTopLeftRadius: 6,
-        borderTopRightRadius: 6,
+        borderTopLeftRadius: 8,
+        borderTopRightRadius: 8,
         backgroundColor: color,
+        backgroundImage: GLOSS,
+        boxShadow: selected ? `0 4px 12px ${color}66` : undefined,
         opacity: selected ? 1 : 0.4,
         transformOrigin: 'bottom',
         animationName: { from: { transform: [{ scaleY: 0 }] } },
         animationDuration: grow,
-        animationTimingFunction: 'ease-out',
+        animationDelay: grow && (i * 420) / bars.length, // mọc lần lượt từ trái sang
+        animationFillMode: 'backwards',
+        animationTimingFunction: BOUNCE,
       }}
     />
   );
@@ -71,8 +76,8 @@ export function SpendingChart(props: { bars: SpendingBar[]; period: Period; bala
             style={styles.column}
           >
             <View style={[styles.plot, { borderBottomColor: c.line }]}>
-              {column(b.amount, income ? c.income : paired || b.amount < 0 ? c.danger : c.accent, b === chosen)}
-              {paired && column(b.income, c.income, b === chosen)}
+              {column(b.amount, income ? c.income : paired || b.amount < 0 ? c.danger : c.accent, b === chosen, i)}
+              {paired && column(b.income, c.income, b === chosen, i)}
             </View>
             {/* Số ngày rộng hơn cột nên cho tràn sang hai bên. */}
             <Text style={[styles.tick, { color: c.muted }]}>
