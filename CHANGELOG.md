@@ -2,6 +2,13 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Hoá đơn, khoản đã xoá, sao kê thẻ, 26/12/2026
+
+- Khoản lặp lại có lựa chọn Số tiền mỗi lần mỗi khác, dùng cho tiền điện, tiền nước. Tới hạn thì app nhắc để nhập số tiền thật thay vì tự ghi.
+- Tài khoản > Khoản đã xoá: lấy lại được 100 khoản xoá gần nhất.
+- Thẻ tín dụng đặt được ngày chốt sao kê, app chỉ nhắc phần phải trả của kỳ này.
+- File CSV có thêm cột Mục lớn, nhập lại thì mục con vẫn nằm đúng mục lớn.
+
 ## Ngân sách tuần, đặt việc theo ngày âm, 26/12/2026
 
 - Tài khoản > Khoản chi và ngân sách: đặt được ngân sách cả tuần. Sắp vượt thì báo ngay khi ghi khoản.

@@ -5,10 +5,10 @@ export type TransactionKind = 'income' | 'expense';
 // goal là số tiền muốn để dành trong ví này; không có hoặc bằng 0 là chưa đặt.
 // goalDate là ngày muốn đạt mục tiêu.
 // excluded: không cộng vào tổng tiền, ví dụ quỹ giữ hộ.
-// limit: có là thẻ tín dụng, số dư âm là đang nợ thẻ. payDay là ngày trả nợ hằng tháng, 1 đến 31.
+// limit: có là thẻ tín dụng, số dư âm là đang nợ thẻ. payDay là ngày trả nợ, closeDay là ngày chốt sao kê hằng tháng, 1 đến 31.
 // deleted: đã xoá, chỉ giữ lại để khoản cũ còn tên ví.
 export type Bank = {
-  id: WalletId; name: string; goal?: number; goalDate?: string; limit?: number; payDay?: number; excluded?: boolean; deleted?: boolean;
+  id: WalletId; name: string; goal?: number; goalDate?: string; limit?: number; payDay?: number; closeDay?: number; excluded?: boolean; deleted?: boolean;
 };
 
 // icon và color không có ở khoản lưu từ bản cũ; category-look.ts chọn giúp.
@@ -80,6 +80,7 @@ export type Recurring = Omit<Transaction, 'date' | 'eventId'> & {
   every?: Every; // không có ở dữ liệu lưu từ bản cũ, nghĩa là mỗi tháng
   day: number; // ngày trong tháng muốn ghi; tháng ngắn hơn thì ghi ngày cuối tháng
   next: string; // lần ghi tới, YYYY-MM-DD
+  bill?: boolean; // hoá đơn: tới hạn thì nhắc để nhập số tiền thật, không tự ghi
 };
 
 /** Món cần mua; `done` là đã mua nhưng chưa ghi thành khoản chi. */
@@ -103,6 +104,7 @@ export type FinanceData = {
   recurring?: Recurring[];
   events?: Event[];
   shopping?: ShopItem[];
+  trash?: Entry[]; // khoản vừa xoá, mới nhất trước, nhiều nhất MAX_TRASH
   budget?: number; // ngân sách cả tháng cho mọi khoản chi; không có hoặc bằng 0 là chưa đặt
   weekBudget?: number; // như trên, cho mỗi tuần
   bookId?: string; // sổ đang mở; không có là Sổ chính
@@ -122,6 +124,7 @@ export type FinanceData = {
 };
 
 export const CASH = 'cash';
+const MAX_TRASH = 100;
 export const MAX_MONTH_START = 28; // tháng nào cũng có ngày này
 
 // Đủ lớn cho tiền cá nhân, và cộng hàng nghìn khoản vẫn là số nguyên chính xác.
@@ -224,16 +227,40 @@ export function debtsByPerson(data: Pick<FinanceData, 'debts'>): PersonDebt[] {
 export const debtText = ({ person, owed, due }: PersonDebt) =>
   `Chào ${person}, mình nhắc nhẹ khoản ${formatVnd(owed)} bạn đang mượn${due ? `, hẹn trả ngày ${formatDate(due)}` : ''}. Khi nào tiện bạn gửi lại giúp mình nhé.`;
 
-/** Thẻ tín dụng đang nợ và ngày phải trả gần nhất, tính từ `today`. Tháng ngắn thì lấy ngày cuối tháng. */
+/**
+ * Thẻ tín dụng đang nợ và ngày phải trả gần nhất, tính từ `today`. Tháng ngắn thì lấy ngày cuối tháng.
+ * Thẻ có ngày chốt sao kê thì chỉ đòi phần nợ tới ngày chốt, trừ tiền đã trả từ hôm đó; kỳ này trả đủ rồi thì tính kỳ sau.
+ */
 export function cardDues(data: FinanceData, today: string): { id: WalletId; name: string; owed: number; date: string }[] {
   const balances = walletBalances(data);
   const [year, month] = today.split('-').map(Number);
-  return walletsOf(data).flatMap(({ id, name, limit, payDay }) => {
+  const inMonth = (m: number, day: number) => toDateString(new Date(year, m, Math.min(day, new Date(year, m + 1, 0).getDate())));
+  return walletsOf(data).flatMap(({ id, name, limit, payDay, closeDay }) => {
     if (!limit || !payDay || balances[id] >= 0) return [];
-    const inMonth = (m: number) => toDateString(new Date(year, m, Math.min(payDay, new Date(year, m + 1, 0).getDate())));
-    const date = inMonth(month - 1);
-    return [{ id, name, owed: -balances[id], date: date >= today ? date : inMonth(month) }];
+    for (let m = inMonth(month - 1, payDay) >= today ? month - 1 : month; ; m++) {
+      const date = inMonth(m, payDay);
+      const closed = closeDay && (inMonth(m, closeDay) < date ? inMonth(m, closeDay) : inMonth(m - 1, closeDay));
+      if (!closed || closed >= today) return [{ id, name, owed: -balances[id], date }];
+      const old = upTo(data, closed);
+      const spent = entriesOf(data).reduce((sum, t) => (t.date > closed ? sum + Math.max(0, -changeOf(t, id)) : sum), 0);
+      const paid = balances[id] - walletBalances(old)[id] + spent;
+      const owed = -walletBalances(old)[id] - paid;
+      if (owed > 0) return [{ id, name, owed, date }];
+    }
   });
+}
+
+/** Khoản này làm ví tăng hay giảm bao nhiêu. */
+function changeOf(t: Entry, wallet: WalletId): number {
+  if ('from' in t) return (t.to === wallet ? t.amount : 0) - (t.from === wallet ? t.amount : 0);
+  if (t.wallet !== wallet) return 0;
+  return ('person' in t ? moneyIn(t.type) : t.kind === 'income') ? t.amount : -t.amount;
+}
+
+/** Sổ khi chỉ tính các khoản tới hết ngày `date`. */
+function upTo(data: FinanceData, date: string): FinanceData {
+  const until = <T extends Entry>(list: T[]) => list.filter((t) => t.date <= date);
+  return { ...data, transactions: until(data.transactions), transfers: until(data.transfers), debts: until(data.debts ?? []) };
 }
 
 export function totalBalance(data: FinanceData): number {
@@ -243,10 +270,7 @@ export function totalBalance(data: FinanceData): number {
 
 /** Tổng tiền vào cuối ngày `date`, không tính các khoản ghi sau ngày đó. */
 export function balanceAt(data: FinanceData, date: string): number {
-  const until = <T extends Entry>(list: T[]) => list.filter((t) => t.date <= date);
-  return totalBalance({
-    ...data, transactions: until(data.transactions), transfers: until(data.transfers), debts: until(data.debts ?? []),
-  });
+  return totalBalance(upTo(data, date));
 }
 
 /** Lưu tên ngân hàng và số dư ban đầu của mọi ví. Ngân hàng đang có không được bỏ. */
@@ -352,11 +376,11 @@ export function addDebt(data: FinanceData, input: Omit<Debt, 'id'>, id = newId()
 }
 
 /** Ghi khoản này, rồi tự ghi lại mỗi tuần, tháng hoặc năm vào cùng ngày. */
-export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string): FinanceData {
+export function addRecurring(data: FinanceData, input: NewTransaction, every: Every, today: string, bill?: boolean): FinanceData {
   const added = addTransaction(data, input);
   const { date, eventId: _, ...rest } = added.transactions[0]; // các lần sau không thuộc sự kiện này nữa
   const day = Number(date.slice(8));
-  const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every) };
+  const item: Recurring = { ...rest, id: newId(), every, day, next: nextDue(date, day, every), ...(bill && { bill }) };
   return applyRecurring({ ...added, recurring: [...(data.recurring ?? []), item] }, today);
 }
 
@@ -365,7 +389,7 @@ export function editRecurring(
   data: FinanceData, id: string, input: Omit<Recurring, 'id' | 'kind' | 'day'>, today: string,
 ): FinanceData {
   checkEntry({ amount: input.amount, date: input.next });
-  if (input.next <= today) throw new Error('Lần tới phải từ ngày mai trở đi.');
+  if (!input.bill && input.next <= today) throw new Error('Lần tới phải từ ngày mai trở đi.');
   if (!hasWallet(data, input.wallet)) throw new Error('Hãy chọn ví.');
   return {
     ...data,
@@ -385,10 +409,16 @@ export function stopRecurring(data: FinanceData, id: string): FinanceData {
   return { ...data, recurring: data.recurring?.filter((r) => r.id !== id) };
 }
 
-/** Ghi mọi khoản lặp lại đã tới hạn. Không có gì tới hạn thì trả về đúng `data` cũ. */
+/** Hoá đơn kỳ này đã trả hoặc bỏ qua, chờ kỳ sau. */
+export function nextBill(data: FinanceData, id: string): FinanceData {
+  return { ...data, recurring: data.recurring?.map((r) => (r.id === id ? { ...r, next: nextDue(r.next, r.day, r.every) } : r)) };
+}
+
+/** Ghi mọi khoản lặp lại đã tới hạn, trừ hoá đơn. Không có gì tới hạn thì trả về đúng `data` cũ. */
 export function applyRecurring(data: FinanceData, today: string): FinanceData {
   let next = data;
   for (const item of data.recurring ?? []) {
+    if (item.bill) continue;
     let due = item.next;
     for (; due <= today; due = nextDue(due, item.day, item.every)) {
       const { every: _every, day: _day, next: _next, ...input } = item;
@@ -564,12 +594,25 @@ export function removeEntries(data: FinanceData, ids: ReadonlySet<string>): Fina
   return { ...data, transactions: data.transactions.filter(keep), transfers: data.transfers.filter(keep), debts: data.debts?.filter(keep) };
 }
 
+/** Xoá theo ý người dùng: khoản chuyển vào Khoản đã xoá để còn lấy lại được. */
+export function deleteEntries(data: FinanceData, ids: ReadonlySet<string>): FinanceData {
+  const gone = entriesOf(data).filter((t) => ids.has(t.id));
+  return { ...removeEntries(data, ids), trash: [...gone, ...(data.trash ?? [])].slice(0, MAX_TRASH) };
+}
+
 /** Đưa các khoản về đúng như lúc trước, kể cả khoản đã xoá. */
 export function restoreEntries(data: FinanceData, entries: Entry[]): FinanceData {
-  const rest = removeEntries(data, new Set(entries.map((t) => t.id)));
+  const live = new Set(walletsOf(data).map((w) => w.id));
+  if (entries.some((t) => !('from' in t ? [t.from, t.to] : [t.wallet]).every((id) => live.has(id)))) {
+    throw new Error('Ví của khoản này đã xoá nên không lấy lại được.');
+  }
+  const ids = new Set(entries.map((t) => t.id));
+  const rest = removeEntries(data, ids);
+  const back = entries.filter((t) => 'kind' in t).map((t) => (t.eventId && !data.events?.some((e) => e.id === t.eventId) ? { ...t, eventId: undefined } : t));
   return {
     ...rest,
-    transactions: [...entries.filter((t) => 'kind' in t), ...rest.transactions],
+    ...(data.trash && { trash: data.trash.filter((t) => !ids.has(t.id)) }),
+    transactions: [...back, ...rest.transactions],
     transfers: [...entries.filter((t) => 'from' in t), ...rest.transfers],
     debts: [...entries.filter((t) => 'person' in t), ...(rest.debts ?? [])],
   };
@@ -665,7 +708,7 @@ export function parseSaved(json: string | null): FinanceData {
     Object.values(data.rates ?? {}).every((rate) => Number.isFinite(rate) && rate > 0) &&
     (data.taskKinds ?? []).every((k) => /^#[0-9a-f]{6}$/i.test(k.color)) &&
     (data.events ?? []).every(isPlan) &&
-    [data.transactions, data.transfers, data.debts ?? []].every(
+    [data.transactions, data.transfers, data.debts ?? [], data.trash ?? []].every(
       (list) =>
         Array.isArray(list) &&
         list.every((t) => typeof t?.id === 'string' && isMoney(t.amount) && isDate(t.date)),
@@ -715,8 +758,8 @@ function hasWallet(data: FinanceData, id: WalletId): boolean {
 }
 
 /** Không phải thẻ tín dụng, hoặc là thẻ có hạn mức và ngày trả hợp lệ. */
-function isValidCard({ limit, payDay = 1 }: Bank): boolean {
-  return limit === undefined || (isMoney(limit) && limit > 0 && Number.isInteger(payDay) && payDay >= 1 && payDay <= 31);
+function isValidCard({ limit, payDay = 1, closeDay = 1 }: Bank): boolean {
+  return limit === undefined || (isMoney(limit) && limit > 0 && [payDay, closeDay].every((day) => Number.isInteger(day) && day >= 1 && day <= 31));
 }
 
 function isMoney(value: unknown): value is number {

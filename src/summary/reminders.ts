@@ -1,5 +1,5 @@
 import { booksOf } from '../finance/books';
-import { cardDues, debtsByPerson, formatVnd, toDateString, type FinanceData } from '../finance/model';
+import { cardDues, debtsByPerson, describeEntry, formatVnd, toDateString, type FinanceData } from '../finance/model';
 import { fromDateString, periodOf } from './period';
 import { summarize } from './summary';
 
@@ -21,7 +21,7 @@ export type SummaryReminder = {
 };
 
 /**
- * Các thông báo cần đặt trước, tính từ `now`: tổng kết của sổ đang mở, hẹn trả nợ và ngày trả thẻ của mọi sổ.
+ * Các thông báo cần đặt trước, tính từ `now`: tổng kết của sổ đang mở, hẹn trả nợ, ngày trả thẻ và hoá đơn của mọi sổ.
  * Nội dung bị chốt lúc đặt, nên phải đặt lại mỗi khi giao dịch thay đổi thì con số mới đúng.
  */
 export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
@@ -55,6 +55,9 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
         ...cardDues(book.data, from).map(({ id, name, owed, date }) => ({
           key: `card-${prefix}${id}`, title: `Hôm nay trả nợ thẻ ${name}`, owed, date, page: 'wallets', book,
         })),
+        ...(book.data.recurring ?? []).filter((r) => r.bill).map((r) => ({
+          key: `bill-${prefix}${r.id}`, title: `Hôm nay tới hạn ${r.note || describeEntry(book.data, { ...r, date: r.next }).title}`, owed: r.amount, date: r.next, page: 'recurring', book,
+        })),
       ];
     })
     .map((x) => ({ ...x, at: fromDateString(x.date, DEBT_HOUR) }))
@@ -66,7 +69,7 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
       id: `${REMINDER_ID_PREFIX}${key}`,
       at,
       title,
-      body: `Còn ${formatVnd(Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
+      body: `${page === 'recurring' ? 'Lần trước' : 'Còn'} ${formatVnd(Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
       url: `/tai-khoan?mo=${page}${data.books?.length ? `&so=${book.id}` : ''}`,
     });
   }

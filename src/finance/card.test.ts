@@ -38,3 +38,19 @@ test('thẻ thiếu hạn mức hoặc ngày trả sai thì từ chối; ví th�
   expect(() => save({}, -5)).toThrow('Số dư ban đầu');
   expect(() => parseSaved(JSON.stringify({ ...data, banks: [{ ...card, payDay: 40 }] }))).toThrow();
 });
+
+test('ngày chốt sao kê: chỉ đòi nợ tới ngày chốt, trừ tiền đã trả; trả đủ thì tính kỳ sau', () => {
+  const bank = { ...card, payDay: 15, closeDay: 25 };
+  const spend = (d: typeof data, amount: number, date: string) =>
+    addTransaction(d, { kind: 'expense', amount, wallet: 'the', categoryId: 'khac', note: '', date });
+  let book = setWallets(EMPTY_DATA, [...EMPTY_DATA.banks, bank], { cash: 9_000_000, account: 0, the: 0 });
+  book = spend(spend(book, 700_000, '2026-12-20'), 300_000, '2026-12-28');
+  const pay = (amount: number) => addTransfer(book, { from: 'cash', to: 'the', amount, note: '', date: '2027-01-03' });
+  const due = (d: typeof data, today = '2027-01-05') => cardDues(d, today).map((x) => [x.owed, x.date]);
+  expect(due(book)).toEqual([[700_000, '2027-01-15']]);
+  expect(due(pay(200_000))).toEqual([[500_000, '2027-01-15']]);
+  expect(due(pay(700_000))).toEqual([[300_000, '2027-02-15']]);
+  expect(due(pay(1_000_000))).toEqual([]);
+  expect(due(book, '2026-12-24')).toEqual([[1_000_000, '2027-01-15']]); // chưa chốt thì tính cả nợ
+  expect(() => parseSaved(JSON.stringify({ ...book, banks: [{ ...bank, closeDay: 0 }] }))).toThrow();
+});

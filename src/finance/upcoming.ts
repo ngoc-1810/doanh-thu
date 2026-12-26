@@ -4,7 +4,7 @@ import { planOf } from './trip';
 
 export type Upcoming = { id: string; title: string; date: string; amount: number; income: boolean; page: 'recurring' | 'debts' | 'events' | 'wallets' };
 
-/** Khoản lặp lại sắp tự ghi, chuyến đi sắp khởi hành, thẻ tín dụng tới ngày trả và nợ tới hẹn trong 7 ngày tới, kể cả nợ đã quá hẹn. Gần nhất đứng trước. */
+/** Khoản lặp lại sắp tự ghi, hoá đơn chờ trả, chuyến đi sắp khởi hành, thẻ tín dụng tới ngày trả và nợ tới hẹn trong 7 ngày tới, kể cả nợ đã quá hẹn. Gần nhất đứng trước. */
 export function upcoming(data: FinanceData, today: string): Upcoming[] {
   const recurring = (data.recurring ?? []).map((r) => ({
     id: r.id, title: describeEntry(data, { ...r, date: r.next }).title, date: r.next, amount: r.amount,

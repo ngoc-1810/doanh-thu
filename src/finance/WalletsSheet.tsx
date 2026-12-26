@@ -95,6 +95,20 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
                 icon="calendar-month" label="Ngày trả nợ" unit="ngày" max={31} value={b.payDay ?? 1}
                 onChange={(payDay) => setBank(b.id, { payDay })}
               />
+              <Divider />
+              <View style={styles.row}>
+                <Text style={{ flex: 1, fontSize: 16, color: c.muted }}>Có ngày chốt sao kê</Text>
+                <Switch
+                  accessibilityLabel={`Có ngày chốt sao kê ${i + 1}`} value={!!b.closeDay} trackColor={{ true: c.accent }}
+                  onValueChange={(on) => setBank(b.id, { closeDay: on ? 25 : undefined })}
+                />
+              </View>
+              {!!b.closeDay && (
+                <Stepper
+                  icon="calendar-lock" label="Ngày chốt" unit="ngày" max={31} value={b.closeDay}
+                  onChange={(closeDay) => setBank(b.id, { closeDay })}
+                />
+              )}
             </>
           )}
           <Divider />
@@ -123,7 +137,7 @@ export function WalletsSheet({ data, onClose }: { data: FinanceData; onClose: ()
               accessibilityLabel={`Thẻ tín dụng ${i + 1}`}
               value={b.limit !== undefined}
               onValueChange={(on) => {
-                setBank(b.id, on ? { limit: 0, payDay: 15, goal: undefined, goalDate: undefined } : { limit: undefined, payDay: undefined });
+                setBank(b.id, on ? { limit: 0, payDay: 15, goal: undefined, goalDate: undefined } : { limit: undefined, payDay: undefined, closeDay: undefined });
                 // Số dư của thẻ là số đang nợ, nên đổi dấu theo.
                 setOpening({ ...opening, [b.id]: on ? 0 - Math.abs(opening[b.id]) : Math.abs(opening[b.id]) });
               }}

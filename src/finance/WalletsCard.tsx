@@ -8,7 +8,7 @@ import { EntryRow } from './EntryRow';
 import { EntrySheet, walletIcon } from './EntrySheet';
 import { useFinance } from './FinanceContext';
 import {
-  adjustBalance, CASH, entriesOf, formatVnd, searchEntries, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
+  adjustBalance, cardDues, CASH, entriesOf, formatDate, formatVnd, searchEntries, shownVnd, toDateString, totalBalance, walletBalances, walletsOf, type Bank, type FinanceData,
 } from './model';
 import { MoneyInput } from './MoneyInput';
 import { WalletsSheet } from './WalletsSheet';
@@ -101,6 +101,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
   const [paying, setPaying] = useState(false);
   const { limit = 0 } = wallet;
   const owed = Math.max(0, -balance);
+  const due = wallet.closeDay ? cardDues(data, toDateString(new Date())).find((x) => x.id === wallet.id) : undefined;
   const entries = searchEntries(data, '', { wallet: wallet.id });
   return (
     <Sheet title={wallet.name} closeLabel="Đóng" onClose={props.onClose}>
@@ -115,6 +116,9 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
             <Text style={{ fontSize: 14, color: owed > limit ? c.danger : c.muted }}>
               {owed > limit ? `Vượt hạn mức ${formatVnd(owed - limit)}` : `Còn dùng được ${formatVnd(limit + balance)}`} trong {formatVnd(limit)}
             </Text>
+            {due && (
+              <Text style={{ fontSize: 14, color: c.text }}>Kỳ này trả {formatVnd(due.owed)}, hạn {formatDate(due.date)}</Text>
+            )}
           </View>
         )}
       </Card>
@@ -130,7 +134,7 @@ function WalletSheet(props: { wallet: Bank; data: FinanceData; balance: number; 
           </View>
         ))}
       </Card>
-      {paying && <EntrySheet data={data} payCard={{ id: wallet.id, owed }} onClose={() => setPaying(false)} />}
+      {paying && <EntrySheet data={data} payCard={{ id: wallet.id, owed: due?.owed ?? owed }} onClose={() => setPaying(false)} />}
       {adjusting && <BalanceSheet wallet={wallet} balance={balance} onClose={() => setAdjusting(false)} />}
     </Sheet>
   );
