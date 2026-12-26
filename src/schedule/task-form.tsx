@@ -4,12 +4,14 @@ import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { CheckList } from '../CheckList';
 import { Press } from '../motion';
 import { useColors } from '../theme';
-import { Card, Divider, ErrorText, Segmented, Sheet, TextButton } from '../ui';
+import { Card, Divider, ErrorText, Icon, Segmented, Sheet, TextButton } from '../ui';
 import { DateField } from './date-field';
 import { KindPicker, useKinds } from './kinds';
 import { lunarOf } from './lunar';
-import { addDays, repeatName, skipDay, stepDone, stepsOf, stepsText, toDate, validateTask, weekdaysOf, type Day, type Repeat, type Step } from './model';
+import { addDays, repeatName, skipDay, stepDone, stepsOf, stepsText, toDate, toDay, validateTask, weekdaysOf, type Day, type Repeat, type Step } from './model';
+import { readTask, type QuickTask } from './quick';
 import type { TaskInput } from './store';
+import { WEEKDAYS } from './WeekSheet';
 
 type Props = {
   initial: TaskInput;
@@ -19,6 +21,8 @@ type Props = {
   onDelete?: () => Promise<void>;
   /** Có `moved` thì `input` là buổi học bù của ngày đó, việc gốc giữ nguyên. */
   onSave: (input: TaskInput, moved?: Day) => Promise<void>;
+  /** Lưu thành việc mới, việc gốc giữ nguyên. Có khi đang sửa việc cũ. */
+  onCopy?: (input: TaskInput) => Promise<void>;
   onClose: () => void;
 };
 
@@ -42,12 +46,20 @@ const weekly = (days: number[]): Repeat => `weekly:${days.join(',')}`;
 const hourLater = (time: string) =>
   time >= '23:00' ? '23:59' : `${String(Number(time.slice(0, 2)) + 1).padStart(2, '0')}${time.slice(2)}`;
 
-export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
+const foundText = ({ time, end, day, repeat }: QuickTask) =>
+  [
+    time && (end ? `${time} đến ${end}` : time),
+    day && `${WEEKDAYS[toDate(day).getDay()].toLowerCase()} ${day.slice(5).split('-').reverse().join('/')}`,
+    repeat && `lặp ${repeatName(repeat).replace('Hằng', 'hằng')}`,
+  ].filter(Boolean).join(', ');
+
+export function TaskForm({ initial, on, onDelete, onSave, onCopy, onClose }: Props) {
   const c = useColors();
   const hasKinds = useKinds().length > 0;
   const [task, setTask] = useState(initial);
   const [step, setStep] = useState(''); // bước đang gõ, chưa bấm Thêm
   const [moved, setMoved] = useState<Day>(); // đang dời buổi này sang ngày khác
+  const [copied, setCopied] = useState(false); // đang chép thành việc mới
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,6 +75,8 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
   const setSteps = (next: Step[]) => edit({ steps: stepsText(next) });
   const withTyped = () => (step.trim() ? [...steps, { name: step, done: '' }] : steps);
   const short = (day: Day) => day.slice(5).split('-').reverse().join('/');
+
+  const found = onDelete ? null : readTask(task.title, toDay(new Date()));
 
   const edit = (change: Partial<TaskInput>) => {
     setTask({ ...task, ...change });
@@ -84,22 +98,33 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
       // Từ việc lặp thành việc một lần (đổi hẳn hoặc dời một buổi) thì chỉ giữ dấu tích của buổi đang xem.
       const single = initial.repeat !== 'none' && task.repeat === 'none';
       const kept = withTyped().map((s) => (single && s.done !== on ? { ...s, done: '' } : s));
-      run(() => onSave({ ...task, steps: stepsText(kept) }, moved));
+      const input = { ...task, steps: stepsText(kept) };
+      run(() => (copied && onCopy ? onCopy(input) : onSave(input, moved)));
     }
   };
 
   return (
-    <Sheet title={moved ? `Dời buổi ${short(moved)}` : onDelete ? 'Sửa việc' : 'Thêm việc'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
+    <Sheet title={moved ? `Dời buổi ${short(moved)}` : copied ? 'Chép việc' : onDelete ? 'Sửa việc' : 'Thêm việc'} closeLabel="Huỷ" onClose={onClose} onSave={save} busy={busy}>
       <Card>
         <TextInput
           accessibilityLabel="Tên việc"
-          placeholder="Tên việc, ví dụ: Uống sữa"
+          placeholder="Ví dụ: thi vĩ mô 8h30 thứ 6"
           placeholderTextColor={c.muted}
           autoFocus={!onDelete}
           value={task.title}
           onChangeText={(title) => edit({ title })}
           style={[text, styles.input]}
         />
+        {found && (
+          <Press
+            accessibilityRole="button"
+            onPress={() => edit({ ...found, end: found.end ?? (found.time ? '' : task.end) })}
+            style={styles.found}
+          >
+            <Icon name="lightning-bolt" color={c.accent} size={20} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: c.accent }}>Đặt {foundText(found)}</Text>
+          </Press>
+        )}
         <Divider />
         <TextInput
           accessibilityLabel="Ghi chú"
@@ -269,8 +294,19 @@ export function TaskForm({ initial, on, onDelete, onSave, onClose }: Props) {
         </View>
       </Card>
       <ErrorText>{error}</ErrorText>
-      {onDelete && !moved && (
+      {onDelete && !moved && !copied && (
         <View style={{ alignItems: 'center' }}>
+          {onCopy && !confirming && (
+            <TextButton
+              label="Chép thành việc mới"
+              onPress={() => {
+                setCopied(true);
+                // Bản chép bắt đầu lại từ đầu: chưa tích bước nào, chưa nghỉ buổi nào.
+                edit({ skips: '', steps: stepsText(withTyped().map((s) => ({ ...s, done: '' }))) });
+                setStep('');
+              }}
+            />
+          )}
           <TextButton
             danger
             disabled={busy}
@@ -296,5 +332,6 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: 6 },
   day: { flex: 1, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 50 },
+  found: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingBottom: 6 },
   note: { paddingVertical: 14 },
 });

@@ -2,6 +2,11 @@
 
 Bản mới nhất đứng trước. Mỗi bản tới app qua nút **Cập nhật**.
 
+## Đặt việc bằng một câu, 26/12/2026
+
+- Thêm việc trong Lịch: gõ "thi vĩ mô 8h30 thứ 6" rồi chạm dòng gợi ý, app tự điền giờ, ngày và cách lặp.
+- Chép một việc cũ thành việc mới.
+
 ## Thẻ tín dụng, 26/12/2026
 
 - Ví có thể là thẻ tín dụng: đặt hạn mức và ngày trả nợ, xem đang nợ bao nhiêu và còn dùng được bao nhiêu.
