@@ -1,4 +1,4 @@
-import { applyRecurring, entriesOf, newId, parseSaved, type Book, type FinanceData } from './model';
+import { addTransaction, applyRecurring, entriesOf, newId, parseSaved, type Book, type FinanceData, type WalletId } from './model';
 
 /** Mọi sổ, kể cả sổ đang mở, xếp theo tên để đổi sổ không làm dòng nhảy chỗ. */
 export const booksOf = (data: FinanceData): Book[] =>
@@ -38,6 +38,25 @@ export function renameBook(data: FinanceData, id: string, name: string): Finance
 
 /** Xoá một sổ đang cất cùng mọi khoản trong đó. Sổ đang mở thì không xoá được. */
 export const removeBook = (data: FinanceData, id: string): FinanceData => ({ ...data, books: data.books?.filter((b) => b.id !== id) });
+
+/**
+ * Chuyển tiền từ sổ đang mở sang sổ khác: một khoản ra ở sổ này, một khoản vào ở sổ kia.
+ * Hai khoản không tính vào tổng thu chi, vì tiền chỉ đổi chỗ.
+ */
+export function moveToBook(
+  data: FinanceData, id: string, { amount, from, to, date }: { amount: number; from: WalletId; to: WalletId; date: string },
+): FinanceData {
+  const target = data.books?.find((b) => b.id === id);
+  if (!target) throw new Error('Hãy chọn sổ nhận tiền.');
+  const common = { amount, date, unreported: true };
+  const received = addTransaction(target.data, {
+    ...common, kind: 'income', wallet: to, categoryId: 'thu-khac', note: `Nhận từ sổ ${current(data).name}`,
+  });
+  return {
+    ...addTransaction(data, { ...common, kind: 'expense', wallet: from, categoryId: 'khac', note: `Chuyển sang sổ ${target.name}` }),
+    books: data.books!.map((b) => (b.id === id ? { ...b, data: received } : b)),
+  };
+}
 
 function checkName(data: FinanceData, input: string, id?: string): string {
   const name = input.trim().normalize('NFC');

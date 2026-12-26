@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { periodOf } from '../summary/period';
+import { totals } from '../summary/summary';
 import { Press } from '../motion';
 import { useColors } from '../theme';
 import { Badge, Button, Card, Divider, ErrorText, Icon, IconButton, TextButton } from '../ui';
 import { addBook, booksOf, current, openBook, removeBook, renameBook } from './books';
+import { BookTransfer } from './BookTransfer';
 import { useFinance } from './FinanceContext';
 import { applyRecurring, entriesOf, shownVnd, toDateString, totalBalance, type Book, type FinanceData } from './model';
 import { forgetTasks } from './PlanItemSheet';
@@ -13,10 +16,13 @@ import { forgetTasks } from './PlanItemSheet';
 export function BooksCard({ data }: { data: FinanceData }) {
   const c = useColors();
   const { update } = useFinance();
-  const [editing, setEditing] = useState<string | null>(null); // id sổ, hoặc 'new'
+  const [editing, setEditing] = useState<string | null>(null); // id sổ, 'new', hoặc 'move' là chuyển tiền sang sổ khác
   const today = toDateString(new Date());
   const active = current(data).id;
   const stop = () => setEditing(null);
+  const books = booksOf(data).map((b) => ({ ...b, data: applyRecurring(b.data, today) }));
+  const month = periodOf('month', new Date(), 0, data);
+  const sum = (of: (d: FinanceData) => number) => shownVnd(data, books.reduce((n, b) => n + of(b.data), 0));
   return (
     <View style={styles.list}>
       {editing === 'new' && (
@@ -24,9 +30,10 @@ export function BooksCard({ data }: { data: FinanceData }) {
           <BookEditor onSave={(name) => update((d) => addBook(d, name, today))} onDone={stop} />
         </Card>
       )}
+      {editing === 'move' && <BookTransfer data={data} onDone={stop} />}
       {!editing && <Button soft icon="plus" label="Thêm sổ" onPress={() => setEditing('new')} />}
       <Card>
-        {booksOf(data).map((book, i) => {
+        {books.map((book, i) => {
           const selected = book.id === active;
           const count = entriesOf(book.data).length;
           return (
@@ -58,7 +65,7 @@ export function BooksCard({ data }: { data: FinanceData }) {
                     <View style={styles.flex}>
                       <Text style={{ fontSize: 16, color: c.text, fontWeight: selected ? '700' : '500' }}>{book.name}</Text>
                       <Text style={{ fontSize: 14, color: c.muted }}>
-                        {count} khoản · {shownVnd(data, totalBalance(applyRecurring(book.data, today)))}
+                        {count} khoản · {shownVnd(data, totalBalance(book.data))}
                       </Text>
                     </View>
                     {selected && <Icon name="check" color={c.accent} />}
@@ -70,6 +77,25 @@ export function BooksCard({ data }: { data: FinanceData }) {
           );
         })}
       </Card>
+      {books.length > 1 && !editing && (
+        <Card>
+          {([
+            ['Tổng mọi sổ', sum(totalBalance), c.text],
+            ['Thu tháng này', sum((d) => totals(d.transactions, month).income), c.income],
+            ['Chi tháng này', sum((d) => totals(d.transactions, month).expense), c.danger],
+          ] as const).map(([label, value, color], i) => (
+            <View key={label}>
+              {i > 0 && <Divider />}
+              <View style={styles.total}>
+                <Text style={{ fontSize: 16, color: c.text }}>{label}</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color }}>{value}</Text>
+              </View>
+            </View>
+          ))}
+          <Divider />
+          <TextButton label="Chuyển tiền sang sổ khác" onPress={() => setEditing('move')} />
+        </Card>
+      )}
     </View>
   );
 }
@@ -135,6 +161,7 @@ const styles = StyleSheet.create({
   list: { gap: 12 },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
+  total: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', alignContent: 'center', columnGap: 12, minHeight: 48 },
   editor: { paddingVertical: 12, gap: 12 },
   input: { minHeight: 48, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
   actions: { flexDirection: 'row', justifyContent: 'center', gap: 16 },

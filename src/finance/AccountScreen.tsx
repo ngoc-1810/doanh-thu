@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { hasAccounts } from '../account/config';
@@ -10,7 +10,7 @@ import { ACCENTS, useAccent, useColors, type Accent } from '../theme';
 import {
   Button, Card, Divider, ErrorText, Icon, Row, Screen, SectionTitle, Sheet, TAB_SPACE, TextButton, Title, type IconName,
 } from '../ui';
-import { current } from './books';
+import { current, openBook } from './books';
 import { BooksCard } from './BooksCard';
 import { lookOf } from './category-look';
 import { CategoryEditor } from './CategoryEditor';
@@ -20,7 +20,7 @@ import { EventsCard } from './EventsCard';
 import { ExportCard } from './ExportCard';
 import { useFinance } from './FinanceContext';
 import { GoalsCard } from './GoalsCard';
-import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, totalBalance, type FinanceData } from './model';
+import { debtsByPerson, formatVnd, setMonthBudget, shownVnd, toDateString, totalBalance, type FinanceData } from './model';
 import { MoneyInput } from './MoneyInput';
 import { RecurringCard } from './RecurringCard';
 import { SettingsCard } from './SettingsCard';
@@ -32,10 +32,17 @@ type Page = { id: string; title: string; icon: IconName; color: string; value?: 
 /** Danh mục các phần quản lý, mỗi phần là một dòng, chạm vào mới mở. */
 export function AccountScreen() {
   const { accent } = useAccent();
-  const { data, error } = useFinance();
+  const { data, error, update } = useFinance();
   // Mục đang mở nằm trên đường dẫn, để màn hình khác và thông báo mở thẳng được, ví dụ /tai-khoan?mo=debts.
-  const { mo } = useLocalSearchParams<{ mo?: string }>();
+  const { mo, so } = useLocalSearchParams<{ mo?: string; so?: string }>();
   const open = (id: string | undefined) => router.setParams({ mo: id });
+  // Thông báo hẹn trả nợ kèm `so` là sổ có khoản nợ đó.
+  const ready = !!data;
+  useEffect(() => {
+    if (!so || !ready) return;
+    update((d) => openBook(d, so, toDateString(new Date())));
+    router.setParams({ so: undefined });
+  }, [so, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const count = (n: number | undefined) => (n ? String(n) : undefined);
   const groups: { title: string; pages: Page[] }[] = [

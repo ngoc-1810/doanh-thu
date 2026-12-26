@@ -1,6 +1,6 @@
 import { describe as summary, isEmpty } from '../account/plan';
 import { relinkTasks } from './backup';
-import { addBook, booksOf, countAll, current, openBook, removeBook, renameBook } from './books';
+import { addBook, booksOf, countAll, current, moveToBook, openBook, removeBook, renameBook } from './books';
 import { addRecurring, addTransaction, parseSaved, totalBalance, type FinanceData } from './model';
 
 const today = '2026-12-26';
@@ -46,4 +46,16 @@ test('lưu tài khoản: sổ đang mở trống nhưng sổ khác có khoản t
   expect(summary({ finance: data, tasks: [] })).toBe('2 sổ, 1 khoản, tổng -1.000 đ, 0 việc trong lịch');
   expect(relinkTasks(data, new Map([[8, 3]])).books![0].data.events![0].plan![0].taskId).toBe(3);
   expect(() => parseSaved(JSON.stringify({ ...data, books: [{ id: 'x', name: 'X', data: { version: 9 } }] }))).toThrow();
+});
+
+test('chuyển tiền sang sổ khác: tổng không đổi, không tính vào thu chi; sai ví hoặc số tiền thì không sổ nào đổi', () => {
+  const data = addBook(spend(parseSaved(null), 1_000), 'Quán', today);
+  const input = { amount: 300, from: 'cash', to: 'cash', date: today };
+  const moved = moveToBook(data, 'main', input);
+  expect(booksOf(moved).map((b) => [b.name, totalBalance(b.data)])).toEqual([['Quán', -300], ['Sổ chính', -700]]);
+  expect(booksOf(moved).every((b) => b.data.transactions[0].unreported)).toBe(true);
+  expect(parseSaved(JSON.stringify(moved))).toEqual(moved);
+  expect(() => moveToBook(data, 'main', { ...input, amount: 0 })).toThrow('Số tiền');
+  expect(() => moveToBook(data, 'main', { ...input, to: 'x' })).toThrow('Hãy chọn ví.');
+  expect(() => moveToBook(data, 'mất', input)).toThrow('Hãy chọn sổ nhận tiền.');
 });

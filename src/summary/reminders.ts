@@ -56,7 +56,7 @@ export function planReminders(data: FinanceData, now: Date): SummaryReminder[] {
       at,
       title: owed > 0 ? `Hôm nay ${person} hẹn trả bạn` : `Hôm nay bạn hẹn trả ${person}`,
       body: `Còn ${formatVnd(Math.abs(owed))}.${data.books?.length ? ` Ghi trong sổ ${book.name}.` : ''}`,
-      url: '/tai-khoan?mo=debts',
+      url: `/tai-khoan?mo=debts${data.books?.length ? `&so=${book.id}` : ''}`,
     });
   }
   return reminders;
